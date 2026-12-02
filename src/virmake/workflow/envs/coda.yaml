@@ -7,4 +7,4 @@ dependencies:
   - git
   - pip:
       - "workflow-coda @ git+https://github.com/Rounge-lab/workflow-coda.git@v0.5.0"
-      - "git+https://github.com/Rounge-lab/coda-bio-plugin.git@fc0067f"
+      - "git+https://github.com/Rounge-lab/coda-bio-plugin.git@6b318ba"
