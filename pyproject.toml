@@ -103,10 +103,21 @@ virmake = { path = ".", editable = true, extras = ["docs"] }
 [tool.pixi.environments]
 default = { features = [], solve-group = "default" }
 docs = { features = ["docs"], solve-group = "docs" }
+dbtools = { features = ["dbtools"], no-default-feature = true }
+
+[tool.pixi.feature.dbtools.dependencies]
+python = "3.14.*"
+
+[tool.pixi.feature.dbtools.pypi-dependencies]
+dbmgr = { git = "https://github.com/Rounge-lab/dbmgr", rev = "50dd0b8e5a2e3076fde461ec46f646e76e8e973b" }
+pytest = ">=8"
+
+[tool.pixi.feature.dbtools.tasks]
+db-test = "python -m pytest tests/dbtools"
 
 [tool.pixi.tasks]
 build = "python -m build"
-pytest = "pytest --cov=virmake --cov-report=term-missing"
+
 ruff-check = "ruff check ."
 ruff-check-fix = "ruff check . --fix"
 ruff-format = "ruff format ."
@@ -114,9 +125,13 @@ ruff-format-check = "ruff format --check ."
 pre-commit = "pre-commit run --all-files"
 pre-commit-install = "pre-commit install --install-hooks"
 typecheck = "pyright"
+
 lint = { depends-on = ["ruff-check", "ruff-format-check"] }
 lint-fix = { depends-on = ["ruff-format", "ruff-check-fix"] }
-test = { depends-on = ["lint", "pytest"] }
+
+pytest = "pytest --ignore=tests/dbtools --cov=virmake --cov-report=term-missing"
+db-tests = "pixi run -e dbtools db-test"
+test = { depends-on = ["lint", "pytest", "db-tests"] }
 smoke = { cmd = "virmake prep .smoke --test-data --yes --force && virmake run .smoke all --dryrun" }
 
 [tool.pixi.feature.docs.tasks]
