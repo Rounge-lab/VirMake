@@ -1,4 +1,4 @@
-"""Compare against previous snakemake implementation"""
+"""Read discovery contract and legacy comparisons for unchanged behavior."""
 
 import sys
 from pathlib import Path
@@ -7,10 +7,14 @@ import pandas as pd
 import pytest
 from pandas.testing import assert_frame_equal
 
+from virmake.sample_sheet import SAMPLE_COLUMNS, Sample, load_sample_sheet
 from virmake.samples import (
     build_samples_table,
+    discover_samples,
     get_contigs_samples,
     get_reads_samples,
+    write_discovered_sample_sheet,
+    write_sample_sheet,
     write_samples_table,
 )
 
@@ -76,7 +80,7 @@ def _legacy_get_reads_samples(path, qc=False):
         how="inner",
         on=["sample_id"],
     )
-    reads_table.sort_values(by=["sample_id"], inplace=True)
+    reads_table.sort_values(by=["sample_id"])
 
     if qc:
         reads_table = reads_table.rename(columns={"r1": "qc_r1", "r2": "qc_r2"})
@@ -134,7 +138,6 @@ READS_TREES = [
     ["A.B_1.fastq", "A.B_2.fastq"],
     ["A_x1_1.fastq", "A_x1_2.fastq"],
     ["A_1.fastq", "A_2.fastq", "A_3.fastq"],
-    ["A_1.fastq"],
     ["A_1.fastq", "A_2.fastq", "C_1.txt", "C.fasta", "notes.md"],
     [],
 ]
@@ -173,16 +176,6 @@ class TestReadsDifferential:
         theirs = _legacy_get_reads_samples(d.as_posix(), qc=qc)
         assert_frame_equal(_normalize(ours), _normalize(theirs), check_dtype=False)
 
-    @requires_snakemake
-    @reads_oracle_windows_skip
-    def test_mixed_gz_plain_raises_identically(self, tmp_path):
-        d = _make_tree(tmp_path, ["A_1.fastq", "A_2.fastq.gz"])
-        with pytest.raises(ValueError) as ours_exc:
-            get_reads_samples(str(d))
-        with pytest.raises(ValueError) as theirs_exc:
-            _legacy_get_reads_samples(d.as_posix())
-        assert str(ours_exc.value) == str(theirs_exc.value)
-
 
 class TestContigsDifferential:
     @requires_snakemake
@@ -220,31 +213,56 @@ class TestReadsPins:
         d = _make_tree(tmp_path, ["A_B_1.fastq", "A_B_2.fastq"])
         assert get_reads_samples(str(d))["sample_id"].tolist() == ["A_B"]
 
-    def test_unpaired_reads_dropped(self, tmp_path):
-        d = _make_tree(tmp_path, ["A_1.fastq"])
-        assert get_reads_samples(str(d)).empty
+    @pytest.mark.parametrize(
+        ("filename", "missing_mate"),
+        [
+            ("A_1.fastq", "2"),
+            ("A_2.fastq", "1"),
+            ("A_R1.fastq.gz", "2"),
+            ("A_R2.fastq.gz", "1"),
+        ],
+    )
+    def test_missing_mate_rejected(self, tmp_path, filename, missing_mate):
+        d = _make_tree(tmp_path, [filename])
+        with pytest.raises(ValueError, match=f"Missing mate {missing_mate}"):
+            get_reads_samples(d)
 
     def test_other_fracs_not_paired(self, tmp_path):
         d = _make_tree(tmp_path, ["A_1.fastq", "A_2.fastq", "A_3.fastq"])
         assert len(get_reads_samples(str(d))) == 1
 
-    def test_other_fracs_participate_in_gz_check(self, tmp_path):
-        d = _make_tree(tmp_path, ["A_1.fastq.gz", "A_2.fastq.gz", "A_3.fastq"])
-        with pytest.raises(ValueError, match="compressed and uncompressed"):
-            get_reads_samples(str(d))
+    def test_unrecognized_suffix_does_not_affect_pair(self, tmp_path):
+        d = _make_tree(
+            tmp_path,
+            ["A_1.fastq.gz", "A_2.fastq.gz", "A_3.fastq"],
+        )
+        assert get_reads_samples(d)["sample_id"].tolist() == ["A"]
 
-    def test_mixed_gz_plain_raises(self, tmp_path):
-        d = _make_tree(tmp_path, ["A_1.fastq", "A_2.fastq.gz"])
-        with pytest.raises(ValueError, match="compressed and uncompressed"):
-            get_reads_samples(str(d))
+    @pytest.mark.parametrize(
+        "files",
+        [
+            ["A_1.fastq", "A_2.fastq.gz"],
+            ["A_1.fastq.gz", "A_2.fastq"],
+            ["A_R1.fastq", "A_R2.fastq.gz"],
+            ["A_R1.fastq.gz", "A_R2.fastq"],
+        ],
+    )
+    def test_mixed_compression_supported(self, tmp_path, files):
+        d = _make_tree(tmp_path, files)
+        t = get_reads_samples(d)
+
+        assert t["sample_id"].tolist() == ["A"]
+        assert Path(t.iloc[0].r1) == (d / files[0]).resolve()
+        assert Path(t.iloc[0].r2) == (d / files[1]).resolve()
 
     def test_hidden_files_skipped(self, tmp_path):
         d = _make_tree(tmp_path, ["A_1.fastq", "A_2.fastq", ".hidden_1.fastq"])
         assert get_reads_samples(str(d))["sample_id"].tolist() == ["A"]
 
-    def test_directories_never_matched(self, tmp_path):
+    def test_directory_cannot_supply_missing_mate(self, tmp_path):
         d = _make_tree(tmp_path, ["B_1.fastq/", "B_2.fastq"])
-        assert get_reads_samples(str(d)).empty
+        with pytest.raises(ValueError, match="Missing mate 1"):
+            get_reads_samples(d)
 
     def test_sorted_by_sample_id(self, tmp_path):
         d = _make_tree(
@@ -275,6 +293,64 @@ class TestReadsPins:
         t = get_reads_samples(str(tmp_path / "nope"))
         assert t.empty
         assert list(t.columns) == ["sample_id", "r1", "r2"]
+
+    @pytest.mark.parametrize("extension", [".fastq", ".fastq.gz"])
+    def test_r_suffix_pairs(self, tmp_path, extension):
+        d = _make_tree(
+            tmp_path,
+            [f"A_B_R1{extension}", f"A_B_R2{extension}"],
+        )
+        t = get_reads_samples(d)
+
+        assert t["sample_id"].tolist() == ["A_B"]
+        assert Path(t.iloc[0].r1).name == f"A_B_R1{extension}"
+        assert Path(t.iloc[0].r2).name == f"A_B_R2{extension}"
+
+    @pytest.mark.parametrize(
+        "files",
+        [
+            ["A_1.fastq", "A_1.fastq.gz", "A_2.fastq"],
+            ["A_1.fastq", "A_2.fastq", "A_2.fastq.gz"],
+            ["A_1.fastq", "A_R1.fastq", "A_2.fastq"],
+            ["A_R1.fastq", "A_R2.fastq", "A_R2.fastq.gz"],
+        ],
+    )
+    def test_duplicate_mates_rejected(self, tmp_path, files):
+        d = _make_tree(tmp_path, files)
+        with pytest.raises(ValueError, match="Duplicate mate"):
+            get_reads_samples(d)
+
+    @pytest.mark.parametrize(
+        "files",
+        [
+            ["A_1.fastq", "A_R2.fastq"],
+            ["A_R1.fastq", "A_2.fastq"],
+        ],
+    )
+    def test_mixed_suffix_conventions_rejected(self, tmp_path, files):
+        d = _make_tree(tmp_path, files)
+        with pytest.raises(ValueError, match="Ambiguous paired-read naming"):
+            get_reads_samples(d)
+
+    def test_different_samples_can_use_different_conventions(self, tmp_path):
+        d = _make_tree(
+            tmp_path,
+            ["A_1.fastq", "A_2.fastq", "B_R1.fastq.gz", "B_R2.fastq.gz"],
+        )
+        assert get_reads_samples(d)["sample_id"].tolist() == ["A", "B"]
+
+    def test_single_end_names_are_not_discovered(self, tmp_path):
+        d = _make_tree(tmp_path, ["A.fastq", "B.fastq.gz"])
+        assert get_reads_samples(d).empty
+
+    def test_relative_directory_produces_absolute_paths(self, tmp_path, monkeypatch):
+        _make_tree(tmp_path, ["A_1.fastq", "A_2.fastq"])
+        monkeypatch.chdir(tmp_path)
+
+        t = get_reads_samples("reads")
+
+        for column in ("r1", "r2"):
+            assert Path(t.iloc[0][column]).is_absolute()
 
 
 class TestContigsPins:
@@ -397,3 +473,162 @@ class TestWriteSamplesTable:
             "qc_r2",
             "contigs",
         ]
+
+    def test_invalid_discovery_does_not_overwrite_sheet(self, tmp_path):
+        reads = _make_tree(tmp_path, ["A_1.fastq"])
+        out = tmp_path / "samples.tsv"
+        original = b"existing sample sheet\n"
+        out.write_bytes(original)
+
+        with pytest.raises(ValueError, match="Missing mate 2"):
+            write_samples_table(out, reads=str(reads))
+
+        assert out.read_bytes() == original
+
+
+class TestDiscoveredSampleSheet:
+    def test_read_stages_and_independent_contigs(self, tmp_path):
+        reads = _make_tree(tmp_path, ["A_R1.fastq", "A_R2.fastq.gz"])
+        qc = _make_tree(tmp_path, ["B_1.fastq.gz", "B_2.fastq"], subdir="qc")
+        contigs = _make_tree(
+            tmp_path, ["A.fasta", "B.fasta", "C.fasta"], subdir="contigs"
+        )
+
+        samples = discover_samples(str(reads), str(qc), str(contigs))
+        raw, supplied_qc, contigs_only = samples
+
+        assert [sample.sample_id for sample in samples] == ["A", "B", "C"]
+        assert raw.read_stage == "raw"
+        assert raw.requires_trimming
+        assert raw.is_paired
+        assert raw.has_supplied_contigs
+        assert supplied_qc.read_stage == "qc"
+        assert not supplied_qc.requires_trimming
+        assert supplied_qc.has_supplied_contigs
+        assert not contigs_only.has_reads
+        assert contigs_only.has_supplied_contigs
+        assert contigs_only.read_type is None
+        assert contigs_only.read_layout is None
+        assert contigs_only.read_stage is None
+
+    def test_overlapping_raw_and_qc_rejected(self, tmp_path):
+        reads = _make_tree(tmp_path, ["A_1.fastq", "A_2.fastq"])
+        qc = _make_tree(tmp_path, ["A_R1.fastq.gz", "A_R2.fastq.gz"], subdir="qc")
+
+        with pytest.raises(ValueError, match="both raw and QC reads"):
+            discover_samples(str(reads), str(qc))
+
+    def test_relative_discovery_paths_are_absolute(self, tmp_path, monkeypatch):
+        _make_tree(tmp_path, ["A_1.fastq", "A_2.fastq"])
+        _make_tree(tmp_path, ["A.fasta"], subdir="contigs")
+        monkeypatch.chdir(tmp_path)
+
+        (sample,) = discover_samples(reads="reads", contigs="contigs")
+
+        assert sample.r1 is not None and sample.r1.is_absolute()
+        assert sample.r2 is not None and sample.r2.is_absolute()
+        assert sample.contigs is not None and sample.contigs.is_absolute()
+
+    def test_invalid_discovered_id_rejected(self, tmp_path):
+        contigs = _make_tree(tmp_path, ["bad name.fasta"], subdir="contigs")
+
+        with pytest.raises(ValueError, match="sample_id must match"):
+            discover_samples(contigs=str(contigs))
+
+    def test_writer_roundtrips_through_shared_loader(self, tmp_path):
+        reads = _make_tree(tmp_path, ["A_1.fastq", "A_2.fastq.gz"])
+        contigs = _make_tree(tmp_path, ["A.fasta", "B.fasta"], subdir="contigs")
+        sheet = tmp_path / "new-samples.tsv"
+
+        samples = write_discovered_sample_sheet(
+            sheet, reads=str(reads), contigs=str(contigs)
+        )
+
+        assert load_sample_sheet(sheet) == samples
+        assert sheet.read_text().splitlines()[0].split("\t") == list(SAMPLE_COLUMNS)
+
+    def test_empty_writer_produces_new_schema_header(self, tmp_path):
+        sheet = tmp_path / "new-samples.tsv"
+
+        assert write_discovered_sample_sheet(sheet) == ()
+        assert load_sample_sheet(sheet) == ()
+        assert sheet.read_text() == "\t".join(SAMPLE_COLUMNS) + "\n"
+
+    @pytest.mark.parametrize("failure", ["overlap", "missing_mate", "invalid_id"])
+    def test_validation_failure_preserves_existing_sheet(self, tmp_path, failure):
+        sheet = tmp_path / "new-samples.tsv"
+        original = b"existing declarations\n"
+        sheet.write_bytes(original)
+
+        if failure == "overlap":
+            reads = _make_tree(tmp_path, ["A_1.fastq", "A_2.fastq"])
+            qc = _make_tree(tmp_path, ["A_1.fastq", "A_2.fastq"], subdir="qc")
+            kwargs = {"reads": str(reads), "qc_reads": str(qc)}
+        elif failure == "missing_mate":
+            reads = _make_tree(tmp_path, ["A_1.fastq"])
+            kwargs = {"reads": str(reads)}
+        else:
+            contigs = _make_tree(tmp_path, ["bad name.fasta"], subdir="contigs")
+            kwargs = {"contigs": str(contigs)}
+
+        with pytest.raises(ValueError):
+            write_discovered_sample_sheet(sheet, **kwargs)
+
+        assert sheet.read_bytes() == original
+
+
+class TestValidatedSampleSheetWriter:
+    def test_serializes_records_without_discovery(self, tmp_path, monkeypatch):
+        reads = tmp_path / "explicit single read.fastq"
+        reads.write_bytes(b"supplied input\n")
+        sample = Sample(
+            sample_id="A",
+            read_type="short",
+            read_layout="single",
+            read_stage="qc",
+            r1=reads.resolve(),
+        )
+
+        def unexpected_discovery(*args, **kwargs):
+            raise AssertionError("serialization must not rediscover inputs")
+
+        monkeypatch.setattr("virmake.samples.get_reads_samples", unexpected_discovery)
+        monkeypatch.setattr("virmake.samples.get_contigs_samples", unexpected_discovery)
+
+        sheet = tmp_path / "samples.tsv"
+        write_sample_sheet(sheet, (sample,))
+
+        assert load_sample_sheet(sheet) == (sample,)
+        assert reads.read_bytes() == b"supplied input\n"
+
+    def test_preserves_record_order(self, tmp_path):
+        contigs = tmp_path / "assembly.fasta"
+        contigs.write_text("")
+        samples = (
+            Sample(sample_id="B", contigs=contigs.resolve()),
+            Sample(sample_id="A", contigs=contigs.resolve()),
+        )
+        sheet = tmp_path / "samples.tsv"
+
+        write_sample_sheet(sheet, samples)
+
+        assert load_sample_sheet(sheet) == samples
+
+    def test_duplicate_ids_do_not_overwrite_sheet(self, tmp_path):
+        sample = Sample(sample_id="A", contigs=Path("assembly.fasta"))
+        sheet = tmp_path / "samples.tsv"
+        original = b"existing declarations\n"
+        sheet.write_bytes(original)
+
+        with pytest.raises(ValueError, match="duplicate sample_id"):
+            write_sample_sheet(sheet, (sample, sample))
+
+        assert sheet.read_bytes() == original
+
+    def test_empty_records_write_header_only(self, tmp_path):
+        sheet = tmp_path / "samples.tsv"
+
+        write_sample_sheet(sheet, ())
+
+        assert sheet.read_text() == "\t".join(SAMPLE_COLUMNS) + "\n"
+        assert load_sample_sheet(sheet) == ()

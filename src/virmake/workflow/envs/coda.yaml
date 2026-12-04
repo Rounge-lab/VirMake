@@ -1,0 +1,10 @@
+name: workflow-coda
+channels:
+  - conda-forge
+dependencies:
+  - python=3.14
+  - pip
+  - git
+  - pip:
+      - "workflow-coda @ git+https://github.com/Rounge-lab/workflow-coda.git@v0.5.0"
+      - "git+https://github.com/Rounge-lab/coda-bio-plugin.git@6b318ba"

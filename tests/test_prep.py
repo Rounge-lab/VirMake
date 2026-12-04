@@ -57,6 +57,7 @@ class TestPrepTree:
         # resource roots created eagerly
         assert (patched_defaults / "databases").is_dir()
         assert (patched_defaults / "envs").is_dir()
+        assert params["path"]["output"] == str(rundir / "results" / "output")
 
     def test_hints_printed(self, tmp_path, patched_defaults):
         result = CliRunner().invoke(cli, ["prep", str(tmp_path / "run"), "--yes"])
@@ -166,7 +167,9 @@ class TestPrepInputs:
         assert table["sample_id"].tolist() == ["A"]
         assert Path(table["r1"].iloc[0]).name == "A_1.fastq"
         assert Path(table["r2"].iloc[0]).name == "A_2.fastq"
-        assert table["qc_r1"].isna().all()  # no qc reads given
+        assert table["read_stage"].tolist() == ["raw"]
+        assert table["read_type"].tolist() == ["short"]
+        assert table["read_layout"].tolist() == ["paired"]
         assert Path(table["contigs"].iloc[0]).name == "A.fasta"
 
     def test_missing_reads_dir_rejected(self, tmp_path, patched_defaults):
@@ -200,7 +203,7 @@ class TestPrepInputs:
         assert result.exit_code == 0
         assert "header-only" in result.output
 
-    def test_plain_fastq_reads_warn(self, tmp_path, patched_defaults):
+    def test_plain_fastq_reads_do_not_warn(self, tmp_path, patched_defaults):
         plain = tmp_path / "plain"
         plain.mkdir()
         (plain / "A_1.fastq").write_text("")
@@ -218,8 +221,9 @@ class TestPrepInputs:
                 str(tmp_path / "envs"),
             ],
         )
-        assert result.exit_code == 0
-        assert "not gzipped" in result.output
+        assert result.exit_code == 0, result.output
+        assert "not gzipped" not in result.output
+        assert "requires gzipped" not in result.output
 
     def test_gzipped_reads_do_not_warn(self, tmp_path, patched_defaults, reads_dir):
         # fixture writes plain .fastq; gz variant here
@@ -267,7 +271,10 @@ class TestPrepTestData:
         # qc reads recorded; header check via pandas
         table = pd.read_csv(rundir / "samples.tsv", sep="\t")
         assert table["sample_id"].tolist() == ["synthetic"]
-        assert table["qc_r1"].iloc[0].endswith("synthetic_1.fastq.gz")
+        assert table["r1"].iloc[0].endswith("synthetic_1.fastq.gz")
+        assert table["read_stage"].tolist() == ["qc"]
+        assert table["read_type"].tolist() == ["short"]
+        assert table["read_layout"].tolist() == ["paired"]
 
     def test_test_data_conflicts_with_reads(
         self, tmp_path, patched_defaults, reads_dir, fake_download
@@ -286,7 +293,7 @@ class TestPrepTestData:
         result = CliRunner().invoke(cli, ["prep", "run", "--test-data", "--yes"])
         assert result.exit_code == 0, result.output
         table = pd.read_csv(tmp_path / "run" / "samples.tsv", sep="\t")
-        assert table["qc_r1"].iloc[0] == str(
+        assert table["r1"].iloc[0] == str(
             tmp_path / "run" / "test_data" / "synthetic_1.fastq.gz"
         )
 
@@ -295,7 +302,7 @@ class TestPrepAbsolutePathContract:
     """Regression (smoke finding): all recorded paths are absolute.
 
     Snakemake resolves samples.tsv paths against the run directory
-    (--directory), so a relative qc_r1 of ".smoke/test_data/x.fastq.gz"
+    (--directory), so a relative r1 of ".smoke/test_data/x.fastq.gz"
     is sought at <RUNDIR>/.smoke/test_data/... and misses.
     """
 
@@ -318,3 +325,121 @@ class TestPrepAbsolutePathContract:
             (tmp_path / "run" / "config" / "params.yaml").read_text()
         )
         assert params["path"]["input_reads"] == str(reads)
+
+
+class TestPrepDeclarationValidation:
+    def test_raw_and_qc_overlap_rejected(self, tmp_path, patched_defaults):
+        reads = tmp_path / "reads"
+        qc = tmp_path / "qc"
+        reads.mkdir()
+        qc.mkdir()
+        for name in ("A_1.fastq", "A_2.fastq"):
+            (reads / name).write_text("")
+        for name in ("A_R1.fastq.gz", "A_R2.fastq.gz"):
+            (qc / name).write_text("")
+
+        run = tmp_path / "run"
+        result = CliRunner().invoke(
+            cli,
+            [
+                "prep",
+                str(run),
+                "--reads",
+                str(reads),
+                "--qc-reads",
+                str(qc),
+                "--yes",
+            ],
+        )
+
+        assert result.exit_code != 0
+        assert "both raw and QC reads" in result.output
+        assert not (run / "samples.tsv").exists()
+        assert not (run / "config/params.yaml").exists()
+
+    def test_invalid_discovered_id_rejected(self, tmp_path, patched_defaults):
+        contigs = tmp_path / "contigs"
+        contigs.mkdir()
+        (contigs / "bad name.fasta").write_text("")
+
+        result = CliRunner().invoke(
+            cli,
+            [
+                "prep",
+                str(tmp_path / "run"),
+                "--contigs",
+                str(contigs),
+                "--yes",
+            ],
+        )
+
+        assert result.exit_code != 0
+        assert "sample_id must match" in result.output
+
+    def test_failed_force_preserves_existing_declarations_and_config(
+        self, tmp_path, patched_defaults
+    ):
+        run = tmp_path / "run"
+        prepared = CliRunner().invoke(cli, ["prep", str(run), "--yes"])
+        assert prepared.exit_code == 0, prepared.output
+
+        files = [
+            run / "samples.tsv",
+            run / "config/params.yaml",
+            run / "config/config.yaml",
+            run / "config/slurm/config.yaml",
+        ]
+        originals = {path: path.read_bytes() for path in files}
+
+        reads = tmp_path / "reads"
+        reads.mkdir()
+        (reads / "A_1.fastq").write_text("")
+
+        result = CliRunner().invoke(
+            cli,
+            [
+                "prep",
+                str(run),
+                "--reads",
+                str(reads),
+                "--force",
+                "--yes",
+            ],
+        )
+
+        assert result.exit_code != 0
+        assert "Missing mate 2" in result.output
+        for path, original in originals.items():
+            assert path.read_bytes() == original
+
+    def test_disjoint_raw_and_qc_samples_allowed(self, tmp_path, patched_defaults):
+        reads = tmp_path / "reads"
+        qc = tmp_path / "qc"
+        reads.mkdir()
+        qc.mkdir()
+        for name in ("A_1.fastq", "A_2.fastq"):
+            (reads / name).write_text("")
+        for name in ("B_R1.fastq.gz", "B_R2.fastq.gz"):
+            (qc / name).write_text("")
+
+        run = tmp_path / "run"
+        result = CliRunner().invoke(
+            cli,
+            [
+                "prep",
+                str(run),
+                "--reads",
+                str(reads),
+                "--qc-reads",
+                str(qc),
+                "--yes",
+            ],
+        )
+
+        assert result.exit_code == 0, result.output
+        table = pd.read_csv(run / "samples.tsv", sep="\t")
+        assert set(table["sample_id"]) == {"A", "B"}
+        assert table.set_index("sample_id")["read_stage"].to_dict() == {
+            "A": "raw",
+            "B": "qc",
+        }

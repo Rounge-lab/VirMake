@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 from click.testing import CliRunner
 
 from virmake import paths
@@ -72,9 +73,35 @@ def _snakemake_dryrun(rundir: Path, *args: str) -> subprocess.CompletedProcess:
 
 
 def _job_rules(proc: subprocess.CompletedProcess) -> set[str]:
-    """Rule names from the dryrun's Job stats table (minus its total row)."""
-    rules = set(re.findall(r"^(\S+)\s+\d+\s+\d+", proc.stdout, re.MULTILINE))
-    rules.discard("total")
+    """Rule names from Snakemake's dry-run Job stats table."""
+    combined = proc.stdout + "\n" + proc.stderr
+    lines = combined.splitlines()
+
+    position = next(
+        (index for index, line in enumerate(lines) if line.strip() == "Job stats:"),
+        None,
+    )
+    if position is None:
+        raise AssertionError(f"No Job stats table in dry-run output:\n{combined}")
+
+    rules = set()
+    started = False
+
+    for line in lines[position + 1 :]:
+        match = re.fullmatch(
+            r"\s*([A-Za-z_][A-Za-z0-9_]*)\s+\d+(?:\s+\d+)*\s*",
+            line,
+        )
+        if match:
+            started = True
+            name = match.group(1)
+            if name == "total":
+                break
+            rules.add(name)
+        elif started:
+            break
+
+    assert rules, f"Empty Job stats table in dry-run output:\n{combined}"
     return rules
 
 
@@ -97,10 +124,135 @@ class TestUntilEquivalence:
     def test_explicit_target_matches_legacy_until(self, rundir, target):
         direct = _snakemake_dryrun(rundir, target, "-n")
         until = _snakemake_dryrun(rundir, "--until", target, "-n")
-        assert direct.returncode == 0, direct.stderr
-        assert until.returncode == 0, until.stderr
+        assert direct.returncode == 0, direct.stdout + direct.stderr
+        assert until.returncode == 0, until.stdout + until.stderr
         assert _job_rules(direct) == _job_rules(until), (
             f"--until {target} and target {target} DAGs differ:\n"
             f"only-target: {sorted(_job_rules(direct))}\n"
             f"only-until:  {sorted(_job_rules(until))}"
         )
+
+
+class TestDeclaredTrimmingInputs:
+    @pytest.mark.parametrize(
+        ("filenames", "directory_name"),
+        [
+            (("A_1.fastq", "A_2.fastq"), "plain"),
+            (("A_R1.fastq.gz", "A_R2.fastq.gz"), "r-suffix"),
+            (("A_1.fastq", "A_2.fastq.gz"), "mixed"),
+            (("A_R1.fastq.gz", "A_R2.fastq"), "reads with spaces"),
+        ],
+    )
+    def test_fastp_uses_declared_paths(self, tmp_path, filenames, directory_name):
+        reads = tmp_path / directory_name
+        reads.mkdir()
+        for filename in filenames:
+            (reads / filename).write_text("")
+
+        run = tmp_path / "run"
+        prepared = CliRunner().invoke(
+            cli,
+            [
+                "prep",
+                str(run),
+                "--reads",
+                str(reads),
+                "--db-dir",
+                str(tmp_path / "db"),
+                "--envs-dir",
+                str(tmp_path / "envs"),
+            ],
+        )
+        assert prepared.exit_code == 0, prepared.output
+
+        outputs = [
+            str(run / "results/output/reads/reads_qc/A_1.fastq.gz"),
+            str(run / "results/output/reads/reads_qc/A_2.fastq.gz"),
+            str(run / "results/output/qc/fastp/A.json"),
+        ]
+        proc = _snakemake_dryrun(run, *outputs, "-n", "--printshellcmds")
+        combined = proc.stdout + proc.stderr
+        assert proc.returncode == 0, combined
+        assert _job_rules(proc) == {"fastp_pe"}
+
+        for filename in filenames:
+            assert str(reads / filename) in combined
+
+        assert "--disable_html" not in combined
+        assert "--html /dev/null" in combined
+        assert "A.html" not in combined
+
+        if " " in directory_name:
+            for filename in filenames:
+                assert f"'{reads / filename}'" in combined
+
+
+class TestSuppliedAssemblyRouting:
+    @pytest.mark.parametrize("with_reads", [False, True])
+    def test_supplied_contigs_bypass_assembly(self, tmp_path, with_reads):
+        contigs = tmp_path / "supplied contigs"
+        contigs.mkdir()
+        supplied = contigs / "A.fasta"
+        original = b">A\nACGT\n"
+        supplied.write_bytes(original)
+
+        run = tmp_path / "run"
+        args = [
+            "prep",
+            str(run),
+            "--contigs",
+            str(contigs),
+            "--db-dir",
+            str(tmp_path / "db"),
+            "--envs-dir",
+            str(tmp_path / "envs"),
+        ]
+        if with_reads:
+            reads = tmp_path / "reads"
+            reads.mkdir()
+            for mate in ("1", "2"):
+                (reads / f"A_{mate}.fastq").write_text("")
+            args += ["--reads", str(reads)]
+
+        prepared = CliRunner().invoke(cli, args)
+        assert prepared.exit_code == 0, prepared.output
+
+        # Isolate assembly completion from optional MetaQUAST/database work.
+        params_path = run / "config/params.yaml"
+        params = yaml.safe_load(params_path.read_text())
+        params["rule_inclusion"]["all"]["metaquast"] = False
+        params_path.write_text(
+            yaml.safe_dump(params, sort_keys=False),
+            encoding="utf-8",
+        )
+
+        proc = _snakemake_dryrun(run, "ASSEMBLY", "-n", "--printshellcmds")
+        combined = proc.stdout + proc.stderr
+        assert proc.returncode == 0, combined
+
+        # Supplied contigs bypass assembly and trimming producers,
+        # including when the sample also has raw reads.
+        rules = _job_rules(proc)
+        assert "ASSEMBLY" in rules
+        assert rules.isdisjoint(
+            {"metaSpades", "run_megahit", "fastp_se", "fastp_pe"}
+        ), combined
+        assert supplied.read_bytes() == original
+
+        # Declaration loading must reject missing supplied contigs
+        # rather than silently falling back to generated assembly.
+        # This checks input validation, not DAG dependency membership.
+        supplied.unlink()
+        try:
+            missing = _snakemake_dryrun(run, "ASSEMBLY", "-n", "--printshellcmds")
+            missing_output = missing.stdout + missing.stderr
+
+            assert missing.returncode != 0, missing_output
+            assert "supplied input is not an existing file:" in missing_output, (
+                missing_output
+            )
+            assert str(supplied) in missing_output, missing_output
+        finally:
+            supplied.write_bytes(original)
+
+        assert supplied.read_bytes() == original

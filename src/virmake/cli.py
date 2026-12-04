@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import time
+from uuid import uuid4
 
 import click
 import yaml
@@ -31,7 +32,7 @@ from virmake.config import (
     write_params,
     write_profiles,
 )
-from virmake.samples import write_samples_table
+from virmake.samples import discover_samples, write_sample_sheet
 from virmake.testdata import download_test_data
 
 from . import __version__
@@ -198,13 +199,15 @@ def cli():
 @click.option(
     "--reads",
     type=click.Path(exists=True, file_okay=False, path_type=pathlib.Path),
-    help="Directory with paired-end *gzipped* reads "
-    "({sample}_{frac}.fastq.gz; the QC step requires .fastq.gz).",
+    help="Directory with paired-end raw reads "
+    "({sample}_1/_2 or {sample}_R1/_R2, ending in .fastq[.gz]).",
 )
 @click.option(
     "--qc-reads",
     type=click.Path(exists=True, file_okay=False, path_type=pathlib.Path),
-    help="Directory with QC'd reads ({sample}_{frac}.fastq[.gz]); skips QC for these samples.",
+    help="Directory with preprocessed paired-end reads "
+    "({sample}_1/_2 or {sample}_R1/_R2, ending in .fastq[.gz]); "
+    "bypasses trimming.",
 )
 @click.option(
     "--contigs",
@@ -289,38 +292,45 @@ def prep(
         download_test_data(rundir / "test_data")
         qc_reads = rundir / "test_data"
 
+    # Validate before replacing configuration or samples.tsv.
+    try:
+        samples = discover_samples(
+            reads=str(reads) if reads else "",
+            qc_reads=str(qc_reads) if qc_reads else "",
+            contigs=str(contigs) if contigs else "",
+        )
+    except ValueError as e:
+        raise click.ClickException(str(e)) from e
+
+    # A forced preparation regenerates configuration for the same run.
+    params_path = rundir / "config" / "params.yaml"
+    run_id = None
+
+    if params_path.is_file():
+        existing_params = load_params(rundir)
+        run_id = existing_params.get("run_id")
+        if run_id is not None and (not isinstance(run_id, str) or not run_id.strip()):
+            raise click.ClickException(
+                f"{params_path}: run_id must be a non-empty string."
+            )
+
+    if run_id is None:
+        run_id = str(uuid4())
+
     params = make_params(
         rundir,
         db_dir,
         reads=str(reads) if reads else "",
         contigs=str(contigs) if contigs else "",
     )
+    params["run_id"] = run_id
+
     write_params(rundir, params)
     write_profiles(rundir, envs_dir)
     make_results_dirs(rundir)
+    write_sample_sheet(rundir / "samples.tsv", samples)
 
-    samples_table = write_samples_table(
-        rundir / "samples.tsv",
-        reads=str(reads) if reads else "",
-        qc_reads=str(qc_reads) if qc_reads else "",
-        contigs=str(contigs) if contigs else "",
-    )
-    if reads and not samples_table.empty:
-        non_gz = [
-            p
-            for col in ("r1", "r2")
-            for p in samples_table[col].dropna()
-            if not p.endswith(".fastq.gz")
-        ]
-        if non_gz:
-            click.echo(
-                f"WARNING: {len(non_gz)} raw read file(s) are not gzipped "
-                "(.fastq.gz). The QC step (fastp) requires gzipped raw "
-                "reads; the workflow will fail on missing inputs. Gzip "
-                "the files and re-run prep.",
-                err=True,
-            )
-    if samples_table.empty:
+    if not samples:
         click.echo(
             "WARNING: no samples found. samples.tsv is header-only. Provide "
             "--reads/--qc-reads/--contigs, use --test-data, or edit "
@@ -328,6 +338,7 @@ def prep(
         )
 
     click.echo(f"Run directory ready: {rundir}")
+    click.echo(f"  run ID: {run_id}")
     click.echo(f"  databases: {db_dir}")
     click.echo(f"  conda envs: {envs_dir}")
     click.echo("Next steps:")
