@@ -96,23 +96,25 @@ class TestTemplates:
     def test_params_template_parses(self):
         params = _load_template("params.yaml")
         assert set(params) == {
-            "keep_qc_reads",
             "assembler",
+            "databases",
+            "dereplication",
             "identifier",
-            "trim_percentage",
-            "min_coverage",
+            "job_type",
+            "keep_assembly",
+            "keep_qc_reads",
+            "memory",
             "min_contig_size",
+            "min_coverage",
+            "path",
+            "quality_threshold",
+            "rule_inclusion",
+            "threads",
+            "time",
+            "trim_percentage",
+            "vcontact3",
             "vibrant",
             "virsorter2",
-            "vcontact3",
-            "path",
-            "dereplication",
-            "quality_threshold",
-            "threads",
-            "job_type",
-            "memory",
-            "time",
-            "rule_inclusion",
         }
         assert params["path"] == {}  # injected by make_params
 
@@ -154,6 +156,17 @@ class TestTemplates:
         slurm = _load_template("slurm-profile.yaml")
         assert slurm["executor"] == "slurm"
 
+    def test_database_template_defaults(self):
+        params = _load_template("params.yaml")
+        assert params["keep_assembly"] is True
+        assert params["databases"] == {
+            "lockfile": "",
+            "roots": [],
+            "catalogs": [],
+            "install_root": "",
+            "verify_full": True,
+        }
+
 
 class TestMakeParams:
     def test_sentinel_defaults_flow_through(self, tmp_path):
@@ -165,6 +178,8 @@ class TestMakeParams:
         assert params["quality_threshold"] == "medium"
         assert params["threads"] == 24
         assert params["keep_qc_reads"] is True
+        assert params["keep_assembly"] is True
+        assert params["databases"]["verify_full"] is True
 
     def test_path_block_golden(self, tmp_path):
         rundir = tmp_path / "run"
@@ -198,12 +213,45 @@ class TestMakeParams:
         assert block["input_reads"] == str(reads)
         assert block["input_contigs"] == str(contigs)
 
-    def test_make_params_merges_template_and_path(self, tmp_path):
+    def test_make_params_merges_template_and_paths(self, tmp_path):
         template = _load_template("params.yaml")
-        params = make_params(tmp_path, tmp_path / "db")
-        assert params["path"] == make_path_block(tmp_path, tmp_path / "db")
-        without_path = {k: v for k, v in params.items() if k != "path"}
-        assert without_path == {k: v for k, v in template.items() if k != "path"}
+        rundir = tmp_path / "run"
+        db_dir = tmp_path / "db"
+        params = make_params(rundir, db_dir)
+
+        assert params["path"] == make_path_block(rundir, db_dir)
+        assert params["databases"] == {
+            "lockfile": str(rundir / "config" / "databases.lock.yaml"),
+            "roots": [str(db_dir)],
+            "catalogs": [],
+            "install_root": str(db_dir),
+            "verify_full": True,
+        }
+
+        injected = {"path", "databases"}
+        assert {k: v for k, v in params.items() if k not in injected} == {
+            k: v for k, v in template.items() if k not in injected
+        }
+
+    def test_database_paths_resolve_relative_and_user_paths(
+        self, tmp_path, monkeypatch
+    ):
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setenv("HOME", str(tmp_path))
+        monkeypatch.setenv("USERPROFILE", str(tmp_path))
+
+        params = make_params("run with spaces", "~/shared databases")
+        databases = params["databases"]
+        expected_root = str(tmp_path / "shared databases")
+
+        assert databases["lockfile"] == str(
+            tmp_path / "run with spaces" / "config" / "databases.lock.yaml"
+        )
+        assert databases["roots"] == [expected_root]
+        assert databases["install_root"] == expected_root
+        assert databases["catalogs"] == []
+        assert not Path(databases["lockfile"]).exists()
+        assert not Path(expected_root).exists()
 
 
 class TestProfiles:

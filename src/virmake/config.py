@@ -131,9 +131,19 @@ def make_params(
     reads: str = "",
     contigs: str = "",
 ) -> dict:
-    """template + parsed paths"""
+    """Load defaults and inject absolute workflow and database paths."""
+    rundir = Path(rundir).expanduser().resolve()
+    db_dir = Path(db_dir).expanduser().resolve()
+
     params = _load_template("params.yaml")
     params["path"] = make_path_block(rundir, db_dir, reads, contigs)
+    params["databases"].update(
+        {
+            "lockfile": str(rundir / "config" / "databases.lock.yaml"),
+            "roots": [str(db_dir)],
+            "install_root": str(db_dir),
+        }
+    )
     return params
 
 
