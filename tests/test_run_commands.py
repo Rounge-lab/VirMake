@@ -114,7 +114,7 @@ class TestDb:
 
         setup_records = rundir / "results" / "output" / "database_setup"
         setup_records.mkdir()
-        completion = setup_records / "refseq-viral-fasta.done"
+        completion = setup_records / "refseq-viral-fasta.path"
         completion.touch()
 
         unrelated = rundir / "results" / "output" / "precious-result.txt"

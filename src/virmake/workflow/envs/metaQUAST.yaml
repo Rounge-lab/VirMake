@@ -6,7 +6,3 @@ channels:
 dependencies:
   - quast=5.2.0
   - minimap2=2.24
-  - python=3.14
-  - pip
-  - pip:
-      - "dbmgr @ git+https://github.com/Rounge-lab/dbmgr.git@019474e"

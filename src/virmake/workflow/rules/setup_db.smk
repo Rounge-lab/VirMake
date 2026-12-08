@@ -13,14 +13,14 @@ REFSEQ_VOLUME_PATHS = [
     entry["path"] for entry in REFSEQ_DECLARATION["downloads"]
 ]
 
-REFSEQ_SETUP_COMPLETE = (
-    config["path"]["output"] + "/database_setup/refseq-viral-fasta.done"
+REFSEQ_REFERENCE_PATH = (
+    config["path"]["output"] + "/database_setup/refseq-viral-fasta.path"
 )
 
 
 rule SETUP_DB:
     input:
-        REFSEQ_SETUP_COMPLETE if config["rule_inclusion"]["all"]["metaquast"] else [],
+        REFSEQ_REFERENCE_PATH if config["rule_inclusion"]["all"]["metaquast"] else [],
         config["path"]["database"][identifier] + "/flag" if config["rule_inclusion"]["all"]["identification"] else [],
         config["path"]["database"]["checkv"] if config["rule_inclusion"]["all"]["identification"] else [],
         config["path"]["database"]["vcontact2"] + "/flag" if config["rule_inclusion"]["all"]["taxonomy"] else [],
@@ -39,10 +39,11 @@ rule refseq:
         definition=str(REFSEQ_DEFINITION),
         builder=config["path"]["scripts"] + "/refseq_fasta.py",
     output:
-        complete=REFSEQ_SETUP_COMPLETE,
+        reference_path=REFSEQ_REFERENCE_PATH,
     params:
         root=config["db_root"],
         volumes=REFSEQ_VOLUME_PATHS,
+        version="238-fasta1",
     conda:
         config["path"]["envs"] + "/dbmgr.yaml"
     log:
@@ -73,8 +74,24 @@ rule refseq:
                     --file viral_refseq.fna
             fi
 
-            mkdir -p "$(dirname {output.complete:q})"
-            touch {output.complete:q}
+            REFSEQ=$(dbmgr resolve \
+                --root {params.root:q} \
+                --name refseq-viral-fasta \
+                --version {params.version:q} \
+                --path viral_refseq.fna)
+
+            test -n "$REFSEQ"
+            case "$REFSEQ" in
+                /*) ;;
+                *)
+                    echo "ERROR: dbmgr resolve did not return an absolute path" >&2
+                    exit 1
+                    ;;
+            esac
+            test -f "$REFSEQ"
+
+            mkdir -p "$(dirname {output.reference_path:q})"
+            printf '%s\n' "$REFSEQ" > {output.reference_path:q}
         ) > {log:q} 2>&1
         """
 

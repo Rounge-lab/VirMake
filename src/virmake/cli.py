@@ -418,7 +418,7 @@ def _clean_db_setup_records(rundir: pathlib.Path, yes: bool) -> None:
                 f"Expected a directory for database setup cleanup: {directory}"
             )
 
-    marker = directory / "refseq-viral-fasta.done"
+    marker = directory / "refseq-viral-fasta.path"
 
     if marker.is_symlink():
         raise click.ClickException(

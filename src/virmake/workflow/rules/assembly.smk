@@ -109,6 +109,7 @@ rule get_contigs_for_metaquast:
     shell:
         "cp {input.contigs:q} {output.contigs:q}"
 
+
 rule metaQUAST:
     """
     Performs quality control on all assembled contigs
@@ -116,8 +117,12 @@ rule metaQUAST:
     """
     input:
         contigs=expand(
-            config["path"]["output"]+"/assembly/tmp/{sample}.fasta",
+            config["path"]["output"] + "/assembly/tmp/{sample}.fasta",
             sample=SAMPLE,
+        ),
+        reference_path=(
+            config["path"]["output"]
+            + "/database_setup/refseq-viral-fasta.path"
         ),
     output:
         dir=directory(config["path"]["output"] + "/metaQUAST/"),
@@ -135,21 +140,17 @@ rule metaQUAST:
         runtime=config["time"]["big"],
     params:
         min_contig=config["min_contig_size"],
-        db_root=config["db_root"],
-        supported_versions=["238-fasta1"],
     shell:
         r"""
         (
-            version_args=()
-            for version in {params.supported_versions:q}; do
-                version_args+=(--version "$version")
-            done
+            IFS= read -r REFSEQ < {input.reference_path:q}
+            test -n "$REFSEQ"
 
-            REFSEQ=$(dbmgr resolve \
-                --root {params.db_root:q} \
-                --name refseq-viral-fasta \
-                "${{version_args[@]}}" \
-                --path viral_refseq.fna)
+            if [ ! -f "$REFSEQ" ]; then
+                echo "ERROR: configured RefSeq FASTA is missing: $REFSEQ" >&2
+                echo "Run virmake db for this run directory to restore it." >&2
+                exit 1
+            fi
 
             mkdir -p {output.dir:q}
 
