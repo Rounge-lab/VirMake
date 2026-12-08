@@ -131,7 +131,7 @@ lint-fix = { depends-on = ["ruff-format", "ruff-check-fix"] }
 
 pytest = "pytest --ignore=tests/dbtools --cov=virmake --cov-report=term-missing"
 db-tests = "pixi run -e dbtools db-test"
-test = { depends-on = ["lint", "pytest", "db-tests"] }
+test = { depends-on = ["lint", "pytest"] }
 smoke = { cmd = "virmake prep .smoke --test-data --yes --force && virmake run .smoke all --dryrun" }
 
 [tool.pixi.feature.docs.tasks]
