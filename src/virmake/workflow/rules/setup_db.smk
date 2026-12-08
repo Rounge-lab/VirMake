@@ -1,10 +1,26 @@
+from pathlib import Path
+
+import yaml
+
 identifier = config["identifier"]
+
+REFSEQ_DEFINITION = (
+    Path(config["path"]["database_definitions"])
+    / "refseq-viral-fasta.yaml"
+)
+REFSEQ_DECLARATION = yaml.safe_load(REFSEQ_DEFINITION.read_text())
+REFSEQ_VOLUME_PATHS = [
+    entry["path"] for entry in REFSEQ_DECLARATION["downloads"]
+]
+
+REFSEQ_SETUP_COMPLETE = (
+    config["path"]["output"] + "/database_setup/refseq-viral-fasta.done"
+)
+
 
 rule SETUP_DB:
     input:
-        config["path"]["database"]["RefSeq"] if config["rule_inclusion"]["all"]["metaquast"] else [],
-        config["path"]["database"][identifier] + "/flag" if config["rule_inclusion"]["all"]["identification"] else [],
-        config["path"]["database"][identifier] + "/flag" if config["rule_inclusion"]["all"]["identification"] else [],
+        REFSEQ_SETUP_COMPLETE if config["rule_inclusion"]["all"]["metaquast"] else [],
         config["path"]["database"][identifier] + "/flag" if config["rule_inclusion"]["all"]["identification"] else [],
         config["path"]["database"]["checkv"] if config["rule_inclusion"]["all"]["identification"] else [],
         config["path"]["database"]["vcontact2"] + "/flag" if config["rule_inclusion"]["all"]["taxonomy"] else [],
@@ -19,13 +35,47 @@ rule SETUP_DB:
 
 
 rule refseq:
+    input:
+        definition=str(REFSEQ_DEFINITION),
+        builder=config["path"]["scripts"] + "/refseq_fasta.py",
     output:
-        reference=config["path"]["database"]["RefSeq"],
+        complete=REFSEQ_SETUP_COMPLETE,
+    params:
+        root=config["db_root"],
+        volumes=REFSEQ_VOLUME_PATHS,
+    conda:
+        config["path"]["envs"] + "/dbmgr.yaml"
+    log:
+        config["path"]["log"] + "/refseq_db.log",
+    threads: 1
+    resources:
+        mem_mb=config["memory"]["small"],
+        runtime=config["time"]["big"],
     shell:
-        """
-        wget https://ftp.ncbi.nlm.nih.gov/refseq/release/viral/viral.1.1.genomic.fna.gz
-        gunzip viral.1.1.genomic.fna.gz
-        mv viral.1.1.genomic.fna {output.reference}
+        r"""
+        (
+            STAGE=$(dbmgr fetch \
+                --definition {input.definition:q} \
+                --root {params.root:q})
+
+            if [ -n "$STAGE" ]; then
+                volume_args=()
+                for volume in {params.volumes:q}; do
+                    volume_args+=(--volume "$STAGE/inputs/$volume")
+                done
+
+                python {input.builder:q} \
+                    "${{volume_args[@]}}" \
+                    --output "$STAGE/outputs/viral_refseq.fna"
+
+                dbmgr publish \
+                    --stage "$STAGE" \
+                    --file viral_refseq.fna
+            fi
+
+            mkdir -p "$(dirname {output.complete:q})"
+            touch {output.complete:q}
+        ) > {log:q} 2>&1
         """
 
 rule vibrant_db:

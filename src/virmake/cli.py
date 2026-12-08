@@ -154,14 +154,17 @@ def _preflight(rundir: pathlib.Path, params: dict, prefix: pathlib.Path) -> None
     if params.get("rule_inclusion", {}).get("all", {}).get("identification", False):
         db_paths = params["path"]["database"]
         candidates = [db_paths[params["identifier"]], db_paths["checkv"]]
-        missing = [
-            str(p) for p in candidates if not (pathlib.Path(p) / "flag").is_file()
+        missing_markers = [
+            str(path)
+            for path in candidates
+            if not (pathlib.Path(path) / "flag").is_file()
         ]
-        if missing:
+        if missing_markers:
             click.echo(
-                f"WARNING: databases not set up: {', '.join(missing)}.\n"
-                f"         Run `virmake db {rundir}` first; required steps will fail "
-                "if they stay missing.",
+                "WARNING: legacy database setup markers are missing for: "
+                f"{', '.join(missing_markers)}.\n"
+                f"         Run `virmake db {rundir}` if setup is needed.\n"
+                "         These markers do not verify database integrity.",
                 err=True,
             )
     if not prefix.is_dir() or not any(prefix.iterdir()):
@@ -273,8 +276,11 @@ def prep(
     qc_reads = qc_reads.expanduser().resolve() if qc_reads else qc_reads
     contigs = contigs.expanduser().resolve() if contigs else contigs
     db_dir = resolve_resource_dir(
-        db_dir, default=default_db_dir(), description="database", assume_yes=yes
-    ).resolve()
+        db_dir,
+        default=default_db_dir(),
+        description="database",
+        assume_yes=yes,
+    ).absolute()
     envs_dir = resolve_resource_dir(
         envs_dir,
         default=default_envs_dir(),
@@ -284,7 +290,6 @@ def prep(
 
     # Create roots early so permission problems surface now, not mid-run.
     rundir.mkdir(parents=True, exist_ok=True)
-    db_dir.mkdir(parents=True, exist_ok=True)
     envs_dir.mkdir(parents=True, exist_ok=True)
 
     if test_data:
@@ -399,6 +404,44 @@ def make_envs(rundir, threads, clean, yes):
     _run_snakemake(cmd, description="environment creation")
 
 
+def _clean_db_setup_records(rundir: pathlib.Path, yes: bool) -> None:
+    """Remove the known run-local marker without recursively deleting storage."""
+    directory = rundir
+    for component in ("results", "output", "database_setup"):
+        directory = directory / component
+        if directory.is_symlink():
+            raise click.ClickException(
+                f"Refusing database setup cleanup through symlink: {directory}"
+            )
+        if directory.exists() and not directory.is_dir():
+            raise click.ClickException(
+                f"Expected a directory for database setup cleanup: {directory}"
+            )
+
+    marker = directory / "refseq-viral-fasta.done"
+
+    if marker.is_symlink():
+        raise click.ClickException(
+            f"Refusing database setup cleanup of symlink: {marker}"
+        )
+    if not marker.exists():
+        click.echo(f"No database setup completion record to remove: {marker}")
+        return
+    if not marker.is_file():
+        raise click.ClickException(
+            f"Expected a database setup completion file: {marker}"
+        )
+    if not yes and not click.confirm(
+        f"Remove this run's database setup completion record: {marker}?\n"
+        "Installed databases will not be deleted.",
+        default=False,
+    ):
+        raise click.Abort()
+
+    marker.unlink()
+    click.echo(f"Removed database setup completion record: {marker}")
+
+
 @cli.command(
     "db",
     short_help="Download the workflow's databases.",
@@ -427,7 +470,7 @@ def make_envs(rundir, threads, clean, yes):
     "--clean",
     is_flag=True,
     default=False,
-    help="remove the recorded databases directory",
+    help="remove this run's database setup completion records; never delete databases",
 )
 @click.option(
     "-y",
@@ -439,13 +482,11 @@ def make_envs(rundir, threads, clean, yes):
 def setup_dbs(rundir, threads, dryrun, clean, yes):
     """Download all databases needed by the workflow into the recorded db dir."""
     rundir = resolve_rundir(rundir)
-    prefix = _conda_prefix(rundir, assume_yes=yes)
-    params = load_params(rundir)
     if clean:
-        # db root = parent of the checkv entry (the writer guarantees the layout)
-        db_root = pathlib.Path(params["path"]["database"]["checkv"]).parent
-        _confirm_remove(db_root, yes)
+        _clean_db_setup_records(rundir, yes)
         return
+
+    prefix = _conda_prefix(rundir, assume_yes=yes)
     cmd = _snakemake_base(rundir) + [
         "--software-deployment-method",
         "conda",
@@ -454,9 +495,12 @@ def setup_dbs(rundir, threads, dryrun, clean, yes):
         "--cores",
         str(threads),
         "SETUP_DB",
+        "--forcerun",
+        "refseq",
     ]
     if dryrun:
         cmd.append("-n")
+
     _run_snakemake(cmd, description="database setup")
 
 

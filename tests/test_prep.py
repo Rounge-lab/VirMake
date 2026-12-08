@@ -55,8 +55,8 @@ class TestPrepTree:
         )
         profile = yaml.safe_load((rundir / "config" / "config.yaml").read_text())
         assert profile["conda-prefix"] == str(patched_defaults / "envs")
-        # resource roots created eagerly
-        assert (patched_defaults / "databases").is_dir()
+        # Environment storage is created eagerly; database storage is managed later.
+        assert not (patched_defaults / "databases").exists()
         assert (patched_defaults / "envs").is_dir()
         assert params["path"]["output"] == str(rundir / "results" / "output")
         # run_id
@@ -64,13 +64,9 @@ class TestPrepTree:
         assert UUID(params["run_id"]).version == 4
         # assembly rules
         assert params["keep_assembly"] is True
-        assert params["databases"] == {
-            "lockfile": str(rundir / "config" / "databases.lock.yaml"),
-            "roots": [str(patched_defaults / "databases")],
-            "catalogs": [],
-            "install_root": str(patched_defaults / "databases"),
-            "verify_full": True,
-        }
+        assert params["db_root"] == str(patched_defaults / "databases")
+        assert "databases" not in params
+        assert "RefSeq" not in params["path"]["database"]
 
     def test_hints_printed(self, tmp_path, patched_defaults):
         result = CliRunner().invoke(cli, ["prep", str(tmp_path / "run"), "--yes"])
@@ -170,8 +166,13 @@ class TestPrepResourceDirs:
             input=f"n\n{db}\nn\n{envs}\n",
         )
         assert result.exit_code == 0, result.output
-        assert (db).is_dir()
-        assert (envs).is_dir()
+        assert not db.exists()
+        assert envs.is_dir()
+
+        params = yaml.safe_load(
+            (tmp_path / "run" / "config" / "params.yaml").read_text()
+        )
+        assert params["db_root"] == str(db)
         profile = yaml.safe_load(
             (tmp_path / "run" / "config" / "config.yaml").read_text()
         )

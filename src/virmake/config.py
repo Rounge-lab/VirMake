@@ -95,7 +95,7 @@ def make_path_block(
 ) -> dict:
     """Resolves all the required paths in the config"""
     rundir = Path(rundir).expanduser().resolve()
-    db_dir = Path(db_dir).expanduser().resolve()
+    db_dir = Path(db_dir).expanduser().absolute()
 
     def _input(value: str) -> str:
         return str(Path(value).expanduser().resolve()) if value else ""
@@ -108,11 +108,11 @@ def make_path_block(
         "benchmark": str(rundir / "results" / "benchmark"),
         "temp": str(rundir / "results" / "temp"),
         "scripts": str(paths.scripts_dir()),
+        "database_definitions": str(paths.databases_dir()),
         "samples": str(rundir / "samples.tsv"),
         "input_reads": _input(reads),
         "input_contigs": _input(contigs),
         "database": {
-            "RefSeq": str(db_dir / "RefSeq" / "viral.1.1.genomic.fna"),
             "virsorter2": str(db_dir / "virsorter2"),
             "genomad": str(db_dir / "genomad"),
             "vibrant": str(db_dir / "vibrant" / "vibrant-1.2.1"),
@@ -131,19 +131,15 @@ def make_params(
     reads: str = "",
     contigs: str = "",
 ) -> dict:
-    """Load defaults and inject absolute workflow and database paths."""
+    """Load defaults and inject workflow paths and the database root."""
     rundir = Path(rundir).expanduser().resolve()
-    db_dir = Path(db_dir).expanduser().resolve()
+
+    # Preserve the supplied filesystem namespace for dbmgr to validate.
+    db_root = Path(db_dir).expanduser().absolute()
 
     params = _load_template("params.yaml")
-    params["path"] = make_path_block(rundir, db_dir, reads, contigs)
-    params["databases"].update(
-        {
-            "lockfile": str(rundir / "config" / "databases.lock.yaml"),
-            "roots": [str(db_dir)],
-            "install_root": str(db_dir),
-        }
-    )
+    params["path"] = make_path_block(rundir, db_root, reads, contigs)
+    params["db_root"] = str(db_root)
     return params
 
 

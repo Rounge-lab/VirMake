@@ -109,7 +109,7 @@ dbtools = { features = ["dbtools"], no-default-feature = true }
 python = "3.14.*"
 
 [tool.pixi.feature.dbtools.pypi-dependencies]
-dbmgr = { git = "https://github.com/Rounge-lab/dbmgr", rev = "50dd0b8e5a2e3076fde461ec46f646e76e8e973b" }
+dbmgr = { git = "https://github.com/Rounge-lab/dbmgr", rev = "019474e" }
 pytest = ">=8"
 
 [tool.pixi.feature.dbtools.tasks]

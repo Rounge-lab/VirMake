@@ -36,3 +36,8 @@ def dummy_resources_dir() -> Path:
 def templates_dir() -> Path:
     """Dir with config templates for ``virmake prep``"""
     return package_root() / "templates"
+
+
+def databases_dir() -> Path:
+    """Packaged database declarations."""
+    return package_root() / "resources" / "databases"

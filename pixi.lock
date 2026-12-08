@@ -45,7 +45,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.11.20-hbd8a1cb_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/python_abi-3.14-9_cp314.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda
-      - pypi: git+https://github.com/Rounge-lab/dbmgr?rev=50dd0b8e5a2e3076fde461ec46f646e76e8e973b#50dd0b8e5a2e3076fde461ec46f646e76e8e973b
+      - pypi: git+https://github.com/Rounge-lab/dbmgr?rev=019474e#019474ecebebca8e7cc4ccfb2c9fa2c0cf473398
       - pypi: https://files.pythonhosted.org/packages/40/9e/2b38731e0fc536806f16490e1a12d7f0dc2a1235aa8cc07bcc75416a7daa/pluggy-1.7.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/51/39/1f5d8c8877a0fa327db959c19341d4be61660de1ab6b7391f9eb805bcd67/pytest-9.2.0-py3-none-any.whl
@@ -75,7 +75,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-64/readline-8.3-h000c2f7_1.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-64/tk-8.6.13-ha6c374e_4.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-64/zstd-1.6.0-h7710f1d_0.conda
-      - pypi: git+https://github.com/Rounge-lab/dbmgr?rev=50dd0b8e5a2e3076fde461ec46f646e76e8e973b#50dd0b8e5a2e3076fde461ec46f646e76e8e973b
+      - pypi: git+https://github.com/Rounge-lab/dbmgr?rev=019474e#019474ecebebca8e7cc4ccfb2c9fa2c0cf473398
       - pypi: https://files.pythonhosted.org/packages/40/9e/2b38731e0fc536806f16490e1a12d7f0dc2a1235aa8cc07bcc75416a7daa/pluggy-1.7.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/51/39/1f5d8c8877a0fa327db959c19341d4be61660de1ab6b7391f9eb805bcd67/pytest-9.2.0-py3-none-any.whl
@@ -107,7 +107,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/win-64/vc14_runtime-14.52.37029-hfcedb63_45.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/vcomp14-14.52.37029-h54d7a3b_45.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/zstd-1.6.0-h49982e4_0.conda
-      - pypi: git+https://github.com/Rounge-lab/dbmgr?rev=50dd0b8e5a2e3076fde461ec46f646e76e8e973b#50dd0b8e5a2e3076fde461ec46f646e76e8e973b
+      - pypi: git+https://github.com/Rounge-lab/dbmgr?rev=019474e#019474ecebebca8e7cc4ccfb2c9fa2c0cf473398
       - pypi: https://files.pythonhosted.org/packages/40/9e/2b38731e0fc536806f16490e1a12d7f0dc2a1235aa8cc07bcc75416a7daa/pluggy-1.7.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/51/39/1f5d8c8877a0fa327db959c19341d4be61660de1ab6b7391f9eb805bcd67/pytest-9.2.0-py3-none-any.whl
@@ -5380,7 +5380,7 @@ packages:
   - sphinx>=9
   - sphinx-rtd-theme>=3,<4
   requires_python: '>=3.12'
-- pypi: git+https://github.com/Rounge-lab/dbmgr?rev=50dd0b8e5a2e3076fde461ec46f646e76e8e973b#50dd0b8e5a2e3076fde461ec46f646e76e8e973b
+- pypi: git+https://github.com/Rounge-lab/dbmgr?rev=019474e#019474ecebebca8e7cc4ccfb2c9fa2c0cf473398
   name: dbmgr
   version: 0.0.0
   requires_dist:

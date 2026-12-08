@@ -6,12 +6,7 @@
 keep_qc_reads: true
 keep_assembly: true
 
-databases:
-  lockfile: "" # filled by prep: <RUNDIR>/config/databases.lock.yaml
-  roots: [] # filled by prep: ordered managed roots
-  catalogs: [] # ordered optional external catalog paths
-  install_root: "" # filled by prep: explicit preparation destination
-  verify_full: true
+db_root: "" # filled by prep: local or shared dbmgr installation root
 
 assembler: metaSpades # may be changed to megahit
 identifier: virsorter2 # may be changed to genomad

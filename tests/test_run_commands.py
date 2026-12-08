@@ -89,13 +89,43 @@ class TestDb:
         CliRunner().invoke(cli, ["db", str(rundir), "-n"])
         assert "-n" in snakemake_calls[0]
 
-    def test_clean_removes_db_root(self, rundir, tmp_path):
+    def test_clean_removes_only_setup_records(self, tmp_path):
+        rundir = tmp_path / "run"
         db_dir = tmp_path / "db"
-        (db_dir / "checkv").mkdir(parents=True)
-        (db_dir / "checkv" / "flag").write_text("")
-        result = CliRunner().invoke(cli, ["db", str(rundir), "--clean", "--yes"])
-        assert result.exit_code == 0, _combined(result)
-        assert db_dir.is_dir() and not any(db_dir.iterdir())
+        envs_dir = tmp_path / "envs"
+        runner = CliRunner()
+
+        prepared = runner.invoke(
+            cli,
+            [
+                "prep",
+                str(rundir),
+                "--db-dir",
+                str(db_dir),
+                "--envs-dir",
+                str(envs_dir),
+            ],
+        )
+        assert prepared.exit_code == 0, prepared.output
+
+        db_dir.mkdir()
+        shared_artifact = db_dir / "precious-database"
+        shared_artifact.write_text("keep shared data")
+
+        setup_records = rundir / "results" / "output" / "database_setup"
+        setup_records.mkdir()
+        completion = setup_records / "refseq-viral-fasta.done"
+        completion.touch()
+
+        unrelated = rundir / "results" / "output" / "precious-result.txt"
+        unrelated.write_text("keep run output")
+
+        cleaned = runner.invoke(cli, ["db", str(rundir), "--clean", "--yes"])
+
+        assert cleaned.exit_code == 0, cleaned.output
+        assert not completion.exists()
+        assert shared_artifact.read_text() == "keep shared data"
+        assert unrelated.read_text() == "keep run output"
 
 
 class TestRun:

@@ -1,0 +1,6 @@
+name: refseq-viral-fasta
+version: "238-fasta1"
+downloads:
+  - path: viral.1.1.genomic.fna.gz
+    url: https://ftp.ncbi.nlm.nih.gov/refseq/release/viral/viral.1.1.genomic.fna.gz
+    sha256: "7db0872d4b2b6859633318a0ad7999e8b45bfbd47c797415e8c3a21435e56c0b"

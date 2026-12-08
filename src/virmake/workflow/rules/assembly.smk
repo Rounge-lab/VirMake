@@ -119,7 +119,6 @@ rule metaQUAST:
             config["path"]["output"]+"/assembly/tmp/{sample}.fasta",
             sample=SAMPLE,
         ),
-        reference=config["path"]["database"]["RefSeq"],
     output:
         dir=directory(config["path"]["output"] + "/metaQUAST/"),
         report=config["path"]["output"] + "/metaQUAST/report.html",
@@ -135,11 +134,28 @@ rule metaQUAST:
         mem_mb=config["memory"]["enormous"],
         runtime=config["time"]["big"],
     params:
-        min_contig=config["min_contig_size"]
+        min_contig=config["min_contig_size"],
+        db_root=config["db_root"],
+        supported_versions=["238-fasta1"],
     shell:
-        """
-        mkdir -p {output.dir}
-        metaquast.py {input.contigs} -o {output.dir} \
-            -r {input.reference} --threads {threads} --max-ref-number 0 \
-            --min-contig {params.min_contig} --no-icarus --space-efficient &> {log}
+        r"""
+        (
+            version_args=()
+            for version in {params.supported_versions:q}; do
+                version_args+=(--version "$version")
+            done
+
+            REFSEQ=$(dbmgr resolve \
+                --root {params.db_root:q} \
+                --name refseq-viral-fasta \
+                "${{version_args[@]}}" \
+                --path viral_refseq.fna)
+
+            mkdir -p {output.dir:q}
+
+            metaquast.py {input.contigs:q} -o {output.dir:q} \
+                -r "$REFSEQ" --threads {threads} --max-ref-number 0 \
+                --min-contig {params.min_contig} \
+                --no-icarus --space-efficient
+        ) > {log:q} 2>&1
         """
