@@ -275,12 +275,16 @@ def prep(
     reads = reads.expanduser().resolve() if reads else reads
     qc_reads = qc_reads.expanduser().resolve() if qc_reads else qc_reads
     contigs = contigs.expanduser().resolve() if contigs else contigs
-    db_dir = resolve_resource_dir(
-        db_dir,
-        default=default_db_dir(),
-        description="database",
-        assume_yes=yes,
-    ).absolute()
+    db_dir = (
+        resolve_resource_dir(
+            db_dir,
+            default=default_db_dir(),
+            description="database",
+            assume_yes=yes,
+        )
+        .expanduser()
+        .resolve()
+    )
     envs_dir = resolve_resource_dir(
         envs_dir,
         default=default_envs_dir(),

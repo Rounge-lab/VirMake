@@ -134,8 +134,15 @@ def make_params(
     """Load defaults and inject workflow paths and the database root."""
     rundir = Path(rundir).expanduser().resolve()
 
-    # Preserve the supplied filesystem namespace for dbmgr to validate.
-    db_root = Path(db_dir).expanduser().absolute()
+    # Preserve symlinks for dbmgr to validate; reject traversal early.
+    supplied_db_root = Path(db_dir).expanduser()
+    if ".." in supplied_db_root.parts:
+        raise ValueError(
+            "Database root must not contain '..' components. "
+            "Supply the intended absolute path directly."
+        )
+
+    db_root = supplied_db_root.absolute()
 
     params = _load_template("params.yaml")
     params["path"] = make_path_block(rundir, db_root, reads, contigs)
