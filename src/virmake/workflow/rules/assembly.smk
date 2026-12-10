@@ -2,9 +2,21 @@ import re
 from pathlib import Path
 from types import SimpleNamespace
 
-from scripts.workflow_utils import get_samples, get_qc_reads_loc, get_assembly_loc, paired_assembly_reads
+from scripts.workflow_utils import (
+    get_samples,
+    get_qc_reads_loc,
+    get_assembly_loc,
+    paired_assembly_reads,
+    read_sample_ids,
+)
 
 sample_table, SAMPLE = get_samples(config["path"]["samples"])
+
+ASSEMBLY_QC_INPUTS = (
+    [config["path"]["output"] + "/qc_manifest.json"]
+    if read_sample_ids(sample_table)
+    else []
+)
 
 
 def assembly_sample_pattern(assembler):
@@ -46,7 +58,8 @@ def _ladder(values, attempt):
 
 rule ASSEMBLY:
     input:
-        [
+        qc=ASSEMBLY_QC_INPUTS,
+        contigs=[
             get_assembly_loc(
                 SimpleNamespace(sample=sample),
                 sample_table,
@@ -55,7 +68,14 @@ rule ASSEMBLY:
             )
             for sample in SAMPLE
         ],
-        config["path"]["output"] + "/metaQUAST/combined_reference/transposed_report.tsv" if config["rule_inclusion"]["all"]["metaquast"] else [],
+        metaquast=(
+            [
+                config["path"]["output"]
+                + "/metaQUAST/combined_reference/transposed_report.tsv"
+            ]
+            if config["rule_inclusion"]["all"]["metaquast"]
+            else []
+        ),
     output:
         config["path"]["temp"] + "/finished_ASSEMBLY",
     threads: 1
