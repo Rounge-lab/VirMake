@@ -31,9 +31,10 @@ dev = [
   "build",
   "pre-commit>=4",
   "pyright>=1.1.390",
-  "pytest>=8",
   "pytest-cov",
+  "pytest>=8",
   "ruff>=0.8",
+  "snakefmt>=2",
   "types-pyyaml",
 ]
 docs = [
@@ -81,6 +82,9 @@ max-complexity = 12
 quote-style = "double"
 line-ending = "lf"
 
+[tool.snakefmt]
+line_length = 88
+
 [tool.pyright]
 include = ["src", "tests"]
 typeCheckingMode = "basic"
@@ -126,8 +130,20 @@ pre-commit = "pre-commit run --all-files"
 pre-commit-install = "pre-commit install --install-hooks"
 typecheck = "pyright"
 
-lint = { depends-on = ["ruff-check", "ruff-format-check"] }
-lint-fix = { depends-on = ["ruff-format", "ruff-check-fix"] }
+snake-format-check = "snakefmt --check src/virmake/workflow"
+snake-format = "snakefmt src/virmake/workflow"
+
+lint = { depends-on = [
+  "ruff-check",
+  "ruff-format-check",
+  "snake-format-check",
+] }
+
+lint-fix = { depends-on = [
+  "ruff-format",
+  "ruff-check-fix",
+  "snake-format",
+] }
 
 pytest = "pytest --ignore=tests/dbtools --cov=virmake --cov-report=term-missing"
 db-tests = "pixi run -e dbtools db-test"

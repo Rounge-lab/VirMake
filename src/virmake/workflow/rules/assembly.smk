@@ -43,14 +43,13 @@ def generated_contigs(path):
 CONTIGS = config["path"]["output"] + "/contigs/{sample}_contigs.fasta"
 
 # Separate from the legacy ALL cleanup root during migration.
-ASSEMBLY_WORK = str(
-    Path(config["path"]["output"]).parent / "assembly_work"
-)
+ASSEMBLY_WORK = str(Path(config["path"]["output"]).parent / "assembly_work")
 
 # ASSEMBLY #
 
-METASPADES_MEM = [120000, 240000, 480000]     # MB, one entry per attempt
-METASPADES_TIME = ["6 h", "12 h", "24 h" ]
+METASPADES_MEM = [120000, 240000, 480000]  # MB, one entry per attempt
+METASPADES_TIME = ["6 h", "12 h", "24 h"]
+
 
 def _ladder(values, attempt):
     return values[min(attempt, len(values)) - 1]
@@ -101,23 +100,23 @@ rule metaSpades:
         )[1],
     output:
         contigs=generated_contigs(CONTIGS),
+    log:
+        config["path"]["log"] + "/metaSpades/{sample}.log",
+    benchmark:
+        config["path"]["benchmark"] + "/metaSpades/{sample}.txt"
     wildcard_constraints:
         sample=assembly_sample_pattern("metaSpades"),
+    conda:
+        config["path"]["envs"] + "/metaSpades.yaml"
+    threads: config["threads"]
+    resources:
+        mem_mb=lambda wc, attempt: _ladder(METASPADES_MEM, attempt),
+        runtime=lambda wc, attempt: _ladder(METASPADES_TIME, attempt),
     params:
         workdir=ASSEMBLY_WORK + "/metaspades/{sample}",
         scratch=ASSEMBLY_WORK + "/metaspades_scratch/{sample}",
         parent=ASSEMBLY_WORK + "/metaspades",
         contigs_dir=config["path"]["output"] + "/contigs",
-    conda:
-        config["path"]["envs"] + "/metaSpades.yaml"
-    log:
-        config["path"]["log"] + "/metaSpades/{sample}.log",
-    benchmark:
-        config["path"]["benchmark"] + "/metaSpades/{sample}.txt"
-    threads: config["threads"]
-    resources:
-        mem_mb=lambda wc, attempt: _ladder(METASPADES_MEM, attempt),
-        runtime=lambda wc, attempt: _ladder(METASPADES_TIME, attempt),
     shell:
         r"""
         (
@@ -126,7 +125,7 @@ rule metaSpades:
             mkdir -p {params.parent:q} {params.scratch:q} {params.contigs_dir:q}
 
             # SPAdes -m is expressed in GB.
-            mem_gb=$(( {resources.mem_mb} / 1024 ))
+            mem_gb=$(({resources.mem_mb} / 1024))
             if [ "$mem_gb" -lt 1 ]; then mem_gb=1; fi
 
             metaspades.py \
@@ -142,7 +141,7 @@ rule metaSpades:
             test -s {output.contigs:q}
 
             rm -rf -- {params.workdir:q} {params.scratch:q}
-        ) > {log:q} 2>&1
+        ) >{log:q} 2>&1
         """
 
 
@@ -154,22 +153,22 @@ rule run_megahit:
         ),
     output:
         contigs=generated_contigs(CONTIGS),
-    wildcard_constraints:
-        sample=assembly_sample_pattern("megahit"),
-    benchmark:
-        config["path"]["benchmark"] + "/megahit/{sample}.txt"
-    params:
-        workdir=ASSEMBLY_WORK + "/megahit/{sample}",
-        parent=ASSEMBLY_WORK + "/megahit",
-        contigs_dir=config["path"]["output"] + "/contigs",
     log:
         config["path"]["log"] + "/megahit/{sample}.log",
+    benchmark:
+        config["path"]["benchmark"] + "/megahit/{sample}.txt"
+    wildcard_constraints:
+        sample=assembly_sample_pattern("megahit"),
     conda:
         config["path"]["envs"] + "/megahit.yaml"
     threads: config["threads"]
     resources:
         mem_mb=250000,
         runtime=1440,
+    params:
+        workdir=ASSEMBLY_WORK + "/megahit/{sample}",
+        parent=ASSEMBLY_WORK + "/megahit",
+        contigs_dir=config["path"]["output"] + "/contigs",
     shell:
         r"""
         (
@@ -190,15 +189,17 @@ rule run_megahit:
             test -s {output.contigs:q}
 
             rm -rf -- {params.workdir:q}
-        ) > {log:q} 2>&1
+        ) >{log:q} 2>&1
         """
 
 
 rule get_contigs_for_metaquast:
     input:
-        contigs=lambda w: get_assembly_loc(w, sample_table, config["assembler"], config["path"]["output"]),
+        contigs=lambda w: get_assembly_loc(
+            w, sample_table, config["assembler"], config["path"]["output"]
+        ),
     output:
-        contigs=temp(config["path"]["output"]+"/assembly/tmp/{sample}.fasta")
+        contigs=temp(config["path"]["output"] + "/assembly/tmp/{sample}.fasta"),
     shell:
         "cp {input.contigs:q} {output.contigs:q}"
 
@@ -214,19 +215,19 @@ rule metaQUAST:
             sample=SAMPLE,
         ),
         reference_path=(
-            config["path"]["output"]
-            + "/database_setup/refseq-viral-fasta.path"
+            config["path"]["output"] + "/database_setup/refseq-viral-fasta.path"
         ),
     output:
         dir=directory(config["path"]["output"] + "/metaQUAST/"),
         report=config["path"]["output"] + "/metaQUAST/report.html",
-        transposed_report=config["path"]["output"]+ "/metaQUAST/combined_reference/transposed_report.tsv",
-    conda:
-        config["path"]["envs"] + "/metaQUAST.yaml"
+        transposed_report=config["path"]["output"]
+        + "/metaQUAST/combined_reference/transposed_report.tsv",
     log:
         config["path"]["log"] + "/metaQUAST.log",
     benchmark:
         config["path"]["benchmark"] + "/metaQUAST.txt"
+    conda:
+        config["path"]["envs"] + "/metaQUAST.yaml"
     threads: config["threads"]
     resources:
         mem_mb=config["memory"]["enormous"],
@@ -236,7 +237,7 @@ rule metaQUAST:
     shell:
         r"""
         (
-            IFS= read -r REFSEQ < {input.reference_path:q}
+            IFS= read -r REFSEQ <{input.reference_path:q}
             test -n "$REFSEQ"
 
             if [ ! -f "$REFSEQ" ]; then
@@ -251,5 +252,5 @@ rule metaQUAST:
                 -r "$REFSEQ" --threads {threads} --max-ref-number 0 \
                 --min-contig {params.min_contig} \
                 --no-icarus --space-efficient
-        ) > {log:q} 2>&1
+        ) >{log:q} 2>&1
         """

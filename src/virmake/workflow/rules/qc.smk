@@ -1,4 +1,4 @@
-"""Declaration-based QC producers and strict artifact verification."""
+# Declaration-based QC producers and strict artifact verification.
 
 import re
 from pathlib import Path
@@ -19,16 +19,12 @@ FASTQC = str(OUTPUT / "qc" / "fastqc")
 RAW_SINGLE = [
     sample_id
     for sample_id, sample in samples.items()
-    if sample.requires_trimming
-    and sample.read_type == "short"
-    and not sample.is_paired
+    if sample.requires_trimming and sample.read_type == "short" and not sample.is_paired
 ]
 RAW_PAIRED = [
     sample_id
     for sample_id, sample in samples.items()
-    if sample.requires_trimming
-    and sample.read_type == "short"
-    and sample.is_paired
+    if sample.requires_trimming and sample.read_type == "short" and sample.is_paired
 ]
 
 
@@ -48,19 +44,14 @@ def qc_spec():
 
 
 def qc_artifacts(wildcards):
-    return [
-        str(OUTPUT / path)
-        for path in qc_artifact_paths(tuple(samples.values()))
-    ]
+    return [str(OUTPUT / path) for path in qc_artifact_paths(tuple(samples.values()))]
 
 
 def fastqc_read(wildcards):
     paths = resolved_qc_reads(wildcards.sample, samples, OUTPUT)
     mate = int(wildcards.mate)
     if mate > len(paths):
-        raise ValueError(
-            f"sample {wildcards.sample!r} has no mate {wildcards.mate}"
-        )
+        raise ValueError(f"sample {wildcards.sample!r} has no mate {wildcards.mate}")
     return paths[mate - 1]
 
 
@@ -68,8 +59,7 @@ def fastqc_staged_read(wildcards):
     source = Path(fastqc_read(wildcards))
     suffix = ".fastq.gz" if source.name.endswith(".gz") else ".fastq"
     return str(
-        OUTPUT / "qc" / "fastqc_tmp"
-        / f"{wildcards.sample}_{wildcards.mate}{suffix}"
+        OUTPUT / "qc" / "fastqc_tmp" / f"{wildcards.sample}_{wildcards.mate}{suffix}"
     )
 
 
@@ -84,12 +74,12 @@ rule fastp_se:
     output:
         R1=generated_reads(READS + "/{sample}_1.fastq.gz"),
         json=FASTP + "/{sample}.json",
-    wildcard_constraints:
-        sample=sample_pattern(RAW_SINGLE),
     log:
         config["path"]["log"] + "/fastp/{sample}.log",
     benchmark:
-        config["path"]["benchmark"] + "/fastp/{sample}.txt",
+        config["path"]["benchmark"] + "/fastp/{sample}.txt"
+    wildcard_constraints:
+        sample=sample_pattern(RAW_SINGLE),
     conda:
         config["path"]["envs"] + "/fastp.yaml"
     threads: 4
@@ -104,7 +94,7 @@ rule fastp_se:
             --json {output.json:q} \
             --html /dev/null \
             --thread {threads} \
-            > {log:q} 2>&1
+            >{log:q} 2>&1
         """
 
 
@@ -116,12 +106,12 @@ rule fastp_pe:
         R1=generated_reads(READS + "/{sample}_1.fastq.gz"),
         R2=generated_reads(READS + "/{sample}_2.fastq.gz"),
         json=FASTP + "/{sample}.json",
-    wildcard_constraints:
-        sample=sample_pattern(RAW_PAIRED),
     log:
         config["path"]["log"] + "/fastp/{sample}.log",
     benchmark:
-        config["path"]["benchmark"] + "/fastp/{sample}.txt",
+        config["path"]["benchmark"] + "/fastp/{sample}.txt"
+    wildcard_constraints:
+        sample=sample_pattern(RAW_PAIRED),
     conda:
         config["path"]["envs"] + "/fastp.yaml"
     threads: 4
@@ -138,7 +128,7 @@ rule fastp_pe:
             --json {output.json:q} \
             --html /dev/null \
             --thread {threads} \
-            > {log:q} 2>&1
+            >{log:q} 2>&1
         """
 
 
@@ -146,16 +136,15 @@ rule stage_fastqc_read:
     input:
         reads=fastqc_read,
     output:
-        reads=temp(
-            str(OUTPUT / "qc" / "fastqc_tmp"
-                / "{sample}_{mate}.{extension}")
-        ),
+        reads=temp(str(OUTPUT / "qc" / "fastqc_tmp" / "{sample}_{mate}.{extension}")),
     wildcard_constraints:
-        sample=sample_pattern([
-            sample_id
-            for sample_id, sample in samples.items()
-            if sample.has_reads and sample.read_type == "short"
-        ]),
+        sample=sample_pattern(
+            [
+                sample_id
+                for sample_id, sample in samples.items()
+                if sample.has_reads and sample.read_type == "short"
+            ]
+        ),
         mate="[12]",
         extension="fastq(?:\\.gz)?",
     shell:
@@ -168,40 +157,36 @@ rule fastqc:
     input:
         reads=fastqc_staged_read,
     output:
-        archive=temp(
-            str(OUTPUT / "qc" / "fastqc_tmp"
-                / "{sample}_{mate}_fastqc.zip")
-        ),
-        html=temp(
-            str(OUTPUT / "qc" / "fastqc_tmp"
-                / "{sample}_{mate}_fastqc.html")
-        ),
-    wildcard_constraints:
-        sample=sample_pattern([
-            sample_id
-            for sample_id, sample in samples.items()
-            if sample.has_reads and sample.read_type == "short"
-        ]),
-        mate="[12]",
-    params:
-        outdir=str(OUTPUT / "qc" / "fastqc_tmp"),
+        archive=temp(str(OUTPUT / "qc" / "fastqc_tmp" / "{sample}_{mate}_fastqc.zip")),
+        html=temp(str(OUTPUT / "qc" / "fastqc_tmp" / "{sample}_{mate}_fastqc.html")),
     log:
         config["path"]["log"] + "/fastqc/{sample}_{mate}.log",
     benchmark:
-        config["path"]["benchmark"] + "/fastqc/{sample}_{mate}.txt",
+        config["path"]["benchmark"] + "/fastqc/{sample}_{mate}.txt"
+    wildcard_constraints:
+        sample=sample_pattern(
+            [
+                sample_id
+                for sample_id, sample in samples.items()
+                if sample.has_reads and sample.read_type == "short"
+            ]
+        ),
+        mate="[12]",
     conda:
         config["path"]["envs"] + "/fastqc.yaml"
     threads: 1
     resources:
         mem_mb=config["memory"]["small"],
         runtime=config["time"]["normal"],
+    params:
+        outdir=str(OUTPUT / "qc" / "fastqc_tmp"),
     shell:
         """
         mkdir -p {params.outdir:q}
         fastqc {input.reads:q} \
             --outdir {params.outdir:q} \
             --threads {threads} \
-            > {log:q} 2>&1
+            >{log:q} 2>&1
         """
 
 
@@ -209,18 +194,15 @@ rule extract_fastqc:
     input:
         archive=rules.fastqc.output.archive,
     output:
-        data=str(
-            OUTPUT / "qc" / "fastqc"
-            / "{sample}_{mate}_fastqc_data.txt"
-        ),
-    params:
-        extract=config["path"]["scripts"] + "/fastqc.py",
+        data=str(OUTPUT / "qc" / "fastqc" / "{sample}_{mate}_fastqc_data.txt"),
     conda:
         config["path"]["envs"] + "/fastqc.yaml"
     threads: 1
     resources:
         mem_mb=config["memory"]["tiny"],
         runtime=config["time"]["tiny"],
+    params:
+        extract=config["path"]["scripts"] + "/fastqc.py",
     shell:
         """
         python {params.extract:q} {input.archive:q} {output.data:q}
@@ -249,8 +231,6 @@ rule verify_qc:
         artifacts=qc_artifacts,
     output:
         manifest=str(OUTPUT / "qc_manifest.json"),
-    params:
-        run_id=config["run_id"],
     log:
         config["path"]["log"] + "/qc_verification.log",
     conda:
@@ -259,11 +239,13 @@ rule verify_qc:
     resources:
         mem_mb=config["memory"]["small"],
         runtime=config["time"]["tiny"],
+    params:
+        run_id=config["run_id"],
     shell:
         """
         workflow-coda verify {output.manifest:q} \
             --spec {input.spec:q} \
             --run-id {params.run_id:q} \
             --on-failure fail \
-            > {log:q} 2>&1
+            >{log:q} 2>&1
         """
