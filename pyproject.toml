@@ -108,6 +108,7 @@ virmake = { path = ".", editable = true, extras = ["docs"] }
 default = { features = [], solve-group = "default" }
 docs = { features = ["docs"], solve-group = "docs" }
 dbtools = { features = ["dbtools"], no-default-feature = true }
+devtools = { features = ["devtools"], solve-group = "default" }
 
 [tool.pixi.feature.dbtools.dependencies]
 python = "3.14.*"
@@ -118,6 +119,12 @@ pytest = ">=8"
 
 [tool.pixi.feature.dbtools.tasks]
 db-test = "python -m pytest tests/dbtools"
+
+[tool.pixi.feature.devtools.pypi-dependencies]
+snakevision = ">=1.1"
+
+[tool.pixi.feature.devtools.tasks]
+workflow-dags = "python devtools/build_workflow_dags.py"
 
 [tool.pixi.tasks]
 build = "python -m build"
