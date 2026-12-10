@@ -89,9 +89,17 @@ def test_generated_assembly_path(tmp_path, assembler):
     output = tmp_path / "results/output"
 
     assert assembly_input(_sample(), assembler, output) == (
-        output / assembler / "A" / "contigs.fasta"
+        output / "contigs" / "A_contigs.fasta"
     )
     assert not output.exists()
+
+
+def test_supplied_contigs_bypass_generated_assembler_validation(tmp_path):
+    contigs = tmp_path / "external.fasta"
+    sample = Sample(sample_id="A", contigs=contigs)
+
+    assert assembly_input(sample, "unknown", tmp_path / "output") == contigs
+    assert not (tmp_path / "output").exists()
 
 
 def test_unknown_generated_assembler_rejected(tmp_path):

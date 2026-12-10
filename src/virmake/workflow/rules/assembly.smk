@@ -1,8 +1,39 @@
+import re
+from pathlib import Path
 from types import SimpleNamespace
 
 from scripts.workflow_utils import get_samples, get_qc_reads_loc, get_assembly_loc, paired_assembly_reads
 
 sample_table, SAMPLE = get_samples(config["path"]["samples"])
+
+
+def assembly_sample_pattern(assembler):
+    """Select generated assemblies without claiming supplied contigs."""
+    ids = [
+        sample_id
+        for sample_id, sample in sample_table.items()
+        if not sample.has_supplied_contigs
+        and sample.has_reads
+        and config["assembler"] == assembler
+    ]
+    return (
+        "(?:" + "|".join(re.escape(sample_id) for sample_id in ids) + ")"
+        if ids
+        else "(?!)"
+    )
+
+
+def generated_contigs(path):
+    """Retention applies only to workflow-generated contigs."""
+    return path if config["keep_assembly"] else temp(path)
+
+
+CONTIGS = config["path"]["output"] + "/contigs/{sample}_contigs.fasta"
+
+# Separate from the legacy ALL cleanup root during migration.
+ASSEMBLY_WORK = str(
+    Path(config["path"]["output"]).parent / "assembly_work"
+)
 
 # ASSEMBLY #
 
@@ -40,9 +71,7 @@ rule ASSEMBLY:
 
 
 rule metaSpades:
-    """
-    Assembles all sequences with metaSpades
-    """
+    """Publish canonical contigs, retaining no SPAdes working outputs."""
     input:
         R1=lambda w: paired_assembly_reads(
             w.sample, sample_table, config["path"]["output"]
@@ -51,13 +80,14 @@ rule metaSpades:
             w.sample, sample_table, config["path"]["output"]
         )[1],
     output:
-        dir=directory(
-            config["path"]["output"] + "/metaSpades/{sample}/",
-        ),
-        contigs=config["path"]["output"] + "/metaSpades/{sample}/contigs.fasta",
-        scaffolds=config["path"]["output"] + "/metaSpades/{sample}/scaffolds.fasta",
+        contigs=generated_contigs(CONTIGS),
+    wildcard_constraints:
+        sample=assembly_sample_pattern("metaSpades"),
     params:
-        temp_dir=config["path"]["temp"] + "/metaSpades/",
+        workdir=ASSEMBLY_WORK + "/metaspades/{sample}",
+        scratch=ASSEMBLY_WORK + "/metaspades_scratch/{sample}",
+        parent=ASSEMBLY_WORK + "/metaspades",
+        contigs_dir=config["path"]["output"] + "/contigs",
     conda:
         config["path"]["envs"] + "/metaSpades.yaml"
     log:
@@ -69,36 +99,79 @@ rule metaSpades:
         mem_mb=lambda wc, attempt: _ladder(METASPADES_MEM, attempt),
         runtime=lambda wc, attempt: _ladder(METASPADES_TIME, attempt),
     shell:
-        """
-        # SPAdes -m is in GIGABYTES; snakemake resources.mem_mb is in megabytes
-        mem_gb=$(( {resources.mem_mb} / 1024 ))
-        if [ "$mem_gb" -lt 1 ]; then mem_gb=1; fi
-        metaspades.py -1 {input.R1:q} -2 {input.R2:q} -o {output.dir:q} \
-            --tmp-dir {params.temp_dir:q} -t {threads} -m "$mem_gb" \
-            > {log:q} 2>&1
+        r"""
+        (
+            # Retries start fresh; checkpoint/resume is not implemented.
+            rm -rf -- {params.workdir:q} {params.scratch:q}
+            mkdir -p {params.parent:q} {params.scratch:q} {params.contigs_dir:q}
+
+            # SPAdes -m is expressed in GB.
+            mem_gb=$(( {resources.mem_mb} / 1024 ))
+            if [ "$mem_gb" -lt 1 ]; then mem_gb=1; fi
+
+            metaspades.py \
+                -1 {input.R1:q} \
+                -2 {input.R2:q} \
+                -o {params.workdir:q} \
+                --tmp-dir {params.scratch:q} \
+                -t {threads} \
+                -m "$mem_gb"
+
+            test -s {params.workdir:q}/contigs.fasta
+            cp -- {params.workdir:q}/contigs.fasta {output.contigs:q}
+            test -s {output.contigs:q}
+
+            rm -rf -- {params.workdir:q} {params.scratch:q}
+        ) > {log:q} 2>&1
         """
 
 
 rule run_megahit:
+    """Publish canonical contigs, retaining no MEGAHIT working outputs."""
     input:
         reads=lambda w: paired_assembly_reads(
             w.sample, sample_table, config["path"]["output"]
         ),
     output:
-        contigs=config["path"]["output"] + "/megahit/{sample}/contigs.fasta",
+        contigs=generated_contigs(CONTIGS),
+    wildcard_constraints:
+        sample=assembly_sample_pattern("megahit"),
     benchmark:
         config["path"]["benchmark"] + "/megahit/{sample}.txt"
     params:
-        # all parameters are optional
-        extra="--min-count 10 --k-list 21,29,39,59,79,99,119,141",
+        workdir=ASSEMBLY_WORK + "/megahit/{sample}",
+        parent=ASSEMBLY_WORK + "/megahit",
+        contigs_dir=config["path"]["output"] + "/contigs",
     log:
         config["path"]["log"] + "/megahit/{sample}.log",
-    threads: 8
+    conda:
+        config["path"]["envs"] + "/megahit.yaml"
+    threads: config["threads"]
     resources:
         mem_mb=250000,
-        runtime=1440
-    wrapper:
-        "v7.4.0/bio/megahit"
+        runtime=1440,
+    shell:
+        r"""
+        (
+            rm -rf -- {params.workdir:q}
+            mkdir -p {params.parent:q} {params.contigs_dir:q}
+
+            megahit \
+                -1 {input.reads[0]:q} \
+                -2 {input.reads[1]:q} \
+                -o {params.workdir:q} \
+                -t {threads} \
+                -m 0.9 \
+                --min-count 10 \
+                --k-list 21,29,39,59,79,99,119,141
+
+            test -s {params.workdir:q}/final.contigs.fa
+            cp -- {params.workdir:q}/final.contigs.fa {output.contigs:q}
+            test -s {output.contigs:q}
+
+            rm -rf -- {params.workdir:q}
+        ) > {log:q} 2>&1
+        """
 
 
 rule get_contigs_for_metaquast:

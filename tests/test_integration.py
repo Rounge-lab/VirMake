@@ -256,3 +256,52 @@ class TestSuppliedAssemblyRouting:
             supplied.write_bytes(original)
 
         assert supplied.read_bytes() == original
+
+
+@pytest.mark.parametrize(
+    ("assembler", "producer"),
+    [
+        ("metaSpades", "metaSpades"),
+        ("megahit", "run_megahit"),
+    ],
+)
+@pytest.mark.parametrize("keep_assembly", [False, True])
+def test_canonical_contigs_select_one_producer(
+    tmp_path, assembler, producer, keep_assembly
+):
+    reads = tmp_path / "reads"
+    reads.mkdir()
+    for mate in ("1", "2"):
+        (reads / f"A_{mate}.fastq").write_text("")
+
+    run = tmp_path / "run"
+    prepared = CliRunner().invoke(
+        cli,
+        [
+            "prep",
+            str(run),
+            "--reads",
+            str(reads),
+            "--db-dir",
+            str(tmp_path / "db"),
+            "--envs-dir",
+            str(tmp_path / "envs"),
+        ],
+    )
+    assert prepared.exit_code == 0, prepared.output
+
+    params_path = run / "config/params.yaml"
+    params = yaml.safe_load(params_path.read_text())
+    params["assembler"] = assembler
+    params["keep_assembly"] = keep_assembly
+    params_path.write_text(
+        yaml.safe_dump(params, sort_keys=False),
+        encoding="utf-8",
+    )
+
+    target = run / "results/output/contigs/A_contigs.fasta"
+    proc = _snakemake_dryrun(run, str(target), "-n", "--printshellcmds")
+    combined = proc.stdout + proc.stderr
+    assert proc.returncode == 0, combined
+    assert _job_rules(proc) == {"fastp_pe", producer}
+    assert str(target) in combined
