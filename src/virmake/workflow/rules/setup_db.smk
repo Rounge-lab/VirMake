@@ -52,9 +52,10 @@ rule refseq:
     input:
         definition=str(REFSEQ_DEFINITION),
         builder=config["path"]["scripts"] + "/refseq_fasta.py",
-        metadata=REFSEQ_METADATA_PATH,
+        provenance=config["path"]["scripts"] + "/assembly_provenance.py",
     output:
         reference_path=REFSEQ_REFERENCE_PATH,
+        metadata=REFSEQ_METADATA_PATH,
     log:
         config["path"]["log"] + "/refseq_db.log",
     conda:
