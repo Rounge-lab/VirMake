@@ -42,6 +42,11 @@ def export_dags(
 
     for target in targets:
         for graph_type in ("dag", "rulegraph", "filegraph"):
+            graph_options = {
+                "dag": ["--dag", "dot"],
+                "rulegraph": ["--rulegraph"],
+                "filegraph": ["--filegraph"],
+            }
             command = [
                 sys.executable,
                 "-m",
@@ -56,7 +61,7 @@ def export_dags(
                 "1",
                 "--forceall",
                 target,
-                *(["--dag", "dot"] if graph_type == "dag" else ["--rulegraph"]),
+                *graph_options[graph_type],
             ]
 
             print(f"Exporting {target} {graph_type}...", flush=True)

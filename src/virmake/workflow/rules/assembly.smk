@@ -188,6 +188,7 @@ rule run_megahit:
         reads=lambda w: paired_assembly_reads(
             w.sample, sample_table, config["path"]["output"]
         ),
+        provenance=config["path"]["scripts"] + "/assembly_provenance.py",
     output:
         contigs=generated_contigs(CONTIGS),
         version=temp(VERSION_RECORD),
@@ -207,7 +208,6 @@ rule run_megahit:
         workdir=ASSEMBLY_WORK + "/megahit/{sample}",
         parent=ASSEMBLY_WORK + "/megahit",
         contigs_dir=CONTIGS_DIR,
-        provenance=config["path"]["scripts"] + "/assembly_provenance.py",
     shell:
         r"""
         (
@@ -227,7 +227,7 @@ rule run_megahit:
             cp -- {params.workdir:q}/final.contigs.fa {output.contigs:q}
             test -s {output.contigs:q}
 
-            python {params.provenance:q} tool \
+            python {input.provenance:q} tool \
                 --name megahit \
                 --output {output.version:q} \
                 -- megahit --version
@@ -251,6 +251,9 @@ rule metaQUAST:
         ],
         reference_path=str(OUTPUT / "database_setup" / "refseq-viral-fasta.path"),
         reference_metadata=REFSEQ_METADATA,
+        publish=config["path"]["scripts"] + "/publish_metaquast.py",
+        provenance=config["path"]["scripts"] + "/assembly_provenance.py",
+        artifact_contract=config["path"]["scripts"] + "/assembly_spec.py",
     output:
         report=METAQUAST + "/report.tsv",
         summary=[METAQUAST + "/summary/" + name for name in SUMMARY_TABLES],
@@ -268,10 +271,8 @@ rule metaQUAST:
     params:
         workdir=ASSEMBLY_WORK + "/metaquast",
         labels=",".join(SAMPLE),
-        publish=config["path"]["scripts"] + "/publish_metaquast.py",
         min_contig=config["min_contig_size"],
         destination=METAQUAST,
-        provenance=config["path"]["scripts"] + "/assembly_provenance.py",
     shell:
         r"""
         (
@@ -297,10 +298,14 @@ rule metaQUAST:
                 --no-icarus \
                 --space-efficient
 
-            python {params.publish:q} \
+            python {input.provenance:q} tool \
+                --name metaquast \
+                --output {output.version:q} \
+                -- metaquast.py --version
+
+            python {input.publish:q} \
                 --workdir {params.workdir:q} \
-                --report {output.report:q} \
-                --transposed-report {output.transposed_report:q}
+                --destination {params.destination:q}
 
             rm -rf -- {params.workdir:q}
         ) >{log:q} 2>&1
