@@ -102,7 +102,7 @@ rule ALL:
         config["path"]["output"] + "/qc_manifest.json"
         if config["rule_inclusion"]["all"]["qc"]
         else [],
-        config["path"]["temp"] + "/finished_ASSEMBLY"
+        config["path"]["output"] + "/assembly_manifest.json"
         if config["rule_inclusion"]["all"]["assembly"]
         else [],
         config["path"]["temp"] + "/finished_IDENTIFICATION"

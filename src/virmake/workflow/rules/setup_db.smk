@@ -13,6 +13,9 @@ REFSEQ_VOLUME_PATHS = [entry["path"] for entry in REFSEQ_DECLARATION["downloads"
 REFSEQ_REFERENCE_PATH = (
     config["path"]["output"] + "/database_setup/refseq-viral-fasta.path"
 )
+REFSEQ_METADATA_PATH = (
+    config["path"]["output"] + "/database_setup/refseq-viral-fasta.json"
+)
 
 
 rule SETUP_DB:
@@ -49,6 +52,7 @@ rule refseq:
     input:
         definition=str(REFSEQ_DEFINITION),
         builder=config["path"]["scripts"] + "/refseq_fasta.py",
+        metadata=REFSEQ_METADATA_PATH,
     output:
         reference_path=REFSEQ_REFERENCE_PATH,
     log:
@@ -103,6 +107,11 @@ rule refseq:
 
             mkdir -p "$(dirname {output.reference_path:q})"
             printf '%s\n' "$REFSEQ" >{output.reference_path:q}
+
+            python {input.provenance:q} reference \
+                --fasta "$REFSEQ" \
+                --database-version {params.version:q} \
+                --output {output.metadata:q}
         ) >{log:q} 2>&1
         """
 

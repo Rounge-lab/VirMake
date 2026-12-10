@@ -1,7 +1,16 @@
 import re
 from pathlib import Path
 from types import SimpleNamespace
+import json
+import yaml
 
+from virmake import __version__
+from scripts.assembly_provenance import write_json
+from scripts.assembly_spec import (
+    SUMMARY_TABLES,
+    assembly_artifact_paths,
+    build_assembly_spec,
+)
 from scripts.workflow_utils import (
     get_samples,
     get_qc_reads_loc,
@@ -12,11 +21,66 @@ from scripts.workflow_utils import (
 
 sample_table, SAMPLE = get_samples(config["path"]["samples"])
 
+OUTPUT = Path(config["path"]["output"])
+CONTIGS_DIR = str(OUTPUT / "contigs")
+CONTIGS = str(OUTPUT / "contigs" / "{sample}_contigs.fasta")
+ASSEMBLY_WORK = str(OUTPUT / "assembly" / "work")
+METAQUAST = str(OUTPUT / "assembly" / "metaquast")
+
 ASSEMBLY_QC_INPUTS = (
-    [config["path"]["output"] + "/qc_manifest.json"]
-    if read_sample_ids(sample_table)
-    else []
+    [str(OUTPUT / "qc_manifest.json")] if read_sample_ids(sample_table) else []
 )
+VERSION_RECORD = ASSEMBLY_WORK + "/versions/{sample}.assembler.json"
+METAQUAST_VERSION = ASSEMBLY_WORK + "/versions/metaquast.json"
+
+REFSEQ_METADATA = str(OUTPUT / "database_setup" / "refseq-viral-fasta.json")
+
+
+def resolved_assembly_paths(wildcards):
+    return [
+        str(
+            get_assembly_loc(
+                SimpleNamespace(sample=sample_id),
+                sample_table,
+                config["assembler"],
+                OUTPUT,
+            )
+        )
+        for sample_id in SAMPLE
+    ]
+
+
+def generated_assembly_ids():
+    return [
+        sample_id
+        for sample_id in SAMPLE
+        if not sample_table[sample_id].has_supplied_contigs
+        and sample_table[sample_id].has_reads
+    ]
+
+
+def assembler_version_paths(wildcards):
+    return [
+        VERSION_RECORD.replace("{sample}", sample_id)
+        for sample_id in generated_assembly_ids()
+    ]
+
+
+def assembly_specification(wildcards):
+    return build_assembly_spec(
+        list(SAMPLE),
+        __version__,
+        config["rule_inclusion"]["all"]["metaquast"],
+    )
+
+
+def assembly_verification_artifacts(wildcards):
+    return [
+        str(OUTPUT / path)
+        for path in assembly_artifact_paths(
+            config["rule_inclusion"]["all"]["metaquast"]
+        )
+    ]
 
 
 def assembly_sample_pattern(assembler):
@@ -40,11 +104,6 @@ def generated_contigs(path):
     return path if config["keep_assembly"] else temp(path)
 
 
-CONTIGS = config["path"]["output"] + "/contigs/{sample}_contigs.fasta"
-
-# Separate from the legacy ALL cleanup root during migration.
-ASSEMBLY_WORK = str(Path(config["path"]["output"]).parent / "assembly_work")
-
 # ASSEMBLY #
 
 METASPADES_MEM = [120000, 240000, 480000]  # MB, one entry per attempt
@@ -57,36 +116,7 @@ def _ladder(values, attempt):
 
 rule ASSEMBLY:
     input:
-        qc=ASSEMBLY_QC_INPUTS,
-        contigs=[
-            get_assembly_loc(
-                SimpleNamespace(sample=sample),
-                sample_table,
-                config["assembler"],
-                config["path"]["output"],
-            )
-            for sample in SAMPLE
-        ],
-        metaquast=(
-            [
-                config["path"]["output"]
-                + "/metaQUAST/combined_reference/transposed_report.tsv"
-            ]
-            if config["rule_inclusion"]["all"]["metaquast"]
-            else []
-        ),
-    output:
-        config["path"]["temp"] + "/finished_ASSEMBLY",
-    threads: 1
-    resources:
-        mem_mb=config["memory"]["small"],
-        runtime=config["time"]["tiny"],
-    message:
-        "[ASSEMBLY] Assembly of all samples finished"
-    shell:
-        """
-        touch {output}
-        """
+        str(OUTPUT / "assembly_manifest.json"),
 
 
 rule metaSpades:
@@ -100,6 +130,7 @@ rule metaSpades:
         )[1],
     output:
         contigs=generated_contigs(CONTIGS),
+        version=temp(VERSION_RECORD),
     log:
         config["path"]["log"] + "/metaSpades/{sample}.log",
     benchmark:
@@ -116,7 +147,8 @@ rule metaSpades:
         workdir=ASSEMBLY_WORK + "/metaspades/{sample}",
         scratch=ASSEMBLY_WORK + "/metaspades_scratch/{sample}",
         parent=ASSEMBLY_WORK + "/metaspades",
-        contigs_dir=config["path"]["output"] + "/contigs",
+        contigs_dir=CONTIGS_DIR,
+        provenance=config["path"]["scripts"] + "/assembly_provenance.py",
     shell:
         r"""
         (
@@ -140,6 +172,11 @@ rule metaSpades:
             cp -- {params.workdir:q}/contigs.fasta {output.contigs:q}
             test -s {output.contigs:q}
 
+            python {params.provenance:q} tool \
+                --name metaSpades \
+                --output {output.version:q} \
+                -- metaspades.py --version
+
             rm -rf -- {params.workdir:q} {params.scratch:q}
         ) >{log:q} 2>&1
         """
@@ -153,6 +190,7 @@ rule run_megahit:
         ),
     output:
         contigs=generated_contigs(CONTIGS),
+        version=temp(VERSION_RECORD),
     log:
         config["path"]["log"] + "/megahit/{sample}.log",
     benchmark:
@@ -168,7 +206,8 @@ rule run_megahit:
     params:
         workdir=ASSEMBLY_WORK + "/megahit/{sample}",
         parent=ASSEMBLY_WORK + "/megahit",
-        contigs_dir=config["path"]["output"] + "/contigs",
+        contigs_dir=CONTIGS_DIR,
+        provenance=config["path"]["scripts"] + "/assembly_provenance.py",
     shell:
         r"""
         (
@@ -188,40 +227,34 @@ rule run_megahit:
             cp -- {params.workdir:q}/final.contigs.fa {output.contigs:q}
             test -s {output.contigs:q}
 
+            python {params.provenance:q} tool \
+                --name megahit \
+                --output {output.version:q} \
+                -- megahit --version
+
             rm -rf -- {params.workdir:q}
         ) >{log:q} 2>&1
         """
 
 
-rule get_contigs_for_metaquast:
-    input:
-        contigs=lambda w: get_assembly_loc(
-            w, sample_table, config["assembler"], config["path"]["output"]
-        ),
-    output:
-        contigs=temp(config["path"]["output"] + "/assembly/tmp/{sample}.fasta"),
-    shell:
-        "cp {input.contigs:q} {output.contigs:q}"
-
-
 rule metaQUAST:
-    """
-    Performs quality control on all assembled contigs
-    with the reference database RefSeq Viral
-    """
+    # Evaluate resolved contigs jointly and retain only selected tables.
     input:
-        contigs=expand(
-            config["path"]["output"] + "/assembly/tmp/{sample}.fasta",
-            sample=SAMPLE,
-        ),
-        reference_path=(
-            config["path"]["output"] + "/database_setup/refseq-viral-fasta.path"
-        ),
+        contigs=[
+            get_assembly_loc(
+                SimpleNamespace(sample=sample),
+                sample_table,
+                config["assembler"],
+                OUTPUT,
+            )
+            for sample in SAMPLE
+        ],
+        reference_path=str(OUTPUT / "database_setup" / "refseq-viral-fasta.path"),
+        reference_metadata=REFSEQ_METADATA,
     output:
-        dir=directory(config["path"]["output"] + "/metaQUAST/"),
-        report=config["path"]["output"] + "/metaQUAST/report.html",
-        transposed_report=config["path"]["output"]
-        + "/metaQUAST/combined_reference/transposed_report.tsv",
+        report=METAQUAST + "/report.tsv",
+        summary=[METAQUAST + "/summary/" + name for name in SUMMARY_TABLES],
+        version=temp(METAQUAST_VERSION),
     log:
         config["path"]["log"] + "/metaQUAST.log",
     benchmark:
@@ -233,7 +266,12 @@ rule metaQUAST:
         mem_mb=config["memory"]["enormous"],
         runtime=config["time"]["big"],
     params:
+        workdir=ASSEMBLY_WORK + "/metaquast",
+        labels=",".join(SAMPLE),
+        publish=config["path"]["scripts"] + "/publish_metaquast.py",
         min_contig=config["min_contig_size"],
+        destination=METAQUAST,
+        provenance=config["path"]["scripts"] + "/assembly_provenance.py",
     shell:
         r"""
         (
@@ -246,11 +284,119 @@ rule metaQUAST:
                 exit 1
             fi
 
-            mkdir -p {output.dir:q}
+            rm -rf -- {params.workdir:q}
+            mkdir -p {params.workdir:q}
 
-            metaquast.py {input.contigs:q} -o {output.dir:q} \
-                -r "$REFSEQ" --threads {threads} --max-ref-number 0 \
+            metaquast.py {input.contigs:q} \
+                -o {params.workdir:q} \
+                -r "$REFSEQ" \
+                --labels {params.labels:q} \
+                --threads {threads} \
+                --max-ref-number 0 \
                 --min-contig {params.min_contig} \
-                --no-icarus --space-efficient
+                --no-icarus \
+                --space-efficient
+
+            python {params.publish:q} \
+                --workdir {params.workdir:q} \
+                --report {output.report:q} \
+                --transposed-report {output.transposed_report:q}
+
+            rm -rf -- {params.workdir:q}
         ) >{log:q} 2>&1
+        """
+
+
+rule write_assembly_provenance:
+    input:
+        sheet=config["path"]["samples"],
+        contigs=resolved_assembly_paths,
+        versions=assembler_version_paths,
+        metaquast_version=(
+            [METAQUAST_VERSION] if config["rule_inclusion"]["all"]["metaquast"] else []
+        ),
+        reference_metadata=(
+            [REFSEQ_METADATA] if config["rule_inclusion"]["all"]["metaquast"] else []
+        ),
+    output:
+        provenance=str(OUTPUT / "assembly" / "provenance.json"),
+    run:
+        tools = {}
+        for sample_id, path in zip(
+            generated_assembly_ids(), input.versions, strict=True
+        ):
+            tools[sample_id] = json.loads(Path(path).read_text(encoding="utf-8"))
+        assemblies = []
+        for sample_id in SAMPLE:
+            supplied = sample_table[sample_id].has_supplied_contigs
+            assemblies.append(
+                {
+                    "sample_id": sample_id,
+                    "source": "supplied" if supplied else "generated",
+                    "assembler": None if supplied else tools[sample_id],
+                }
+            )
+        metaquast = {"enabled": bool(input.metaquast_version)}
+        if input.metaquast_version:
+            metaquast["tool"] = json.loads(
+                Path(input.metaquast_version[0]).read_text(encoding="utf-8")
+            )
+            metaquast["reference"] = json.loads(
+                Path(input.reference_metadata[0]).read_text(encoding="utf-8")
+            )
+            metaquast["parameters"] = {
+                "min_contig": config["min_contig_size"],
+                "max_ref_number": 0,
+            }
+        write_json(
+            output.provenance,
+            {
+                "schema_version": "1.0",
+                "assemblies": assemblies,
+                "metaquast": metaquast,
+            },
+        )
+
+
+rule write_assembly_spec:
+    input:
+        sheet=config["path"]["samples"],
+    output:
+        spec=str(OUTPUT / "assembly_spec.yaml"),
+    params:
+        specification=assembly_specification,
+    run:
+        destination = Path(output.spec)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(
+            yaml.safe_dump(params.specification, sort_keys=False),
+            encoding="utf-8",
+        )
+
+
+rule verify_assembly:
+    input:
+        spec=rules.write_assembly_spec.output.spec,
+        artifacts=assembly_verification_artifacts,
+        contigs=resolved_assembly_paths,
+        qc=ASSEMBLY_QC_INPUTS,
+    output:
+        manifest=str(OUTPUT / "assembly_manifest.json"),
+    log:
+        config["path"]["log"] + "/assembly_verification.log",
+    conda:
+        config["path"]["envs"] + "/coda.yaml"
+    threads: 1
+    resources:
+        mem_mb=config["memory"]["small"],
+        runtime=config["time"]["tiny"],
+    params:
+        run_id=config["run_id"],
+    shell:
+        """
+        workflow-coda verify {output.manifest:q} \
+            --spec {input.spec:q} \
+            --run-id {params.run_id:q} \
+            --on-failure fail \
+            >{log:q} 2>&1
         """

@@ -59,8 +59,7 @@ rule get_sample_stats:
             sample=SAMPLE,
         ),
         mq_report=(
-            config["path"]["output"]
-            + "/metaQUAST/combined_reference/transposed_report.tsv"
+            config["path"]["output"] + "/assembly/metaquast/report.tsv"
             if config["rule_inclusion"]["stats"]["metaquast"]
             else []
         ),
