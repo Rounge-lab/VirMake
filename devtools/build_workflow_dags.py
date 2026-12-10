@@ -41,7 +41,7 @@ def export_dags(
     destination.mkdir(parents=True, exist_ok=True)
 
     for target in targets:
-        for graph_type in ("dag", "rulegraph"):
+        for graph_type in ("dag", "rulegraph", "filegraph"):
             command = [
                 sys.executable,
                 "-m",
