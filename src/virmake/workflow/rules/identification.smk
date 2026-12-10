@@ -67,18 +67,27 @@ rule virsorter:
 
 rule genomad:
     """
-    performs viral identification using geNomad
+    Run geNomad and publish sample-independent output names.
     """
     input:
-        assembly_output = lambda w: get_assembly_loc(w, sample_table, config["assembler"], config["path"]["output"]),
+        assembly_output=lambda w: get_assembly_loc(
+            w,
+            sample_table,
+            config["assembler"],
+            config["path"]["output"],
+        ),
         flag=config["path"]["database"]["genomad"] + "/flag",
     output:
-        dir=directory(config["path"]["output"] + "/genomad/{sample}/"),
-        viruses = config["path"]["output"] + "/genomad/{sample}/{sample}_summary/{sample}_virus.fna",
-        virus_tab = config["path"]["output"] + "/genomad/{sample}/{sample}_summary/{sample}_virus_summary.tsv",
-        virus_predictions = config["path"]["output"] + "/genomad/{sample}/viruses.fasta",
-        virus_table = config["path"]["output"] + "/genomad/{sample}/virus_table.tsv"
+        virus_predictions=(
+            config["path"]["output"]
+            + "/genomad/{sample}/viruses.fasta"
+        ),
+        virus_table=(
+            config["path"]["output"]
+            + "/genomad/{sample}/virus_table.tsv"
+        ),
     params:
+        workdir=config["path"]["output"] + "/genomad/{sample}/work",
         db_dir=config["path"]["database"]["genomad"] + "/genomad_db",
     conda:
         config["path"]["envs"] + "/genomad.yaml"
@@ -91,10 +100,19 @@ rule genomad:
         mem_mb=config["memory"]["big"],
         runtime=config["time"]["normal"],
     shell:
-        """
-        genomad end-to-end {input.assembly_output} {output.dir} {params.db_dir} --threads {threads} &> {log}
-        cp {output.viruses} {output.virus_predictions}
-        cp {output.virus_tab} {output.virus_table}
+        r"""
+        (
+            genomad end-to-end \
+                {input.assembly_output:q} \
+                {params.workdir:q} \
+                {params.db_dir:q} \
+                --threads {threads}
+
+            python {config[path][scripts]:q}/publish_genomad.py \
+                --workdir {params.workdir:q} \
+                --fasta {output.virus_predictions:q} \
+                --table {output.virus_table:q}
+        ) > {log:q} 2>&1
         """
 
 # rule vibrant:
@@ -209,22 +227,34 @@ rule filter_predicted_viruses:
 
 rule extract_predicted_viruses:
     input:
-        contigs = lambda w: get_assembly_loc(w, sample_table, config["assembler"], config["path"]["output"]),
-        regions = config["path"]["output"]+"/virus_identification/{sample}/predicted_viruses.bed"
+        contigs=lambda w: get_assembly_loc(
+            w,
+            sample_table,
+            config["assembler"],
+            config["path"]["output"],
+        ),
+        regions=(
+            config["path"]["output"]
+            + "/virus_identification/{sample}/predicted_viruses.bed"
+        ),
     output:
-        pred_vir_to_rename = temp(config["path"]["output"]+"/virus_identification/{sample}/tmp_pred_vir.fasta"),
-        predicted_viruses = config["path"]["output"]+"/virus_identification/{sample}/predicted_viruses.fasta"
+        predicted_viruses=(
+            config["path"]["output"]
+            + "/virus_identification/{sample}/predicted_viruses.fasta"
+        ),
     params:
-        index_file = lambda w: get_assembly_loc(w, sample_table, config["assembler"], config["path"]["output"])+".fai",
+        extract=(
+            config["path"]["scripts"] + "/extract_viral_regions.py"
+        ),
     conda:
         config["path"]["envs"] + "/DRAMv.yaml"
-    threads:
-        1
+    threads: 1
     shell:
         """
-            bedtools getfasta -fi {input.contigs} -bed {input.regions} -name -fo {output.pred_vir_to_rename}
-            [ -f {params.index_file} ] && rm {params.index_file}
-            awk -F ':' '/^>/ {{ print $1; next }} {{ print }}' {output.pred_vir_to_rename} > {output.predicted_viruses}
+        python {params.extract:q} \
+            --fasta {input.contigs:q} \
+            --bed {input.regions:q} \
+            --output {output.predicted_viruses:q}
         """
 
 rule gather_checkV_summaries:
