@@ -5,7 +5,10 @@ import json
 import yaml
 
 from virmake import __version__
-from scripts.assembly_provenance import write_json
+from scripts.assembly_provenance import (
+    provenance_summary,
+    write_json,
+)
 from scripts.assembly_spec import (
     SUMMARY_TABLES,
     assembly_artifact_paths,
@@ -353,14 +356,13 @@ rule write_assembly_provenance:
                 "min_contig": config["min_contig_size"],
                 "max_ref_number": 0,
             }
-        write_json(
-            output.provenance,
-            {
-                "schema_version": "1.0",
-                "assemblies": assemblies,
-                "metaquast": metaquast,
-            },
-        )
+        document = {
+            "schema_version": "1.0",
+            "assemblies": assemblies,
+            "metaquast": metaquast,
+            "summary": provenance_summary(assemblies, metaquast),
+        }
+        write_json(output.provenance, document)
 
 
 rule write_assembly_spec:

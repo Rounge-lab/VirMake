@@ -55,7 +55,12 @@ def build_assembly_spec(sample_ids, producer_version, metaquast):
             "module_id": "assembly",
             "schema_version": "1.0",
             "criteria": {
-                "keys": ["schema_version", "assemblies", "metaquast"],
+                "keys": [
+                    "schema_version",
+                    "assemblies",
+                    "metaquast",
+                    "summary",
+                ],
             },
         }
     ]

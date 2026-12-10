@@ -31,6 +31,56 @@ def write_json(destination, document):
             temporary.unlink(missing_ok=True)
 
 
+def provenance_summary(assemblies, metaquast):
+    groups = {}
+    supplied = []
+
+    for assembly in assemblies:
+        if assembly["source"] == "supplied":
+            supplied.append(assembly["sample_id"])
+            continue
+
+        tool = assembly["assembler"]
+        key = (tool["name"], tool["version"])
+        groups.setdefault(key, []).append(assembly["sample_id"])
+
+    enabled = metaquast["enabled"]
+
+    summary = {
+        "generated_count": sum(len(ids) for ids in groups.values()),
+        "supplied_count": len(supplied),
+        "assembler_groups": "; ".join(
+            f"{name} {version}: {', '.join(ids)}"
+            for (name, version), ids in groups.items()
+        ) or "None",
+        "supplied_samples": ", ".join(supplied) or "None",
+        "metaquast_status": "Executed" if enabled else "Not executed",
+        "metaquast_version": "Not applicable",
+        "reference_name": "Not applicable",
+        "reference_database_version": "Not applicable",
+        "reference_sha256": "Not applicable",
+        "minimum_contig_length": "Not applicable",
+    }
+
+    if enabled:
+        reference = metaquast["reference"]
+        summary.update(
+            {
+                "metaquast_version": metaquast["tool"]["version"],
+                "reference_name": reference["name"],
+                "reference_database_version": (
+                    reference["database_version"]
+                ),
+                "reference_sha256": reference["sha256"],
+                "minimum_contig_length": (
+                    f'{metaquast["parameters"]["min_contig"]} bp'
+                ),
+            }
+        )
+
+    return summary
+
+
 def tool_record(name, command):
     result = subprocess.run(
         command,
@@ -45,7 +95,7 @@ def tool_record(name, command):
         if part.strip()
     )
     match = re.search(
-        r"\b\d+\.\d+(?:\.\d+)*(?:[-+][A-Za-z0-9._-]+)?",
+        r"(?<![0-9.])\d+\.\d+(?:\.\d+)*(?:[-+][A-Za-z0-9._-]+)?",
         output,
     )
     if match is None:
