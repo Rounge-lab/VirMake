@@ -131,6 +131,7 @@ rule metaSpades:
         R2=lambda w: paired_assembly_reads(
             w.sample, sample_table, config["path"]["output"]
         )[1],
+        provenance=config["path"]["scripts"] + "/assembly_provenance.py",
     output:
         contigs=generated_contigs(CONTIGS),
         version=temp(VERSION_RECORD),
@@ -151,7 +152,6 @@ rule metaSpades:
         scratch=ASSEMBLY_WORK + "/metaspades_scratch/{sample}",
         parent=ASSEMBLY_WORK + "/metaspades",
         contigs_dir=CONTIGS_DIR,
-        provenance=config["path"]["scripts"] + "/assembly_provenance.py",
     shell:
         r"""
         (
@@ -172,10 +172,10 @@ rule metaSpades:
                 -m "$mem_gb"
 
             test -s {params.workdir:q}/contigs.fasta
-            cp -- {params.workdir:q}/contigs.fasta {output.contigs:q}
+            mv -- {params.workdir:q}/contigs.fasta {output.contigs:q}
             test -s {output.contigs:q}
 
-            python {params.provenance:q} tool \
+            python {input.provenance:q} tool \
                 --name metaSpades \
                 --output {output.version:q} \
                 -- metaspades.py --version
@@ -227,7 +227,7 @@ rule run_megahit:
                 --k-list 21,29,39,59,79,99,119,141
 
             test -s {params.workdir:q}/final.contigs.fa
-            cp -- {params.workdir:q}/final.contigs.fa {output.contigs:q}
+            mv -- {params.workdir:q}/final.contigs.fa {output.contigs:q}
             test -s {output.contigs:q}
 
             python {input.provenance:q} tool \
