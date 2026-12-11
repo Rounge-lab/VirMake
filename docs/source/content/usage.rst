@@ -218,8 +218,9 @@ Options
 
     :Type: ``path``
 
-    Directory with pre-assembled contigs. The assembly step is skipped for these
-    samples.
+    Directory with pre-assembled contigs. VirMake skips read assembly for
+    these samples, but includes their contigs in MetaQUAST evaluation
+    when enabled.
 
 .. option:: --test-data
 
@@ -387,7 +388,9 @@ For the full inventory of output files, see :doc:`workflow`.
    run also removes the workflow's ``results/temp/`` directory.
 
    Generated processed reads are retained only when ``keep_qc_reads`` is
-   enabled. Supplied input reads are not deleted by this setting.
+   enabled; generated contigs are retained only when ``keep_assembly``
+   is enabled. Supplied input reads and contigs are not deleted by these
+   settings.
 
 .. _Environments and databases:
 
