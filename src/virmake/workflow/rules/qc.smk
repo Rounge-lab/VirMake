@@ -6,6 +6,7 @@ from pathlib import Path
 import yaml
 
 from virmake import __version__
+from scripts.qc_provenance import write_qc_provenance
 from scripts.qc_spec import build_qc_spec, qc_artifact_paths
 from scripts.workflow_utils import load_samples, resolved_qc_reads
 
@@ -243,10 +244,25 @@ rule write_qc_spec:
         )
 
 
+rule write_qc_provenance:
+    input:
+        sheet=config["path"]["samples"],
+        artifacts=qc_artifacts,
+    output:
+        provenance=str(OUTPUT / "qc" / "provenance.json"),
+    run:
+        write_qc_provenance(
+            output.provenance,
+            tuple(samples.values()),
+            OUTPUT,
+        )
+
+
 rule verify_qc:
     input:
         spec=rules.write_qc_spec.output.spec,
         artifacts=qc_artifacts,
+        provenance=rules.write_qc_provenance.output.provenance,
     output:
         manifest=str(OUTPUT / "qc_manifest.json"),
     log:

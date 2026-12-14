@@ -6,6 +6,7 @@ import yaml
 
 from virmake import __version__
 from scripts.assembly_provenance import (
+    assembly_evaluation_summary,
     provenance_summary,
     write_json,
 )
@@ -326,6 +327,11 @@ rule write_assembly_provenance:
         reference_metadata=(
             [REFSEQ_METADATA] if config["rule_inclusion"]["all"]["metaquast"] else []
         ),
+        metaquast_report=(
+            [METAQUAST + "/report.tsv"]
+            if config["rule_inclusion"]["all"]["metaquast"]
+            else []
+        ),
     output:
         provenance=str(OUTPUT / "assembly" / "provenance.json"),
     run:
@@ -356,11 +362,18 @@ rule write_assembly_provenance:
                 "min_contig": config["min_contig_size"],
                 "max_ref_number": 0,
             }
+        summary = provenance_summary(assemblies, metaquast)
+        summary.update(
+            assembly_evaluation_summary(
+                input.metaquast_report[0] if input.metaquast_report else None,
+                SAMPLE,
+            )
+        )
         document = {
             "schema_version": "1.0",
             "assemblies": assemblies,
             "metaquast": metaquast,
-            "summary": provenance_summary(assemblies, metaquast),
+            "summary": summary,
         }
         write_json(output.provenance, document)
 

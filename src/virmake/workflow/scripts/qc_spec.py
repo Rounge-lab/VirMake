@@ -89,6 +89,20 @@ def build_qc_spec(
         }
     )
 
+    artifacts.append(
+        {
+            "file": "qc/provenance.json",
+            "id": "qc-provenance",
+            "type": "virmake.qc.provenance",
+            "format": "json",
+            "module_id": "qc",
+            "schema_version": "1.0",
+            "criteria": {
+                "keys": ["schema_version", "tools", "inputs", "summary"],
+            },
+        }
+    )
+
     return {
         "producer": {
             "name": "virmake",

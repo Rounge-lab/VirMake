@@ -19,6 +19,67 @@ on_unavailable: notice
 tabs:
   - title: QC
     components:
+      - type: grid
+        split: [1,1,1,1]
+        children:
+          - id: core.kpi
+            title: Raw read files supplied
+            parameters:
+              artifact: virmake.qc.provenance
+              key: inputs.raw_read_files
+
+          - id: core.kpi
+            title: Preprocessed read files supplied
+            parameters:
+              artifact: virmake.qc.provenance
+              key: inputs.supplied_qc_read_files
+
+          - id: core.kpi
+            title: Paired-end samples
+            parameters:
+              artifact: virmake.qc.provenance
+              key: inputs.paired_samples
+
+          - id: core.kpi
+            title: Single-end samples
+            parameters:
+              artifact: virmake.qc.provenance
+              key: inputs.single_samples
+
+      - type: grid
+        split: [1,1,1]
+        children:
+          - id: core.kpi
+            title: Reads processed by fastp
+            parameters:
+              artifact: virmake.qc.provenance
+              key: summary.fastp_input_reads
+
+          - id: core.kpi
+            title: Reads retained after fastp
+            parameters:
+              artifact: virmake.qc.provenance
+              key: summary.fastp_retained_reads
+
+          - id: core.kpi
+            title: Adapter-trimmed reads
+            parameters:
+              artifact: virmake.qc.provenance
+              key: summary.adapter_trimmed_reads
+
+      - id: core.markdown
+        title: QC provenance
+        parameters:
+          artifact: virmake.qc.provenance
+          text: |
+            - fastp executed: {{ tools.fastp_executed }}
+            - Observed fastp versions: {{ tools.fastp_versions }}
+            - Observed FastQC versions: {{ tools.fastqc_versions }}
+
+            fastp totals cover raw-input samples only. Read counts include
+            individual mates, not read pairs. Adapter-trimmed reads are not
+            equivalent to discarded reads.
+
       - type: card
         title: Read preprocessing
         children:
@@ -150,6 +211,27 @@ tabs:
             parameters:
               artifact: virmake.assembly.provenance
               key: summary.metaquast_version
+
+      - type: grid
+        split: [1,1,1]
+        children:
+          - id: core.kpi
+            title: Evaluated contigs
+            parameters:
+              artifact: virmake.assembly.provenance
+              key: summary.evaluated_contig_count
+
+          - id: core.kpi
+            title: Total evaluated assembly length (bp)
+            parameters:
+              artifact: virmake.assembly.provenance
+              key: summary.evaluated_total_length_bp
+
+          - id: core.kpi
+            title: Largest evaluated contig (bp)
+            parameters:
+              artifact: virmake.assembly.provenance
+              key: summary.largest_evaluated_contig_bp
 
       - id: core.markdown
         title: Configuration
