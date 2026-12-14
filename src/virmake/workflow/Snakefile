@@ -97,36 +97,10 @@ use rule * from function
 use rule * from stats
 
 
+include: "rules/report.smk"
+
+
 rule ALL:
+    default_target: True
     input:
-        config["path"]["output"] + "/qc_manifest.json"
-        if config["rule_inclusion"]["all"]["qc"]
-        else [],
-        config["path"]["output"] + "/assembly_manifest.json"
-        if config["rule_inclusion"]["all"]["assembly"]
-        else [],
-        config["path"]["temp"] + "/finished_IDENTIFICATION"
-        if config["rule_inclusion"]["all"]["identification"]
-        else [],
-        config["path"]["temp"] + "/finished_MAPPING"
-        if config["rule_inclusion"]["all"]["mapping"]
-        else [],
-        config["path"]["temp"] + "/finished_TAXONOMY"
-        if config["rule_inclusion"]["all"]["taxonomy"]
-        else [],
-        config["path"]["temp"] + "/finished_FUNCTION"
-        if config["rule_inclusion"]["all"]["function"]
-        else [],
-        config["path"]["temp"] + "/finished_STATS"
-        if config["rule_inclusion"]["all"]["stats"]
-        else [],
-    threads: 1
-    resources:
-        mem_mb=config["memory"]["small"],
-        runtime=config["time"]["tiny"],
-    params:
-        temp=config["path"]["temp"],
-    shell:
-        """
-        rm -rdf {params.temp}
-        """
+        rules.REPORT.input,

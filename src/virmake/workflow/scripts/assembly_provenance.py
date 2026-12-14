@@ -123,6 +123,82 @@ def reference_record(fasta, database_version):
     }
 
 
+def assembly_evaluation_summary(report, expected_sample_ids):
+    """Extract cohort statistics from the retained main MetaQUAST report."""
+    unavailable = {
+        "evaluated_assembly_count": None,
+        "evaluated_contig_count": None,
+        "evaluated_total_length_bp": None,
+        "largest_evaluated_contig_bp": None,
+    }
+    if report is None:
+        return unavailable
+
+    path = Path(report)
+    lines = path.read_text(encoding="utf-8").splitlines()
+    while lines and not lines[-1].strip():
+        lines.pop()
+
+    if not lines:
+        raise ValueError(f"{path}: empty MetaQUAST report")
+
+    header = lines[0].split("\t")
+    if header[0] != "Assembly" or len(header) < 2:
+        raise ValueError(f"{path}: invalid Assembly header")
+
+    labels = header[1:]
+    if (
+        any(not label.strip() for label in labels)
+        or len(labels) != len(set(labels))
+    ):
+        raise ValueError(f"{path}: invalid or duplicate assembly labels")
+
+    expected = tuple(expected_sample_ids)
+    if len(expected) != len(set(expected)) or set(labels) != set(expected):
+        raise ValueError(f"{path}: unexpected evaluated assembly membership")
+
+    selected = {}
+    wanted = {"# contigs", "Total length", "Largest contig"}
+    seen = set()
+
+    for line in lines[1:]:
+        fields = line.split("\t")
+        if len(fields) != len(header):
+            raise ValueError(f"{path}: invalid report row width")
+
+        label = fields[0].strip()
+        if not label or label in seen:
+            raise ValueError(f"{path}: empty or duplicate metric label")
+        seen.add(label)
+
+        if label not in wanted:
+            continue
+
+        values = []
+        for text in fields[1:]:
+            text = text.strip()
+            if text == "-":
+                values.append(None)
+            elif text.isascii() and text.isdecimal():
+                values.append(int(text))
+            else:
+                raise ValueError(f"{path}: invalid {label} value {text!r}")
+        selected[label] = values
+
+    def aggregate(label, operation):
+        values = selected.get(label)
+        if values is None or any(value is None for value in values):
+            return None
+        return operation(values)
+
+    return {
+        "evaluated_assembly_count": len(labels),
+        "evaluated_contig_count": aggregate("# contigs", sum),
+        "evaluated_total_length_bp": aggregate("Total length", sum),
+        "largest_evaluated_contig_bp": aggregate("Largest contig", max),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="operation", required=True)

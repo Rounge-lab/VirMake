@@ -9,6 +9,7 @@ Writers for each config file:
 Resource locations for databases and environments are now user-wide with defaults
 through platformdirs."""
 
+import shutil
 from pathlib import Path
 
 import click
@@ -171,3 +172,24 @@ def write_profiles(rundir: str | Path, envs_dir: str | Path) -> None:
         yaml.safe_dump(make_workflow_profile(envs_dir), fh, sort_keys=False)
     with open(slurm_dir / "config.yaml", "w") as fh:
         yaml.safe_dump(make_slurm_profile(), fh, sort_keys=False)
+
+
+# Report layout
+
+
+def write_report_layout(rundir: str | Path) -> Path:
+    """Copy the editable report layout and its packaged image assets."""
+    config_dir = Path(rundir) / "config"
+    config_dir.mkdir(parents=True, exist_ok=True)
+
+    for name in (
+        "report_layout.yml",
+        "virmake_emblem.svg",
+        "virmake_favicon.svg",
+    ):
+        shutil.copyfile(
+            paths.templates_dir() / name,
+            config_dir / name,
+        )
+
+    return config_dir / "report_layout.yml"

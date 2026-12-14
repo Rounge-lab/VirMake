@@ -31,11 +31,26 @@ from virmake.config import (
     resolve_resource_dir,
     write_params,
     write_profiles,
+    write_report_layout,
 )
 from virmake.samples import discover_samples, write_sample_sheet
 from virmake.testdata import download_test_data
 
 from . import __version__
+
+
+def _require_report_layout(rundir: pathlib.Path) -> pathlib.Path:
+    """Require prepared report configuration without creating it implicitly."""
+    layout = rundir / "config" / "report_layout.yml"
+    if not layout.is_file():
+        raise click.ClickException(
+            f"{layout} is missing. Regenerate configuration with: "
+            f"virmake prep {rundir} --force\n"
+            "Supply the original input options when preparing again. "
+            "--force overwrites configuration edits, report layout/assets, "
+            "and samples.tsv; results/ is never touched."
+        )
+    return layout
 
 
 def resolve_rundir(rundir: str | pathlib.Path) -> pathlib.Path:
@@ -237,7 +252,8 @@ def cli():
     "--force",
     is_flag=True,
     default=False,
-    help="Regenerate config and samples.tsv in an existing run directory "
+    help="Regenerate configuration (including the editable report layout) "
+    "and samples.tsv in an existing run directory "
     "(results/ is never touched).",
 )
 @click.option(
@@ -267,7 +283,9 @@ def prep(
     if rundir.exists() and any(rundir.iterdir()) and not force:
         raise click.ClickException(
             f"{rundir} already exists and is not empty. Use --force to regenerate "
-            "config and the samples table (results/ is never touched)."
+            "configuration (including config/report_layout.yml) and the "
+            "samples table. Existing configuration edits will be overwritten; "
+            "results/ is never touched."
         )
 
     # Resolve all full paths
@@ -336,6 +354,7 @@ def prep(
 
     write_params(rundir, params)
     write_profiles(rundir, envs_dir)
+    write_report_layout(rundir)
     make_results_dirs(rundir)
     write_sample_sheet(rundir / "samples.tsv", samples)
 
@@ -564,6 +583,7 @@ def setup_dbs(rundir, threads, dryrun, clean, yes):
 def run_workflow(ctx, rundir, workflow, cores, slurm, dryrun, account):
     """Run the workflow on a prepared run directory."""
     rundir = resolve_rundir(rundir)
+    _require_report_layout(rundir)
     params = load_params(rundir)
     prefix = _conda_prefix(rundir, assume_yes=False)
     _preflight(rundir, params, prefix)
@@ -571,7 +591,7 @@ def run_workflow(ctx, rundir, workflow, cores, slurm, dryrun, account):
     cmd = _snakemake_base(rundir) + [
         "--workflow-profile",
         str(rundir / "config"),
-        workflow.upper(),
+        "REPORT",
         "--cores",
         str(cores),
     ]
@@ -601,6 +621,16 @@ def run_workflow(ctx, rundir, workflow, cores, slurm, dryrun, account):
     if dryrun:
         cmd.append("-n")
     cmd += list(ctx.args)
+
+    # Invocation-local selection; never persist this in params.yaml.
+    # --forcerun targets these rules without forcing their upstream producers.
+    cmd += [
+        "--config",
+        f"report_target={workflow}",
+        "--forcerun",
+        "combine_report_manifest",
+        "build_report",
+    ]
 
     click.echo("Starting workflow...")
     elapsed = _run_snakemake(cmd, description="workflow")

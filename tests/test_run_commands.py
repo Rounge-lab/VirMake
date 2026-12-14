@@ -8,7 +8,13 @@ import yaml
 from click.testing import CliRunner
 
 from virmake.cli import cli
-from virmake.config import make_params, make_results_dirs, write_params, write_profiles
+from virmake.config import (
+    make_params,
+    make_results_dirs,
+    write_params,
+    write_profiles,
+    write_report_layout,
+)
 
 
 def _combined(result):
@@ -26,6 +32,7 @@ def rundir(tmp_path):
     rundir = tmp_path / "run"
     write_params(rundir, make_params(rundir, tmp_path / "db"))
     write_profiles(rundir, tmp_path / "envs")
+    write_report_layout(rundir)
     make_results_dirs(rundir)
     header = "sample_id\tr1\tr2\tqc_r1\tqc_r2\tcontigs"
     row = "A\t/reads/A_1.fastq\t/reads/A_2.fastq\t\t\t"
@@ -143,14 +150,67 @@ class TestRun:
             assert flag in cmd
         i = cmd.index("--workflow-profile")
         assert cmd[i + 1] == str(rundir / "config")
-        assert "ALL" in cmd
+        assert "REPORT" in cmd
+        assert "ALL" not in cmd
+        assert cmd[-5:] == [
+            "--config",
+            "report_target=all",
+            "--forcerun",
+            "combine_report_manifest",
+            "build_report",
+        ]
+        assert "--forceall" not in cmd
         i = cmd.index("--cores")
         assert cmd[i + 1] == "1"
         assert (rundir / "results" / "benchmark" / "total_time.txt").is_file()
 
-    def test_target_maps_to_rule(self, rundir, snakemake_calls):
-        CliRunner().invoke(cli, ["run", str(rundir), "assembly"])
-        assert "ASSEMBLY" in snakemake_calls[0]
+    def test_missing_report_layout_aborts(self, rundir, snakemake_calls):
+        layout = rundir / "config" / "report_layout.yml"
+        layout.unlink()
+
+        result = CliRunner().invoke(cli, ["run", str(rundir)])
+
+        assert result.exit_code != 0
+        message = _combined(result)
+        assert "report_layout.yml is missing" in message
+        assert "virmake prep" in message
+        assert "--force" in message
+        assert "results/ is never touched" in message
+        assert snakemake_calls == []
+        assert not layout.exists()
+
+    @pytest.mark.parametrize(
+        "target",
+        [
+            "all",
+            "qc",
+            "assembly",
+            "identification",
+            "mapping",
+            "taxonomy",
+            "function",
+            "stats",
+        ],
+    )
+    def test_target_selects_report_analysis(self, rundir, snakemake_calls, target):
+        params_path = rundir / "config" / "params.yaml"
+        original_params = params_path.read_bytes()
+
+        result = CliRunner().invoke(cli, ["run", str(rundir), target])
+
+        assert result.exit_code == 0, _combined(result)
+        cmd = snakemake_calls[0]
+        assert "REPORT" in cmd
+        assert target.upper() not in cmd
+        assert cmd[-5:] == [
+            "--config",
+            f"report_target={target}",
+            "--forcerun",
+            "combine_report_manifest",
+            "build_report",
+        ]
+        assert "--forceall" not in cmd
+        assert params_path.read_bytes() == original_params
 
     def test_dryrun_skips_benchmark(self, rundir, snakemake_calls):
         result = CliRunner().invoke(cli, ["run", str(rundir), "-n"])
@@ -181,6 +241,18 @@ class TestRun:
         result = CliRunner().invoke(cli, ["run", str(tmp_path / "nope")])
         assert result.exit_code != 0
         assert "virmake prep" in _combined(result)
+
+
+@pytest.mark.parametrize("command", ["envs", "db"])
+def test_resource_commands_do_not_require_report_layout(
+    rundir, snakemake_calls, command
+):
+    (rundir / "config" / "report_layout.yml").unlink()
+
+    result = CliRunner().invoke(cli, [command, str(rundir)])
+
+    assert result.exit_code == 0, _combined(result)
+    assert len(snakemake_calls) == 1
 
 
 class TestPreflight:

@@ -1,0 +1,300 @@
+schema_version: "0.5.0"
+title: VirMake Pipeline Report
+version: "v0.0.1"
+author: CRCbiome
+
+logo: virmake_emblem.svg
+favicon: virmake_favicon.svg
+
+theme:
+  light: crcbiome-light
+  dark: crcbiome-dark
+
+header_variant: gradient
+header_color: [primary, accent]
+
+on_missing: notice
+on_unavailable: notice
+
+tabs:
+  - title: QC
+    components:
+      - type: grid
+        split: [1,1,1,1]
+        children:
+          - id: core.kpi
+            title: Raw read files supplied
+            parameters:
+              artifact: virmake.qc.provenance
+              key: inputs.raw_read_files
+
+          - id: core.kpi
+            title: Preprocessed read files supplied
+            parameters:
+              artifact: virmake.qc.provenance
+              key: inputs.supplied_qc_read_files
+
+          - id: core.kpi
+            title: Paired-end samples
+            parameters:
+              artifact: virmake.qc.provenance
+              key: inputs.paired_samples
+
+          - id: core.kpi
+            title: Single-end samples
+            parameters:
+              artifact: virmake.qc.provenance
+              key: inputs.single_samples
+
+      - type: grid
+        split: [1,1,1]
+        children:
+          - id: core.kpi
+            title: Reads processed by fastp
+            parameters:
+              artifact: virmake.qc.provenance
+              key: summary.fastp_input_reads
+
+          - id: core.kpi
+            title: Reads retained after fastp
+            parameters:
+              artifact: virmake.qc.provenance
+              key: summary.fastp_retained_reads
+
+          - id: core.kpi
+            title: Adapter-trimmed reads
+            parameters:
+              artifact: virmake.qc.provenance
+              key: summary.adapter_trimmed_reads
+
+      - id: core.markdown
+        title: QC provenance
+        parameters:
+          artifact: virmake.qc.provenance
+          text: |
+            - fastp executed: {{ tools.fastp_executed }}
+            - Observed fastp versions: {{ tools.fastp_versions }}
+            - Observed FastQC versions: {{ tools.fastqc_versions }}
+
+            fastp totals cover raw-input samples only. Read counts include
+            individual mates, not read pairs. Adapter-trimmed reads are not
+            equivalent to discarded reads.
+
+      - type: card
+        title: Read preprocessing
+        children:
+          - id: bio.fastp_multi_overview
+            parameters:
+              artifact: virmake.qc.fastp-{sample}
+              dimension: sample
+              max_visible_rows: 35
+              caption: >-
+                Before and after measurements for samples processed with
+                fastp. Supplied preprocessed qc reads bypass trimming and do
+                not contribute fastp reports.
+
+          - id: bio.fastp_multi_filtering_result
+            parameters:
+              artifact: virmake.qc.fastp-{sample}
+              dimension: sample
+              include_table: false
+
+          - id: bio.fastp_multi_duplication
+            parameters:
+              artifact: virmake.qc.fastp-{sample}
+              dimension: sample
+              max_visible_rows: 35
+
+          - id: bio.fastp_multi_adapter_cutting
+            parameters:
+              artifact: virmake.qc.fastp-{sample}
+              dimension: sample
+              max_visible_rows: 35
+
+          - id: bio.fastp_multi_insert_size
+            parameters:
+              artifact: virmake.qc.fastp-{sample}
+              dimension: sample
+              include_table: false
+
+      - type: card
+        title: Quality after preprocessing (FastQC)
+        children:
+          - id: bio.fastqc_multi_overview
+            parameters:
+              artifact: virmake.qc.fastqc-{read}
+              dimension: read
+              max_visible_rows: 35
+              caption: >-
+                FastQC evaluates trimmed raw reads or supplied preprocessed
+                reads. Each mate is displayed separately for paired-end reads.
+
+          - id: bio.fastqc_multi_basic_statistics
+            parameters:
+              artifact: virmake.qc.fastqc-{read}
+              dimension: read
+              max_visible_rows: 35
+
+          - id: bio.fastqc_multi_per_base_sequence_quality
+            parameters:
+              artifact: virmake.qc.fastqc-{read}
+              dimension: read
+              include_table: false
+
+          - id: bio.fastqc_multi_per_sequence_quality_scores
+            parameters:
+              artifact: virmake.qc.fastqc-{read}
+              dimension: read
+              include_table: false
+
+          - id: bio.fastqc_multi_per_base_sequence_content
+            parameters:
+              artifact: virmake.qc.fastqc-{read}
+              dimension: read
+              include_table: false
+
+          - id: bio.fastqc_multi_per_sequence_gc_content
+            parameters:
+              artifact: virmake.qc.fastqc-{read}
+              dimension: read
+              include_table: false
+
+          - id: bio.fastqc_multi_per_base_n_content
+            parameters:
+              artifact: virmake.qc.fastqc-{read}
+              dimension: read
+              include_table: false
+
+          - id: bio.fastqc_multi_sequence_length_distribution
+            parameters:
+              artifact: virmake.qc.fastqc-{read}
+              dimension: read
+              include_table: false
+
+          - id: bio.fastqc_multi_sequence_duplication_levels
+            parameters:
+              artifact: virmake.qc.fastqc-{read}
+              dimension: read
+              include_table: false
+
+          - id: bio.fastqc_multi_adapter_content
+            parameters:
+              artifact: virmake.qc.fastqc-{read}
+              dimension: read
+              include_table: false
+
+          - id: bio.fastqc_multi_overrepresented_sequences
+            parameters:
+              artifact: virmake.qc.fastqc-{read}
+              dimension: read
+              max_visible_rows: 35
+
+  - title: Assembly
+    components:
+      - type: grid
+        split: [1,1,1]
+        children:
+          - id: core.kpi
+            title: Total generated assemblies
+            parameters:
+              artifact: virmake.assembly.provenance
+              key: summary.generated_count
+
+          - id: core.kpi
+            title: User-provided assemblies
+            parameters:
+              artifact: virmake.assembly.provenance
+              key: summary.supplied_count
+
+          - id: core.kpi
+            title: MetaQUAST version
+            parameters:
+              artifact: virmake.assembly.provenance
+              key: summary.metaquast_version
+
+      - type: grid
+        split: [1,1,1]
+        children:
+          - id: core.kpi
+            title: Evaluated contigs
+            parameters:
+              artifact: virmake.assembly.provenance
+              key: summary.evaluated_contig_count
+
+          - id: core.kpi
+            title: Total evaluated assembly length (bp)
+            parameters:
+              artifact: virmake.assembly.provenance
+              key: summary.evaluated_total_length_bp
+
+          - id: core.kpi
+            title: Largest evaluated contig (bp)
+            parameters:
+              artifact: virmake.assembly.provenance
+              key: summary.largest_evaluated_contig_bp
+
+      - id: core.markdown
+        title: Configuration
+        parameters:
+          artifact: virmake.assembly.provenance
+          text: |
+            - Assemblers used: **{{ summary.assembler_groups }}**
+            - MetaQUAST: {{ summary.metaquast_status }}
+            - Reference: {{ summary.reference_name }}
+            - Reference database version: {{ summary.reference_database_version }}
+            - Minimum contig length: {{ summary.minimum_contig_length }}
+
+      - type: card
+        title: Assembly statistics
+        children:
+          - id: bio.quast_assembly_statistics
+            parameters:
+              artifact: virmake.assembly.metaquast-report
+              max_visible_rows: 35
+              caption: >-
+                MetaQUAST combined-reference report for the generated
+                and supplied assemblies.
+
+          - id: bio.quast_contiguity
+            parameters:
+              artifact: virmake.assembly.metaquast-report
+              max_visible_rows: 35
+
+          - id: bio.quast_alignment
+            parameters:
+              artifact: virmake.assembly.metaquast-report
+              max_visible_rows: 35
+
+          - id: bio.quast_misassemblies
+            parameters:
+              artifact: virmake.assembly.metaquast-report
+              max_visible_rows: 35
+
+          - id: bio.quast_mismatches
+            parameters:
+              artifact: virmake.assembly.metaquast-report
+              max_visible_rows: 35
+
+          - id: bio.quast_unaligned
+            parameters:
+              artifact: virmake.assembly.metaquast-report
+              max_visible_rows: 35
+
+      - type: card
+        title: Reference summaries
+        children:
+          # Identities follow the retained SUMMARY_TABLES order.
+          - id: bio.quast_reference_heatmap
+            parameters:
+              artifact: virmake.assembly.metaquast-summary-02
+              metric: genome_fraction
+
+          - id: bio.quast_reference_heatmap
+            parameters:
+              artifact: virmake.assembly.metaquast-summary-10
+              metric: misassemblies
+
+          - id: bio.quast_reference_heatmap
+            parameters:
+              artifact: virmake.assembly.metaquast-summary-11
+              metric: mismatches_per_100_kbp
