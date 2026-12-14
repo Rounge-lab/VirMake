@@ -91,22 +91,14 @@ Artifact verification and completion
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 After producing the reports, VirMake verifies them with ``workflow-coda``.
-
-``results/output/qc_spec.yaml`` declares the expected artifact families:
-
-* One fastp report per raw short-read sample.
-* One FastQC data file per short-read sample's first mate.
-* One FastQC data file per paired short-read sample's second mate.
-
-Successful verification writes:
+Successful completion writes:
 
 .. code-block:: text
 
     results/output/qc_manifest.json
 
-The manifest records artifact identities, paths, completion status,
-checksums and verification records. Invalid artifacts fail the job rather than
-being accepted as successful QC outputs.
+This records the retained QC files and their verification status.
+Invalid or missing required results prevent successful completion.
 
 .. important::
 

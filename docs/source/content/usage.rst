@@ -42,9 +42,9 @@ Trying **VirMake** on the bundled test data
 
     virmake run testrun qc --cores 4
 
-5. Inspect the QC artifacts in ``testrun/results/output/qc/`` and the
-   completion manifest at
-   ``testrun/results/output/qc_manifest.json``.
+5. Open the generated HTML report ``testrun/results/output/report.html`` to
+   review the QC results. The underlying QC files are retained in
+   ``testrun/results/output/qc/``.
 
 .. note::
 
@@ -255,8 +255,8 @@ Options
 .. warning::
 
    ``--force`` overwrites manual edits to ``samples.tsv``, workflow
-   parameters and generated profiles. Back up those files first if you
-   want to preserve custom settings.
+   parameters, generated profiles, and the report layout and image assets.
+   Back up those files first if you want to preserve custom settings.
 
    It does not clear previous results or guarantee a fresh analysis.
    Use a new run directory for an independent analysis.
@@ -307,6 +307,9 @@ Positional arguments
 
     Which part of the workflow to execute, together with everything it depends
     on. See :doc:`workflow` for what each part does.
+
+    Each successful run also generates or refreshes the HTML report.
+    Stages that have not been run may appear as unavailable.
 
 Options
 ^^^^^^^
@@ -364,6 +367,23 @@ and :program:`virmake db` to prepare resources ahead of time.
 A header-only sample sheet can be useful while preparing a run, but QC
 requires at least one read-bearing sample.
 
+Viewing the report
+^^^^^^^^^^^^^^^^^^
+
+The HTML report ``<rundir>/results/output/report.html`` brings together all
+available results, cohort-level summaries and software versions.
+
+QC summaries distinguish raw reads processed by fastp from supplied
+preprocessed reads. Read totals count individual reads, including both
+mates of paired-end data, rather than read pairs. Adapter-trimmed reads
+are not the same as discarded reads.
+
+Assembly summaries include the total evaluated contig count, total
+assembly length and largest contig when MetaQUAST is enabled. These
+measurements follow the configured minimum contig length.
+
+You can customize the report using ``config/report_layout.yml``.
+
 Where the results end up
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -415,10 +435,12 @@ Both commands accept ``--threads`` to set Snakemake's core budget.
 
 .. warning::
 
-   The ``--clean`` options remove shared resources, not just resources
-   belonging to one run. Other run directories may depend on the same
-   environments or databases. Do not clean them while another analysis
-   is using them.
+   ``virmake envs --clean`` removes shared software environments. Other
+   runs may depend on them; do not clean them while another analysis is
+   using them.
+
+   ``virmake db --clean`` removes this run's database setup completion
+   record, not the downloaded databases.
 
 .. _Running on a cluster:
 
@@ -464,6 +486,7 @@ A prepared run directory looks like this:
     |-- samples.tsv
     |-- test_data/            # only with --test-data
     |-- config/
+    |   |-- report_layout.yml # editable report layout
     |   |-- params.yaml       # workflow configuration
     |   |-- config.yaml       # Snakemake profile
     |   `-- slurm/
