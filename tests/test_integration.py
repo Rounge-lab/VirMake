@@ -179,8 +179,11 @@ class TestDeclaredTrimmingInputs:
             assert str(reads / filename) in combined
 
         assert "--disable_html" not in combined
-        assert "--html /dev/null" in combined
-        assert "A.html" not in combined
+        workdir = run / "results/output/qc/work/fastp/A"
+        assert f"--html {workdir}/fastp.html" in combined
+        assert f"--json {workdir}/fastp.json" in combined
+        assert f"rm -rf -- {workdir}" in combined
+        assert "--html /dev/null" not in combined
 
         if " " in directory_name:
             for filename in filenames:
@@ -238,12 +241,11 @@ class TestSuppliedAssemblyRouting:
 
         qc_rules = {
             "fastp_pe",
-            "stage_fastqc_read",
             "fastqc",
-            "extract_fastqc",
             "write_qc_spec",
             "verify_qc",
         }
+        assert rules.isdisjoint({"stage_fastqc_read", "extract_fastqc"}), combined
         if with_reads:
             assert qc_rules <= rules, combined
         else:
@@ -358,6 +360,12 @@ def test_assembly_requires_full_qc_even_when_all_qc_is_disabled(tmp_path):
         "metaSpades",
         "fastp_pe",
         "fastqc",
-        "extract_fastqc",
+        "write_qc_spec",
         "verify_qc",
+        "write_assembly_provenance",
+        "write_assembly_spec",
+        "verify_assembly",
     } <= _job_rules(proc), combined
+    assert _job_rules(proc).isdisjoint({"stage_fastqc_read", "extract_fastqc"}), (
+        combined
+    )
