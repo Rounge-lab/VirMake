@@ -591,7 +591,7 @@ def run_workflow(ctx, rundir, workflow, cores, slurm, dryrun, account):
     cmd = _snakemake_base(rundir) + [
         "--workflow-profile",
         str(rundir / "config"),
-        workflow.upper(),
+        "REPORT",
         "--cores",
         str(cores),
     ]
@@ -621,6 +621,16 @@ def run_workflow(ctx, rundir, workflow, cores, slurm, dryrun, account):
     if dryrun:
         cmd.append("-n")
     cmd += list(ctx.args)
+
+    # Invocation-local selection; never persist this in params.yaml.
+    # --forcerun targets these rules without forcing their upstream producers.
+    cmd += [
+        "--config",
+        f"report_target={workflow}",
+        "--forcerun",
+        "combine_report_manifest",
+        "build_report",
+    ]
 
     click.echo("Starting workflow...")
     elapsed = _run_snakemake(cmd, description="workflow")

@@ -1,0 +1,252 @@
+schema_version: "0.5.0"
+title: VirMake Pipeline Report
+version: "v0.0.1"
+author: CRCbiome
+
+logo: virmake_emblem.svg
+favicon: virmake_favicon.svg
+
+theme:
+  light: crcbiome-light
+  dark: crcbiome-dark
+
+header_variant: gradient
+header_color: [primary, accent]
+
+# Reports can include only the stages completed so far.
+# These policies do not suppress invalid parameters or artifact read errors.
+on_missing: notice
+on_unavailable: notice
+
+tabs:
+  - title: Read quality
+    components:
+      - type: card
+        title: Read preprocessing
+        children:
+          - id: bio.fastp_multi_overview
+            parameters:
+              artifact: virmake.qc.fastp-{sample}
+              dimension: sample
+              max_visible_rows: 20
+              caption: >-
+                Before and after measurements for samples processed with
+                fastp. Supplied preprocessed reads bypass trimming and do
+                not contribute fastp reports.
+
+          - id: bio.fastp_multi_filtering_result
+            parameters:
+              artifact: virmake.qc.fastp-{sample}
+              dimension: sample
+              include_table: true
+              max_visible_rows: 20
+
+          - id: bio.fastp_multi_duplication
+            parameters:
+              artifact: virmake.qc.fastp-{sample}
+              dimension: sample
+              max_visible_rows: 20
+
+          - id: bio.fastp_multi_adapter_cutting
+            parameters:
+              artifact: virmake.qc.fastp-{sample}
+              dimension: sample
+              max_visible_rows: 20
+
+          - id: bio.fastp_multi_insert_size
+            parameters:
+              artifact: virmake.qc.fastp-{sample}
+              dimension: sample
+              include_table: true
+              max_visible_rows: 20
+
+      - type: card
+        title: Quality after preprocessing
+        children:
+          - id: bio.fastp_multi_quality_curves
+            parameters:
+              artifact: virmake.qc.fastp-{sample}
+              dimension: sample
+              stage: after_filtering
+              include_table: true
+              max_visible_rows: 20
+
+          - id: bio.fastp_multi_content_curves
+            parameters:
+              artifact: virmake.qc.fastp-{sample}
+              dimension: sample
+              stage: after_filtering
+              include_table: true
+              max_visible_rows: 20
+
+      - type: card
+        title: FastQC
+        children:
+          - id: bio.fastqc_multi_overview
+            parameters:
+              artifact: virmake.qc.fastqc-{read}
+              dimension: read
+              max_visible_rows: 20
+              caption: >-
+                FastQC evaluates the reads used downstream: workflow-trimmed
+                reads or supplied preprocessed reads. Each mate is displayed
+                separately.
+
+          - id: bio.fastqc_multi_basic_statistics
+            parameters:
+              artifact: virmake.qc.fastqc-{read}
+              dimension: read
+              max_visible_rows: 20
+
+          - id: bio.fastqc_multi_per_base_sequence_quality
+            parameters:
+              artifact: virmake.qc.fastqc-{read}
+              dimension: read
+              include_table: true
+              max_visible_rows: 20
+
+          - id: bio.fastqc_multi_per_sequence_quality_scores
+            parameters:
+              artifact: virmake.qc.fastqc-{read}
+              dimension: read
+              include_table: true
+              max_visible_rows: 20
+
+          - id: bio.fastqc_multi_per_base_sequence_content
+            parameters:
+              artifact: virmake.qc.fastqc-{read}
+              dimension: read
+              include_table: true
+              max_visible_rows: 20
+
+          - id: bio.fastqc_multi_per_sequence_gc_content
+            parameters:
+              artifact: virmake.qc.fastqc-{read}
+              dimension: read
+              include_table: true
+              max_visible_rows: 20
+
+          - id: bio.fastqc_multi_per_base_n_content
+            parameters:
+              artifact: virmake.qc.fastqc-{read}
+              dimension: read
+              include_table: true
+              max_visible_rows: 20
+
+          - id: bio.fastqc_multi_sequence_length_distribution
+            parameters:
+              artifact: virmake.qc.fastqc-{read}
+              dimension: read
+              include_table: true
+              max_visible_rows: 20
+
+          - id: bio.fastqc_multi_sequence_duplication_levels
+            parameters:
+              artifact: virmake.qc.fastqc-{read}
+              dimension: read
+              include_table: true
+              max_visible_rows: 20
+
+          - id: bio.fastqc_multi_adapter_content
+            parameters:
+              artifact: virmake.qc.fastqc-{read}
+              dimension: read
+              include_table: true
+              max_visible_rows: 20
+
+          - id: bio.fastqc_multi_overrepresented_sequences
+            parameters:
+              artifact: virmake.qc.fastqc-{read}
+              dimension: read
+              max_visible_rows: 20
+
+  - title: Assembly
+    components:
+      - id: core.markdown
+        title: Assembly provenance
+        parameters:
+          artifact: virmake.assembly.provenance
+          text: |
+            - Generated assemblies: **{{ summary.generated_count }}**
+            - Supplied assemblies: **{{ summary.supplied_count }}**
+            - Assemblers: {{ summary.assembler_groups }}
+            - Supplied samples: {{ summary.supplied_samples }}
+            - MetaQUAST: {{ summary.metaquast_status }}
+            - MetaQUAST version: {{ summary.metaquast_version }}
+            - Reference: {{ summary.reference_name }}
+            - Reference database version: {{ summary.reference_database_version }}
+            - Reference SHA-256: `{{ summary.reference_sha256 }}`
+            - Minimum contig length: {{ summary.minimum_contig_length }}
+
+      - type: card
+        title: Combined-reference evaluation
+        children:
+          - id: bio.quast_assembly_statistics
+            parameters:
+              artifact: virmake.assembly.metaquast-report
+              max_visible_rows: 20
+              caption: >-
+                MetaQUAST combined-reference report for the resolved generated
+                and supplied assemblies. Measurements retain their reported
+                values; magnitude bars are not quality decisions.
+
+          - id: bio.quast_contiguity
+            parameters:
+              artifact: virmake.assembly.metaquast-report
+              max_visible_rows: 20
+
+          - id: bio.quast_alignment
+            parameters:
+              artifact: virmake.assembly.metaquast-report
+              max_visible_rows: 20
+
+          - id: bio.quast_misassemblies
+            parameters:
+              artifact: virmake.assembly.metaquast-report
+              max_visible_rows: 20
+
+          - id: bio.quast_unaligned
+            parameters:
+              artifact: virmake.assembly.metaquast-report
+              max_visible_rows: 20
+
+          - id: bio.quast_mismatches
+            parameters:
+              artifact: virmake.assembly.metaquast-report
+              max_visible_rows: 20
+
+      - type: card
+        title: Reference summaries
+        children:
+          # Identities follow the retained SUMMARY_TABLES order.
+          - id: bio.quast_reference_heatmap
+            parameters:
+              artifact: virmake.assembly.metaquast-summary-02
+              metric: genome_fraction
+              caption: >-
+                Reference-by-assembly genome fraction (%). Shading uses a
+                fixed 0–100 scale. Dashes remain unavailable, not zero.
+
+          - id: bio.quast_reference_heatmap
+            parameters:
+              artifact: virmake.assembly.metaquast-summary-07
+              metric: nga50
+              caption: >-
+                Reference-by-assembly NGA50 (bp). Summary measurements do not
+                reconstruct complete aligned-contiguity curves.
+
+          - id: bio.quast_reference_heatmap
+            parameters:
+              artifact: virmake.assembly.metaquast-summary-10
+              metric: misassemblies
+              caption: >-
+                Reference-by-assembly misassembly events. Shading represents
+                magnitude, not a quality decision.
+
+          - id: bio.quast_reference_heatmap
+            parameters:
+              artifact: virmake.assembly.metaquast-summary-11
+              metric: mismatches_per_100_kbp
+              caption: >-
+                Reference-by-assembly mismatches per 100 kbp. Reference labels
+                and assembly membership are preserved as supplied.
