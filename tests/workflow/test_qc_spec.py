@@ -22,6 +22,10 @@ def _reads(sample_id="A", *, stage="raw", paired=False, read_type="short"):
     )
 
 
+def _families(spec):
+    return [artifact for artifact in spec["artifacts"] if "for_each" in artifact]
+
+
 @pytest.mark.parametrize("paired", [False, True])
 def test_raw_reads_declare_fastp_and_each_fastqc_mate(paired):
     samples = (_reads(paired=paired),)
@@ -41,7 +45,7 @@ def test_raw_reads_declare_fastp_and_each_fastqc_mate(paired):
         expected_paths.append("qc/fastqc/A_2_fastqc_data.txt")
         expected_reads.append("A_2")
 
-    artifacts = spec["artifacts"]
+    artifacts = _families(spec)
     assert [artifact["file"] for artifact in artifacts] == [
         "qc/fastp/{sample}.json",
         "qc/fastqc/{read}_fastqc_data.txt",
@@ -67,8 +71,9 @@ def test_supplied_qc_reads_do_not_claim_fastp_report():
     samples = (_reads(stage="qc", paired=True),)
     spec = build_qc_spec(samples, "1.2.3")
 
-    assert len(spec["artifacts"]) == 1
-    artifact = spec["artifacts"][0]
+    artifacts = _families(spec)
+    assert len(artifacts) == 1
+    artifact = artifacts[0]
     assert artifact["file"] == "qc/fastqc/{read}_fastqc_data.txt"
     assert artifact["format"] == "bio.fastqc"
     assert artifact["for_each"] == {
@@ -88,7 +93,8 @@ def test_contigs_only_samples_have_no_qc_artifacts():
     )
     spec = build_qc_spec(samples, "1.2.3")
 
-    assert len(spec["artifacts"]) == 1
+    artifacts = _families(spec)
+    assert len(artifacts) == 1
     assert spec["artifacts"][0]["for_each"] == {
         "dimension": "read",
         "values": ["B_1"],
@@ -104,7 +110,7 @@ def test_family_membership_preserves_sheet_order():
         _reads("A", stage="raw"),
         _reads("C", stage="raw", paired=True),
     )
-    artifacts = build_qc_spec(samples, "1.2.3")["artifacts"]
+    artifacts = _families(build_qc_spec(samples, "1.2.3"))
 
     assert [artifact["for_each"] for artifact in artifacts] == [
         {
@@ -129,10 +135,7 @@ def test_family_membership_preserves_sheet_order():
 
 
 def test_family_identity_templates():
-    artifacts = build_qc_spec(
-        (_reads(paired=True),),
-        "1.2.3",
-    )["artifacts"]
+    artifacts = _families(build_qc_spec((_reads(paired=True),), "1.2.3"))
 
     assert [artifact["id"] for artifact in artifacts] == [
         "fastp-{sample}",
@@ -149,7 +152,7 @@ def test_case_distinct_values_and_paths_are_preserved_for_coda():
         _reads("A", stage="qc"),
         _reads("a", stage="qc"),
     )
-    artifacts = build_qc_spec(samples, "1.2.3")["artifacts"]
+    artifacts = _families(build_qc_spec(samples, "1.2.3"))
 
     assert len(artifacts) == 1
     assert artifacts[0]["for_each"] == {
@@ -211,3 +214,36 @@ def test_all_qc_families_have_module_attribution(stage, paired):
         "version": "1.2.3",
     }
     assert all(artifact["module_id"] == "qc" for artifact in spec["artifacts"])
+
+
+@pytest.mark.parametrize("stage", ["raw", "qc"])
+@pytest.mark.parametrize("paired", [False, True])
+def test_qc_provenance_declaration(stage, paired):
+    spec = build_qc_spec(
+        (_reads(stage=stage, paired=paired),),
+        "1.2.3",
+    )
+
+    singletons = [
+        artifact for artifact in spec["artifacts"] if "for_each" not in artifact
+    ]
+    assert singletons == [
+        {
+            "file": "qc/provenance.json",
+            "id": "qc-provenance",
+            "type": "virmake.qc.provenance",
+            "format": "json",
+            "module_id": "qc",
+            "schema_version": "1.0",
+            "criteria": {
+                "keys": ["schema_version", "tools", "inputs", "summary"],
+            },
+        }
+    ]
+    assert spec["artifacts"][-1] == singletons[0]
+
+
+def test_concrete_qc_paths_exclude_provenance():
+    paths = qc_artifact_paths((_reads(paired=True),))
+
+    assert "qc/provenance.json" not in paths
