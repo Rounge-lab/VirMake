@@ -40,15 +40,15 @@ from . import __version__
 
 
 def _require_report_layout(rundir: pathlib.Path) -> pathlib.Path:
-    """Require user-prepared report configuration without generating it."""
+    """Require prepared report configuration without creating it implicitly."""
     layout = rundir / "config" / "report_layout.yml"
     if not layout.is_file():
         raise click.ClickException(
             f"{layout} is missing. Regenerate configuration with: "
             f"virmake prep {rundir} --force\n"
             "Supply the original input options when preparing again. "
-            "--force overwrites configuration edits and samples.tsv; "
-            "results/ is never touched."
+            "--force overwrites configuration edits, report layout/assets, "
+            "and samples.tsv; results/ is never touched."
         )
     return layout
 

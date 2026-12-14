@@ -178,11 +178,18 @@ def write_profiles(rundir: str | Path, envs_dir: str | Path) -> None:
 
 
 def write_report_layout(rundir: str | Path) -> Path:
-    """Copy the packaged report layout into ``<rundir>/config/``."""
-    destination = Path(rundir) / "config" / "report_layout.yml"
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(
-        paths.templates_dir() / "report_layout.yml",
-        destination,
-    )
-    return destination
+    """Copy the editable report layout and its packaged image assets."""
+    config_dir = Path(rundir) / "config"
+    config_dir.mkdir(parents=True, exist_ok=True)
+
+    for name in (
+        "report_layout.yml",
+        "virmake_emblem.svg",
+        "virmake_favicon.svg",
+    ):
+        shutil.copyfile(
+            paths.templates_dir() / name,
+            config_dir / name,
+        )
+
+    return config_dir / "report_layout.yml"

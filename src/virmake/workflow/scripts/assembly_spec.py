@@ -20,6 +20,13 @@ SUMMARY_TABLES = (
     "Total_length.tsv",
 )
 
+QUAST_SUMMARY_METRICS = {
+    "Genome_fraction.tsv": "genome_fraction",
+    "NGA50.tsv": "nga50",
+    "num_misassemblies.tsv": "misassemblies",
+    "num_mismatches_per_100_kbp.tsv": "mismatches_per_100_kbp",
+}
+
 
 def metaquast_artifact_paths():
     return [
@@ -67,26 +74,43 @@ def build_assembly_spec(sample_ids, producer_version, metaquast):
 
     if metaquast:
         for index, path in enumerate(metaquast_artifact_paths()):
-            # Explicit, unique identities without filename sanitization.
+            # Preserve existing artifact identities and ordering.
             identity = (
                 "metaquast-report"
                 if index == 0
                 else f"metaquast-summary-{index:02d}"
             )
+
+            if index == 0:
+                artifact_format = "bio.quast_report"
+                criteria = {
+                    "required_metrics": ["# contigs", "Total length"],
+                }
+            else:
+                filename = SUMMARY_TABLES[index - 1]
+                metric = QUAST_SUMMARY_METRICS.get(filename)
+
+                if metric is not None:
+                    artifact_format = "bio.quast_summary"
+                    criteria = {"metric": metric}
+                else:
+                    artifact_format = "core.tabular"
+                    criteria = {
+                        "sep": "\t",
+                        "header": True,
+                        "columns": list(sample_ids),
+                        "min_rows": 1,
+                    }
+
             artifacts.append(
                 {
                     "file": path,
                     "id": identity,
                     "type": f"virmake.assembly.{identity}",
-                    "format": "core.tabular",
+                    "format": artifact_format,
                     "module_id": "assembly",
                     "schema_version": "1.0",
-                    "criteria": {
-                        "sep": "\t",
-                        "header": True,
-                        "columns": list(sample_ids),
-                        "min_rows": 1,
-                    },
+                    "criteria": criteria,
                 }
             )
 
