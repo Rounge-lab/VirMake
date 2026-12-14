@@ -67,28 +67,27 @@ def build_qc_spec(
             }
         )
 
-    for mate, members in (("1", reads), ("2", paired)):
-        if not members:
-            continue
+    # Single-end samples contribute R1; paired-end samples contribute R1 and R2.
+    fastqc_reads = [
+        *(f"{sample}_1" for sample in reads),
+        *(f"{sample}_2" for sample in paired),
+    ]
 
-        artifacts.append(
-            {
-                "for_each": {
-                    "dimension": "sample",
-                    "values": members,
-                },
-                "sanitize": True,
-                "file": (
-                    "qc/fastqc/{sample}_"
-                    f"{mate}_fastqc_data.txt"
-                ),
-                "id": f"fastqc-{{sample}}-r{mate}",
-                "type": f"virmake.qc.fastqc-{{sample}}-r{mate}",
-                "format": "bio.fastqc",
-                "module_id": "qc",
-                "schema_version": "1.0",
-            }
-        )
+    artifacts.append(
+        {
+            "for_each": {
+                "dimension": "read",
+                "values": fastqc_reads,
+            },
+            "sanitize": True,
+            "file": "qc/fastqc/{read}_fastqc_data.txt",
+            "id": "fastqc-{read}",
+            "type": "virmake.qc.fastqc-{read}",
+            "format": "bio.fastqc",
+            "module_id": "qc",
+            "schema_version": "1.0",
+        }
+    )
 
     return {
         "producer": {
