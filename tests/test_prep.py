@@ -1,4 +1,5 @@
 from pathlib import Path
+from uuid import UUID
 
 import pandas as pd
 import platformdirs
@@ -54,16 +55,37 @@ class TestPrepTree:
         )
         profile = yaml.safe_load((rundir / "config" / "config.yaml").read_text())
         assert profile["conda-prefix"] == str(patched_defaults / "envs")
-        # resource roots created eagerly
-        assert (patched_defaults / "databases").is_dir()
+        # Environment storage is created eagerly; database storage is managed later.
+        assert not (patched_defaults / "databases").exists()
         assert (patched_defaults / "envs").is_dir()
         assert params["path"]["output"] == str(rundir / "results" / "output")
+        # run_id
+        assert str(UUID(params["run_id"])) == params["run_id"]
+        assert UUID(params["run_id"]).version == 4
+        # assembly rules
+        assert params["keep_assembly"] is True
+        assert params["db_root"] == str(patched_defaults / "databases")
+        assert "databases" not in params
+        assert "RefSeq" not in params["path"]["database"]
 
     def test_hints_printed(self, tmp_path, patched_defaults):
         result = CliRunner().invoke(cli, ["prep", str(tmp_path / "run"), "--yes"])
         assert "virmake envs" in result.output
         assert "virmake db" in result.output
         assert "virmake run" in result.output
+
+    def test_new_runs_receive_distinct_run_ids(self, tmp_path, patched_defaults):
+        run_ids = []
+        runner = CliRunner()
+
+        for name in ("run_a", "run_b"):
+            rundir = tmp_path / name
+            result = runner.invoke(cli, ["prep", str(rundir), "--yes"])
+            assert result.exit_code == 0, result.output
+            params = yaml.safe_load((rundir / "config" / "params.yaml").read_text())
+            run_ids.append(params["run_id"])
+
+        assert run_ids[0] != run_ids[1]
 
 
 class TestPrepForce:
@@ -79,17 +101,26 @@ class TestPrepForce:
         self, tmp_path, patched_defaults
     ):
         rundir = tmp_path / "run"
-        CliRunner().invoke(cli, ["prep", str(rundir), "--yes"])
-        # user edits a parameter; produces a result file
+        runner = CliRunner()
+        prepared = runner.invoke(cli, ["prep", str(rundir), "--yes"])
+        assert prepared.exit_code == 0, prepared.output
+
+        # User edits a parameter and produces a result file.
         params_path = rundir / "config" / "params.yaml"
         params = yaml.safe_load(params_path.read_text())
+        original_run_id = params["run_id"]
         params["threads"] = 99
         params_path.write_text(yaml.safe_dump(params))
+
         marker = rundir / "results" / "output" / "precious.txt"
         marker.write_text("do not delete")
-        result = CliRunner().invoke(cli, ["prep", str(rundir), "--yes", "--force"])
+
+        result = runner.invoke(cli, ["prep", str(rundir), "--yes", "--force"])
         assert result.exit_code == 0, result.output
-        assert yaml.safe_load(params_path.read_text())["threads"] == 24
+
+        regenerated = yaml.safe_load(params_path.read_text())
+        assert regenerated["threads"] == 24
+        assert regenerated["run_id"] == original_run_id
         assert marker.read_text() == "do not delete"
 
 
@@ -135,8 +166,13 @@ class TestPrepResourceDirs:
             input=f"n\n{db}\nn\n{envs}\n",
         )
         assert result.exit_code == 0, result.output
-        assert (db).is_dir()
-        assert (envs).is_dir()
+        assert not db.exists()
+        assert envs.is_dir()
+
+        params = yaml.safe_load(
+            (tmp_path / "run" / "config" / "params.yaml").read_text()
+        )
+        assert params["db_root"] == str(db)
         profile = yaml.safe_load(
             (tmp_path / "run" / "config" / "config.yaml").read_text()
         )

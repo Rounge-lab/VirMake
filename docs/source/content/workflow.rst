@@ -110,23 +110,95 @@ being accepted as successful QC outputs.
 
 .. important::
 
-   Artifact verification checks that reports satisfy their declared
-   format and verification requirements. It does not mean that every
-   FastQC module passed or that the reads are suitable for every
-   biological analysis. Review the quality metrics before interpreting
-   downstream results.
+   Successful QC completion means that the expected reports were produced and
+   passed verification. It does not require FastQC modules to pass or establish
+   that the reads are suitable for biological analysis.
+
+   Raw reads are filtered and trimmed by fastp during preprocessing.
+   FastQC results, however, do not further exclude reads or samples from
+   downstream analysis. Users should review the quality metrics and
+   decide whether the data meet their own analysis requirements.
+
+----
 
 Assembly
 --------
 
-After QC, reads are assembled. The assembler is selected with ``assembler``.
-Assembly runs with default parameters, and `MetaQUAST
-<https://quast.sourceforge.net/metaquast>`_ evaluates the result.
+VirMake assembles paired-end short reads using ``metaSpades`` or ``megahit``,
+selected with ``assembler`` in :doc:`config-params`. Raw reads are
+preprocessed before assembly while supplied-QC reads are used directly.
 
-Assemblies are stored in ``results/output/metaSpades/{sample}/contigs.fasta``,
-the assembly quality report in ``results/output/metaQUAST/report.html``.
-Pre-assembled contigs provided with :option:`virmake prep --contigs` replace
-this step for those samples.
+Pre-assembled contigs supplied with ``--contigs`` are used instead of
+assembling that sample's reads. They remain at their declared input
+locations.
+
+To run this stage on its own:
+
+.. code-block:: console
+
+    virmake run myrun assembly --dryrun
+    virmake run myrun assembly --cores 8
+
+.. note::
+
+   Assembly is usually the most time-consuming step. Larger read datasets
+   may require more cores, memory and runtime. Review ``threads`` in
+   ``config/params.yaml`` and provide a suitable core budget with
+   ``--cores`` when running locally.
+
+   For metaSPAdes, memory and runtime requests increase on retries
+   according to a resource ladder. For large datasets, consider whether
+   the ladder's limits are sufficient; see :doc:`config-hpc`.
+
+Generated contigs are written to:
+
+.. code-block:: text
+
+    results/output/contigs/{sample}_contigs.fasta
+
+``keep_assembly`` controls whether generated contigs are retained after
+their consumers finish. Supplied contigs are never removed.
+
+Assembly evaluation
+^^^^^^^^^^^^^^^^^^^
+
+When enabled, `MetaQUAST <https://quast.sourceforge.net/metaquast>`_
+evaluates generated and supplied assemblies against the configured
+RefSeq viral reference. Enable or disable it with
+``rule_inclusion.all.metaquast``.
+
+Results are retained at:
+
+.. code-block:: text
+
+    results/output/assembly/metaquast/report.tsv
+    results/output/assembly/metaquast/summary/*.tsv
+
+``report.tsv`` contains assembly metrics evaluated against the combined
+reference. The summary tables contain selected metrics for individual
+reference evaluations. ``min_contig_size`` sets the minimum contig length
+used for evaluation.
+
+Provenance and completion
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+``results/output/assembly/provenance.json`` records whether each assembly
+was generated or supplied, observed assembler and MetaQUAST versions,
+and the reference database build identifier and FASTA checksum.
+The original assembler is not inferred for supplied contigs.
+
+VirMake verifies the provenance record and enabled MetaQUAST tables with
+``workflow-coda``. Successful verification writes:
+
+.. code-block:: text
+
+    results/output/assembly_manifest.json
+
+Verification checks the declared report formats and required fields;
+it does not establish biological correctness. Review the assembly
+metrics before interpreting downstream results.
+
+----
 
 Viral Identification
 --------------------
@@ -143,6 +215,8 @@ Identified sequences are quality checked with `CheckV
 ``quality_threshold`` category. The filtered sequences are stored in
 ``results/output/virus_identification/{sample}/predicted_viruses.fasta``.
 
+----
+
 Dereplication
 -------------
 
@@ -155,6 +229,8 @@ Viral genomes are clustered into vOTUs with `Galah
 ``results/output/dereplication/old_to_new_ids.tsv`` maps each sequence to its
 representative vOTU. vOTU identifiers are configurable through
 ``dereplication.vOTU_prefix`` and related settings.
+
+----
 
 Mapping & Microdiversity
 ------------------------
@@ -175,6 +251,8 @@ Strain-level diversity is analysed with `InStrain
    InStrain can lead to high resource usage. Disable it by setting
    ``rule_inclusion.all.instrain`` to ``false``.
 
+----
+
 Taxonomy
 --------
 
@@ -183,6 +261,8 @@ Dereplicated vOTUs are classified with `vConTACT3
 ``prokaryotes`` ``--db-domain`` option. The database version and export formats
 are set through ``vcontact3.*``. Assignments are stored in
 ``results/output/vcontact3/vOTU_assignments.csv``.
+
+----
 
 Functional Annotation
 ---------------------
@@ -199,6 +279,8 @@ minimum contig size is set by ``min_contig_size``. The output is stored in
 
    Required database construction is resource-intensive. Disable functional
    annotation by setting ``rule_inclusion.all.function`` to ``false``.
+
+----
 
 Summary Statistics
 ------------------

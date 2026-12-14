@@ -185,7 +185,9 @@ tmp_renaming %>%
   write_tsv(snakemake@output[["gathered_qual"]])
 
 ## Write bed
+## Convert one-based inclusive coordinates to zero-based half-open BED4.
+## Only the start changes; the inclusive end becomes the exclusive BED end.
 tmp_renaming %>%
   select(contig_id, start, end, virus_id) %>%
-  mutate(across(c(start, end), .fns = function(x) x-1)) %>%
+  mutate(start = start - 1) %>%
   write_tsv(snakemake@output[["regions"]], col_names = FALSE)

@@ -22,19 +22,24 @@ Common settings
    * - Setting
      - Description
    * - ``assembler``
-     - Assembler used in the assembly step. Currently only ``metaSpades``
-       is preferred (see :doc:`workflow`).
+     - Assembler used for samples without supplied contigs:
+       ``metaSpades`` or ``megahit``. Both require paired-end short reads.
+       Long-read assembly is currently not supported.
    * - ``identifier``
      - Tool used to identify viral sequences from contigs:
        ``virsorter2`` or ``genomad``.
    * - ``keep_qc_reads``
      - Keep the quality-controlled reads produced during trimming (used
        downstream for mapping).
+   * - ``keep_assembly``
+     - Keep workflow-generated contigs after downstream processing.
+       Supplied contigs are not affected.
    * - ``min_coverage``
      - Coverage threshold above which a viral genome counts as present
        in a sample (default 75).
    * - ``min_contig_size``
-     - Minimum contig length kept for downstream steps (default 1000).
+     - Minimum contig length used for MetaQUAST evaluation and
+       downstream sequence filtering (default 1000).
    * - ``quality_threshold``
      - Minimum CheckV quality category for a viral sequence to be kept
        (default ``medium``).

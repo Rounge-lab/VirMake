@@ -59,15 +59,31 @@ def summarize_virus_id_stats(stats_files):
     return virus_id_summary
 
 def process_metaquast(mq_file):
-    mq_cols = ["# contigs",
-               "Largest contig",
-               "Total length",
-               "N50",
-               "N90"]
+    mq_cols = [
+        "# contigs",
+        "Largest contig",
+        "Total length",
+        "N50",
+        "N90",
+    ]
 
-    mq_res = pd.read_csv(mq_file, sep="\t", )
-    mq_res["sample_id"] = mq_res["Assembly"].str.replace("_contigs", "")
-    mq_res = mq_res[["sample_id"] + mq_cols]
+    # Metric rows become columns; explicitly supplied sample labels
+    # become the sample_id index.
+    mq_res = pd.read_csv(
+        mq_file,
+        sep="\t",
+        index_col=0,
+        dtype=str,
+    ).transpose()
+
+    mq_res.index.name = "sample_id"
+    mq_res.columns.name = None
+    mq_res = mq_res.reset_index()[["sample_id"] + mq_cols]
+
+    for column in mq_cols:
+        mq_res[column] = pd.to_numeric(
+            mq_res[column], errors="raise"
+        )
 
     return mq_res
 

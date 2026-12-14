@@ -179,8 +179,11 @@ class TestDeclaredTrimmingInputs:
             assert str(reads / filename) in combined
 
         assert "--disable_html" not in combined
-        assert "--html /dev/null" in combined
-        assert "A.html" not in combined
+        workdir = run / "results/output/qc/work/fastp/A"
+        assert f"--html {workdir}/fastp.html" in combined
+        assert f"--json {workdir}/fastp.json" in combined
+        assert f"rm -rf -- {workdir}" in combined
+        assert "--html /dev/null" not in combined
 
         if " " in directory_name:
             for filename in filenames:
@@ -230,13 +233,24 @@ class TestSuppliedAssemblyRouting:
         combined = proc.stdout + proc.stderr
         assert proc.returncode == 0, combined
 
-        # Supplied contigs bypass assembly and trimming producers,
-        # including when the sample also has raw reads.
+        # External contigs always bypass assembler producers.
+        # Read-bearing samples still require the full QC stage.
         rules = _job_rules(proc)
         assert "ASSEMBLY" in rules
-        assert rules.isdisjoint(
-            {"metaSpades", "run_megahit", "fastp_se", "fastp_pe"}
-        ), combined
+        assert rules.isdisjoint({"metaSpades", "run_megahit"}), combined
+
+        qc_rules = {
+            "fastp_pe",
+            "fastqc",
+            "write_qc_spec",
+            "verify_qc",
+        }
+        assert rules.isdisjoint({"stage_fastqc_read", "extract_fastqc"}), combined
+        if with_reads:
+            assert qc_rules <= rules, combined
+        else:
+            assert rules.isdisjoint(qc_rules | {"fastp_se"}), combined
+
         assert supplied.read_bytes() == original
 
         # Declaration loading must reject missing supplied contigs
@@ -256,3 +270,102 @@ class TestSuppliedAssemblyRouting:
             supplied.write_bytes(original)
 
         assert supplied.read_bytes() == original
+
+
+@pytest.mark.parametrize(
+    ("assembler", "producer"),
+    [
+        ("metaSpades", "metaSpades"),
+        ("megahit", "run_megahit"),
+    ],
+)
+@pytest.mark.parametrize("keep_assembly", [False, True])
+def test_canonical_contigs_select_one_producer(
+    tmp_path, assembler, producer, keep_assembly
+):
+    reads = tmp_path / "reads"
+    reads.mkdir()
+    for mate in ("1", "2"):
+        (reads / f"A_{mate}.fastq").write_text("")
+
+    run = tmp_path / "run"
+    prepared = CliRunner().invoke(
+        cli,
+        [
+            "prep",
+            str(run),
+            "--reads",
+            str(reads),
+            "--db-dir",
+            str(tmp_path / "db"),
+            "--envs-dir",
+            str(tmp_path / "envs"),
+        ],
+    )
+    assert prepared.exit_code == 0, prepared.output
+
+    params_path = run / "config/params.yaml"
+    params = yaml.safe_load(params_path.read_text())
+    params["assembler"] = assembler
+    params["keep_assembly"] = keep_assembly
+    params_path.write_text(
+        yaml.safe_dump(params, sort_keys=False),
+        encoding="utf-8",
+    )
+
+    target = run / "results/output/contigs/A_contigs.fasta"
+    proc = _snakemake_dryrun(run, str(target), "-n", "--printshellcmds")
+    combined = proc.stdout + proc.stderr
+    assert proc.returncode == 0, combined
+    assert _job_rules(proc) == {"fastp_pe", producer}
+    assert str(target) in combined
+
+
+def test_assembly_requires_full_qc_even_when_all_qc_is_disabled(tmp_path):
+    reads = tmp_path / "reads"
+    reads.mkdir()
+    for mate in ("1", "2"):
+        (reads / f"A_{mate}.fastq").write_text("")
+
+    run = tmp_path / "run"
+    prepared = CliRunner().invoke(
+        cli,
+        [
+            "prep",
+            str(run),
+            "--reads",
+            str(reads),
+            "--db-dir",
+            str(tmp_path / "db"),
+            "--envs-dir",
+            str(tmp_path / "envs"),
+        ],
+    )
+    assert prepared.exit_code == 0, prepared.output
+
+    params_path = run / "config/params.yaml"
+    params = yaml.safe_load(params_path.read_text())
+    params["rule_inclusion"]["all"]["qc"] = False
+    params["rule_inclusion"]["all"]["metaquast"] = False
+    params_path.write_text(
+        yaml.safe_dump(params, sort_keys=False),
+        encoding="utf-8",
+    )
+
+    proc = _snakemake_dryrun(run, "ASSEMBLY", "-n")
+    combined = proc.stdout + proc.stderr
+    assert proc.returncode == 0, combined
+    assert {
+        "ASSEMBLY",
+        "metaSpades",
+        "fastp_pe",
+        "fastqc",
+        "write_qc_spec",
+        "verify_qc",
+        "write_assembly_provenance",
+        "write_assembly_spec",
+        "verify_assembly",
+    } <= _job_rules(proc), combined
+    assert _job_rules(proc).isdisjoint({"stage_fastqc_read", "extract_fastqc"}), (
+        combined
+    )

@@ -44,4 +44,4 @@ def assembly_input(
     if assembler not in {"metaSpades", "megahit"}:
         raise ValueError(f"unsupported assembler: {assembler!r}")
 
-    return Path(output_dir) / assembler / sample.sample_id / "contigs.fasta"
+    return Path(output_dir) / "contigs" / f"{sample.sample_id}_contigs.fasta"

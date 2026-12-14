@@ -1,0 +1,8 @@
+name: dbmgr
+channels:
+  - conda-forge
+dependencies:
+  - python=3.14
+  - pip
+  - pip:
+      - "dbmgr @ git+https://github.com/Rounge-lab/dbmgr.git@019474e"
