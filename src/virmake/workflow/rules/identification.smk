@@ -222,8 +222,12 @@ rule extract_predicted_viruses:
         1
     shell:
         """
+            had_index=0
+            [ -f "{params.index_file}" ] && had_index=1
             bedtools getfasta -fi {input.contigs} -bed {input.regions} -name -fo {output.pred_vir_to_rename}
-            [ -f {params.index_file} ] && rm {params.index_file}
+            if [ "$had_index" -eq 0 ] && [ -f "{params.index_file}" ]; then
+                rm -f "{params.index_file}"
+            fi
             awk -F ':' '/^>/ {{ print $1; next }} {{ print }}' {output.pred_vir_to_rename} > {output.predicted_viruses}
         """
 
