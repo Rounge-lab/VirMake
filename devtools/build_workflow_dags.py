@@ -1,4 +1,7 @@
-"""Export Snakemake job DAGs for a prepared VirMake run directory."""
+"""Export reporting-inclusive Snakemake graphs for a prepared VirMake run.
+
+Targets select analysis stages; every graph ends at REPORT.
+"""
 
 import argparse
 import shutil
@@ -9,14 +12,14 @@ from pathlib import Path
 from virmake.paths import snakefile
 
 TARGETS = (
-    "QC",
-    "ASSEMBLY",
-    "IDENTIFICATION",
-    "MAPPING",
-    "TAXONOMY",
-    "FUNCTION",
-    "STATS",
-    "ALL",
+    "qc",
+    "assembly",
+    "identification",
+    "mapping",
+    "taxonomy",
+    "function",
+    "stats",
+    "all",
 )
 
 
@@ -31,6 +34,14 @@ def export_dags(
 
     if not config.is_file():
         raise ValueError(f"missing prepared-run configuration: {config}")
+
+    layout = rundir / "config" / "report_layout.yml"
+    if not layout.is_file():
+        raise ValueError(
+            f"missing prepared-run report layout: {layout}\n"
+            f"Regenerate configuration with: virmake prep {rundir} --force "
+            "(supply the original input options)"
+        )
 
     renderer = shutil.which("snakevision")
     if renderer is None:
@@ -59,9 +70,17 @@ def export_dags(
                 str(config),
                 "--cores",
                 "1",
+                "REPORT",
+                # Export the full selected dependency graph even when
+                # analysis outputs already exist. Graph export does not
+                # execute these jobs.
                 "--forceall",
-                target,
                 *graph_options[graph_type],
+                "--config",
+                f"report_target={target}",
+                "--forcerun",
+                "combine_report_manifest",
+                "build_report",
             ]
 
             print(f"Exporting {target} {graph_type}...", flush=True)
@@ -129,6 +148,7 @@ def main() -> None:
         nargs="+",
         choices=TARGETS,
         default=list(TARGETS),
+        help="Analysis selections to export; every graph includes REPORT.",
     )
     args = parser.parse_args()
 
