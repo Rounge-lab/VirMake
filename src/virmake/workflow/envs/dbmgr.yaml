@@ -5,4 +5,4 @@ dependencies:
   - python=3.14
   - pip
   - pip:
-      - "dbmgr @ git+https://github.com/Rounge-lab/dbmgr.git@019474e"
+      - "dbmgr @ git+https://github.com/Rounge-lab/dbmgr.git@185f7ca"
