@@ -70,7 +70,7 @@ find "$work/database" -type l -print \
 
 # Report likely release metadata without assuming a particular layout.
 find "$work/database" -type f \
-    $ -iname '*version*' -o -iname '*release*' $ \
+    '(' -iname '*version*' -o -iname '*release*' ')' \
     -print | LC_ALL=C sort >"$work/version_files.txt"
 
 # Check whether CheckV's installer already supplied the DIAMOND index.
