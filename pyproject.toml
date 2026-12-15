@@ -122,6 +122,7 @@ pyyaml = ">=6"
 [tool.pixi.feature.dbtools.tasks]
 refseq-check = "bash devtools/refseq_checksum.sh"
 refseq-update = "bash devtools/refseq_checksum.sh --update"
+inspect-database = "bash devtools/inspect_database.sh"
 
 [tool.pixi.feature.devtools.pypi-dependencies]
 snakevision = ">=1.1"
