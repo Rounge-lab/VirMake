@@ -99,11 +99,31 @@ tabs:
               dimension: sample
               include_table: false
 
-          - id: bio.fastp_multi_duplication
-            parameters:
-              artifact: virmake.qc.fastp-{sample}
-              dimension: sample
-              max_visible_rows: 35
+          - type: row
+            split: [8,3]
+            children:
+            - id: bio.fastp_multi_duplication
+              parameters:
+                artifact: virmake.qc.fastp-{sample}
+                dimension: sample
+                max_visible_rows: 35
+
+            - id: core.notice
+              title: Note on duplication (%)
+              parameters:
+                level: note
+                color: primary
+                collapsed: false
+                text: >-
+                  `fastp` and `FastQC` use different duplication estimators, so
+                  their percentages are not directly comparable. `FastQC` analyzes
+                  each `FASTQ` file separately, using only the first 50 bases of
+                  reads longer than 75 bp, and extrapolates from counts of the
+                  first 100,000 distinct sequences encountered. `fastp` uses
+                  hash-based estimation, considering read pairs together when
+                  available. Estimates can depend on the `fastp` version and
+                  settings. `fastp` reports duplication before filtering, whereas
+                  `FastQC` here assesses adaptor-trimmed, filtered reads.
 
           - id: bio.fastp_multi_adapter_cutting
             parameters:
