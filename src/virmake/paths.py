@@ -40,4 +40,4 @@ def templates_dir() -> Path:
 
 def databases_dir() -> Path:
     """Packaged database declarations."""
-    return package_root() / "resources" / "databases"
+    return package_root() / "resources" / "databases" / "dbmgr"

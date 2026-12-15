@@ -112,13 +112,16 @@ devtools = { features = ["devtools"], solve-group = "default" }
 
 [tool.pixi.feature.dbtools.dependencies]
 python = "3.14.*"
+curl = "*"
 
 [tool.pixi.feature.dbtools.pypi-dependencies]
-dbmgr = { git = "https://github.com/Rounge-lab/dbmgr", rev = "019474e" }
+dbmgr = { git = "https://github.com/Rounge-lab/dbmgr", rev = "185f7ca" }
 pytest = ">=8"
+pyyaml = ">=6"
 
 [tool.pixi.feature.dbtools.tasks]
-db-test = "python -m pytest tests/dbtools"
+refseq-check = "bash devtools/refseq_checksum.sh"
+refseq-update = "bash devtools/refseq_checksum.sh --update"
 
 [tool.pixi.feature.devtools.pypi-dependencies]
 snakevision = ">=1.1"
