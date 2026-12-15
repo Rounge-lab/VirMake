@@ -46,6 +46,8 @@ conda list --prefix "$prefix" --json >"$work/environment.json"
 
 case "$database" in
     genomad)
+        mkdir -p -- "$work/database"
+
         conda run --no-capture-output --prefix "$prefix" \
             genomad download-database "$work/database" \
             >"$work/install.log" 2>&1
@@ -56,6 +58,8 @@ case "$database" in
             >"$work/install.log" 2>&1
         ;;
     checkv)
+        mkdir -p -- "$work/database"
+
         conda run --no-capture-output --prefix "$prefix" \
             checkv download_database "$work/database" \
             >"$work/install.log" 2>&1
