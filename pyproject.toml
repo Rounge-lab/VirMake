@@ -120,9 +120,11 @@ pytest = ">=8"
 pyyaml = ">=6"
 
 [tool.pixi.feature.dbtools.tasks]
-refseq-check = "bash devtools/refseq_checksum.sh"
-refseq-update = "bash devtools/refseq_checksum.sh --update"
-inspect-database = "bash devtools/inspect_database.sh"
+refseq-check = "bash devtools/dbtools/refseq_checksum.sh"
+refseq-update = "bash devtools/dbtools/refseq_checksum.sh --update"
+inspect-database = "bash devtools/dbtools/inspect_database.sh"
+virsorter2-check = "python devtools/dbtools/virsorter2_expectations.py check"
+virsorter2-update = "python devtools/dbtools/virsorter2_expectations.py update"
 
 [tool.pixi.feature.devtools.pypi-dependencies]
 snakevision = ">=1.1"
@@ -157,7 +159,6 @@ lint-fix = { depends-on = [
 ] }
 
 pytest = "pytest --ignore=tests/dbtools --cov=virmake --cov-report=term-missing"
-db-tests = "pixi run -e dbtools db-test"
 test = { depends-on = ["lint", "pytest"] }
 smoke = { cmd = "virmake prep .smoke --test-data --yes --force && virmake run .smoke all --dryrun" }
 
