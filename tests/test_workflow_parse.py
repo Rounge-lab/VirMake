@@ -57,6 +57,8 @@ def test_workflow_parses_from_foreign_cwd(snakemake_available, run_dir):
         str(run_dir),
         "--configfile",
         str(run_dir / "config" / "params.yaml"),
+        "--config",
+        f"_database_invocation={uuid4().hex}",
         "--list-rules",
     ]
     proc = subprocess.run(cmd, cwd=run_dir, capture_output=True, text=True, timeout=600)

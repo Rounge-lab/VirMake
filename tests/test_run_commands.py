@@ -27,6 +27,20 @@ def _combined(result):
     return out
 
 
+def _command_config(cmd):
+    """Extract the single Snakemake --config argument group."""
+    assert cmd.count("--config") == 1
+    start = cmd.index("--config") + 1
+    values = []
+
+    for argument in cmd[start:]:
+        if argument.startswith("-"):
+            break
+        values.append(argument)
+
+    return dict(value.split("=", 1) for value in values)
+
+
 @pytest.fixture
 def rundir(tmp_path):
     rundir = tmp_path / "run"
@@ -152,9 +166,14 @@ class TestRun:
         assert cmd[i + 1] == str(rundir / "config")
         assert "REPORT" in cmd
         assert "ALL" not in cmd
-        assert cmd[-5:] == [
-            "--config",
-            "report_target=all",
+        config = _command_config(cmd)
+        assert config["report_target"] == "all"
+
+        invocation = config["_database_invocation"]
+        assert len(invocation) == 32
+        assert all(character in "0123456789abcdef" for character in invocation)
+
+        assert cmd[-3:] == [
             "--forcerun",
             "combine_report_manifest",
             "build_report",
@@ -202,9 +221,11 @@ class TestRun:
         cmd = snakemake_calls[0]
         assert "REPORT" in cmd
         assert target.upper() not in cmd
-        assert cmd[-5:] == [
-            "--config",
-            f"report_target={target}",
+        config = _command_config(cmd)
+        assert config["report_target"] == target
+        assert "_database_invocation" in config
+
+        assert cmd[-3:] == [
             "--forcerun",
             "combine_report_manifest",
             "build_report",
@@ -322,3 +343,26 @@ class TestSlurmAccount:
         result = CliRunner().invoke(cli, ["run", str(rundir), "--account", "ec34"])
         assert result.exit_code != 0
         assert "requires --slurm" in _combined(result)
+
+
+@pytest.mark.parametrize("command", ["envs", "db", "run"])
+def test_database_invocation_is_fresh_and_not_persisted(
+    rundir, snakemake_calls, command
+):
+    params_path = rundir / "config" / "params.yaml"
+    original_params = params_path.read_bytes()
+    runner = CliRunner()
+
+    for _ in range(2):
+        result = runner.invoke(cli, [command, str(rundir)])
+        assert result.exit_code == 0, _combined(result)
+
+    first = _command_config(snakemake_calls[0])["_database_invocation"]
+    second = _command_config(snakemake_calls[1])["_database_invocation"]
+
+    for invocation in (first, second):
+        assert len(invocation) == 32
+        assert all(c in "0123456789abcdef" for c in invocation)
+
+    assert first != second
+    assert params_path.read_bytes() == original_params

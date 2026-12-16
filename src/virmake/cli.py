@@ -131,21 +131,6 @@ def _conda_prefix(rundir: pathlib.Path, assume_yes: bool) -> pathlib.Path:
     return prefix
 
 
-def _snakemake_base(rundir: pathlib.Path) -> list[str]:
-    """Common snakemake invocation prefix (package Snakefile, run dir, params)."""
-    return [
-        sys.executable,
-        "-m",
-        "snakemake",
-        "--snakefile",
-        str(paths.snakefile()),
-        "--directory",
-        str(rundir),
-        "--configfile",
-        str(rundir / "config" / "params.yaml"),
-    ]
-
-
 def _run_snakemake(cmd: list[str], description: str) -> float:
     """Run snakemake (list args); returns elapsed wall seconds."""
     click.echo(f"{description.capitalize()}: {shlex.join(cmd)}")
