@@ -186,11 +186,29 @@ def setup(args):
     published = args.root / NAME
     staging = args.root / "staging" / NAME
 
-    if published.exists() or published.is_symlink():
-        raise rebuild_error(
-            published,
-            "setup was requested but the published directory already exists",
-        )
+    if published.is_symlink():
+        raise rebuild_error(published, "Published directory is a symlink.")
+
+    if published.exists():
+        if not published.is_dir():
+            raise rebuild_error(published, "Published path is not a directory.")
+
+        if any(published.iterdir()):
+            # Setup may be rescheduled by Snakemake. Reuse only after checking
+            # the existing installation against its original provenance.
+            provenance, actual = validate_installation(published)
+            expectation = load_expectation(args.expectation)
+            assess(actual, expectation, args.policy)
+
+            print(
+                f"Verified existing {NAME} installation; reusing {published}",
+                file=sys.stderr,
+            )
+            return
+
+        # Snakemake may have created this empty output parent directory.
+        # Remove only an empty directory, never database contents.
+        published.rmdir()
 
     if staging.is_symlink():
         raise ValueError(f"Refusing to remove a staging symlink: {staging}")
@@ -240,22 +258,21 @@ def setup(args):
                 f"found {len(releases)}."
             )
 
-    downloaded_release = releases[0].name
-    data.mkdir()
-    database = data / "checkv-db"
-    releases[0].rename(database)
-    shutil.rmtree(downloads)
+        downloaded_release = releases[0].name
+        data.mkdir()
+        database = data / "checkv-db"
+        releases[0].rename(database)
+        shutil.rmtree(downloads)
 
-    # Build once, before hashing and publication. Never build this index
-    # from an analysis rule.
-    index_command = [
-        "diamond", "makedb",
-        "--in", str(database / "genome_db" / "checkv_reps.faa"),
-        "--db", str(database / "genome_db" / "checkv_reps"),
-        "--threads", str(args.threads),
-    ]
-    subprocess.run(index_command, check=True)
-    post_setup_commands.append(index_command)
+        # Build once, before recording provenance.
+        index_command = [
+            "diamond", "makedb",
+            "--in", str(database / "genome_db" / "checkv_reps.faa"),
+            "--db", str(database / "genome_db" / "checkv_reps"),
+            "--threads", str(args.threads),
+        ]
+        subprocess.run(index_command, check=True)
+        post_setup_commands.append(index_command)
 
     check_required_files(data)
     files = manifest(data)
@@ -285,11 +302,15 @@ def setup(args):
         staging.rename(published)
 
 
-def verify(args):
-    published = args.root / NAME
+def validate_installation(published):
     provenance_path = published / f"{NAME}.json"
 
     try:
+        if published.is_symlink() or not published.is_dir():
+            raise ValueError("Published installation is not a regular directory.")
+        if provenance_path.is_symlink():
+            raise ValueError("Provenance must not be a symlink.")
+
         provenance = json.loads(
             provenance_path.read_text(encoding="utf-8")
         )
@@ -299,6 +320,7 @@ def verify(args):
             or not isinstance(provenance["files"], dict)
             or not provenance["files"]
             or provenance["validation"]["native_setup"] != "passed"
+            or not isinstance(provenance["installed_at"], str)
         ):
             raise ValueError("Invalid installation provenance.")
 
@@ -308,15 +330,26 @@ def verify(args):
 
         if actual != expected:
             differences = sorted(
-                name for name in actual.keys() | expected.keys()
+                name
+                for name in actual.keys() | expected.keys()
                 if actual.get(name) != expected.get(name)
             )
             raise ValueError(
                 "File inventory or contents differ: "
                 + ", ".join(differences[:10])
             )
+
+        return provenance, actual
+
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise rebuild_error(published, str(error)) from error
+
+
+def verify(args):
+    published = args.root / NAME
+    provenance_path = published / f"{NAME}.json"
+
+    provenance, actual = validate_installation(published)
 
     expectation = load_expectation(args.expectation)
     assessment = assess(actual, expectation, args.policy)

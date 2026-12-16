@@ -6,7 +6,7 @@ import json
 import shutil
 import subprocess
 import sys
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
@@ -175,12 +175,27 @@ def setup(args):
     published = args.root / NAME
     stage = args.root / "staging" / NAME
 
-    # Never implicitly repair or overwrite a published installation.
-    if published.exists() or published.is_symlink():
-        raise rebuild_error(
-            published,
-            "setup was requested, but the published directory already exists",
-        )
+    if published.is_symlink():
+        raise rebuild_error(published, "Published directory is a symlink.")
+
+    if published.exists():
+        if not published.is_dir():
+            raise rebuild_error(published, "Published path is not a directory.")
+
+        if any(published.iterdir()):
+            provenance, actual = validate_installation(published)
+            expectation = load_expectation(args.expectation)
+            assess(provenance["acquisition"], expectation, args.policy)
+
+            print(
+                f"Verified existing {NAME} installation; reusing {published}",
+                file=sys.stderr,
+            )
+            return
+
+        # Allow an empty output parent directory created by Snakemake.
+        # rmdir() removes only an empty directory.
+        published.rmdir()
 
     # Staging is disposable; published installations are not.
     if stage.is_symlink():
@@ -208,7 +223,7 @@ def setup(args):
         "schema_version": 1,
         "database": NAME,
         "observed_database_release": None,
-        "acquired_at": datetime.now(UTC).isoformat(),
+        "acquired_at": datetime.now(timezone.utc).isoformat(),
         "source": {
             "url": source["url"],
             "filename": source["filename"],
@@ -243,12 +258,16 @@ def setup(args):
     stage.rename(published)
 
 
-def verify(args):
-    published = args.root / NAME
+def validate_installation(published):
     data = published / "data"
     provenance_path = published / f"{NAME}.json"
 
     try:
+        if published.is_symlink() or not published.is_dir():
+            raise ValueError("Published installation is not a regular directory.")
+        if provenance_path.is_symlink():
+            raise ValueError("Provenance must not be a symlink.")
+
         provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
         if (
             provenance["schema_version"] != 1
@@ -256,28 +275,45 @@ def verify(args):
             or not isinstance(provenance["files"], dict)
             or not provenance["files"]
         ):
-            raise ValueError("invalid provenance")
+            raise ValueError("Invalid provenance.")
+
+        if data.is_symlink() or not data.is_dir():
+            raise ValueError("Invalid database data directory.")
 
         fasta = data / FASTA
         if not fasta.is_file() or fasta.stat().st_size == 0:
-            raise ValueError("required FASTA is missing or empty")
+            raise ValueError("Required FASTA is missing or empty.")
 
         actual = manifest(data)
         expected = provenance["files"]
         if actual != expected:
             changed = sorted(
-                name for name in actual.keys() | expected.keys()
+                name
+                for name in actual.keys() | expected.keys()
                 if actual.get(name) != expected.get(name)
             )
             raise ValueError(
-                "file inventory or contents differ: " + ", ".join(changed)
+                "File inventory or contents differ: " + ", ".join(changed)
             )
 
         acquisition = provenance["acquisition"]
         if acquisition["fasta_sha256"] != actual[FASTA]["sha256"]:
-            raise ValueError("inconsistent FASTA acquisition provenance")
+            raise ValueError("Inconsistent FASTA acquisition provenance.")
+
+        return provenance, actual
+
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise rebuild_error(published, str(error)) from error
+
+
+def verify(args):
+    published = args.root / NAME
+    data = published / "data"
+    fasta = data / FASTA
+    provenance_path = published / f"{NAME}.json"
+
+    provenance, actual = validate_installation(published)
+    acquisition = provenance["acquisition"]
 
     expectation = load_expectation(args.expectation)
     assessment = assess(acquisition, expectation, args.policy)
