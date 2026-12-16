@@ -1,5 +1,0 @@
-name: refseq-viral-fasta
-version: "external-release-1"
-acquisition:
-  schema_version: 1
-  mode: external
