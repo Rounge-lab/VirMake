@@ -1,4 +1,9 @@
+import uuid
+
 from scripts.workflow_utils import get_samples
+
+# fresh on every invocation.
+config["_database_invocation"] = uuid.uuid4().hex
 
 sample_table, SAMPLE = get_samples(config["path"]["samples"])
 

@@ -1,14 +1,20 @@
 from pathlib import Path
-
-import yaml
+from virmake import paths
 
 identifier = config["identifier"]
 
-REFSEQ_DEFINITION = (
-    Path(config["path"]["database_definitions"]) / "refseq-viral-fasta.yaml"
-)
-REFSEQ_DECLARATION = yaml.safe_load(REFSEQ_DEFINITION.read_text())
-REFSEQ_VOLUME_PATHS = [entry["path"] for entry in REFSEQ_DECLARATION["downloads"]]
+REFSEQ_EXPECTATION = paths.database_expectations_dir() / "refseq-viral-fasta.yaml"
+
+DATABASE_VALIDATION = config.get("database_validation", {})
+if not isinstance(DATABASE_VALIDATION, dict):
+    raise ValueError("database_validation must be a mapping")
+
+REFSEQ_POLICY = DATABASE_VALIDATION.get("policy", "permissive")
+if REFSEQ_POLICY not in ("permissive", "strict"):
+    raise ValueError("database_validation.policy must be permissive or strict")
+
+REFSEQ_ROOT = Path(config["db_root"]).expanduser().resolve()
+REFSEQ_PROVENANCE = str(REFSEQ_ROOT / "refseq-viral-fasta" / "refseq-viral-fasta.json")
 
 REFSEQ_REFERENCE_PATH = (
     config["path"]["output"] + "/database_setup/refseq-viral-fasta.path"
@@ -16,11 +22,17 @@ REFSEQ_REFERENCE_PATH = (
 REFSEQ_METADATA_PATH = (
     config["path"]["output"] + "/database_setup/refseq-viral-fasta.json"
 )
+REFSEQ_CHECK = (
+    config["path"]["output"]
+    + "/database_checks/"
+    + config["_database_invocation"]
+    + "/refseq-viral-fasta.json"
+)
 
 
 rule SETUP_DB:
     input:
-        REFSEQ_REFERENCE_PATH if config["rule_inclusion"]["all"]["metaquast"] else [],
+        REFSEQ_CHECK if config["rule_inclusion"]["all"]["metaquast"] else [],
         config["path"]["database"][identifier] + "/flag"
         if config["rule_inclusion"]["all"]["identification"]
         else [],
@@ -48,72 +60,67 @@ rule SETUP_DB:
         "touch {output}"
 
 
-rule refseq:
+rule install_refseq:
+    # Expectations are read by the helper, but are deliberately not an
+    # input dependency of this rule. Updating packaged expectations must
+    # not implicitly rebuild an existing shared database.
     input:
-        definition=str(REFSEQ_DEFINITION),
+        acquisition=config["path"]["scripts"] + "/refseq_database.py",
         builder=config["path"]["scripts"] + "/refseq_fasta.py",
-        provenance=config["path"]["scripts"] + "/assembly_provenance.py",
     output:
-        reference_path=REFSEQ_REFERENCE_PATH,
-        metadata=REFSEQ_METADATA_PATH,
+        provenance=REFSEQ_PROVENANCE,
     log:
-        config["path"]["log"] + "/refseq_db.log",
+        config["path"]["log"] + "/refseq_install.log",
     conda:
-        config["path"]["envs"] + "/dbmgr.yaml"
+        config["path"]["envs"] + "/refseq.yaml"
     threads: 1
     resources:
         mem_mb=config["memory"]["small"],
         runtime=config["time"]["big"],
     params:
-        root=config["db_root"],
-        volumes=REFSEQ_VOLUME_PATHS,
-        version="238-fasta1",
+        root=str(REFSEQ_ROOT),
+        expectation=str(REFSEQ_EXPECTATION),
+        policy=REFSEQ_POLICY,
     shell:
         r"""
-        (
-            STAGE=$(dbmgr fetch \
-                --definition {input.definition:q} \
-                --root {params.root:q})
+        python {input.acquisition:q} setup \
+            --root {params.root:q} \
+            --expectation {params.expectation:q} \
+            --policy {params.policy:q} \
+            >{log:q} 2>&1
+        """
 
-            if [ -n "$STAGE" ]; then
-                volume_args=()
-                for volume in {params.volumes:q}; do
-                    volume_args+=(--volume "$STAGE/inputs/$volume")
-                done
 
-                python {input.builder:q} \
-                    "${{volume_args[@]}}" \
-                    --output "$STAGE/outputs/viral_refseq.fna"
-
-                dbmgr publish \
-                    --stage "$STAGE" \
-                    --file viral_refseq.fna
-            fi
-
-            REFSEQ=$(dbmgr resolve \
-                --root {params.root:q} \
-                --name refseq-viral-fasta \
-                --version {params.version:q} \
-                --path viral_refseq.fna)
-
-            test -n "$REFSEQ"
-            case "$REFSEQ" in
-                /*) ;;
-                *)
-                    echo "ERROR: dbmgr resolve did not return an absolute path" >&2
-                    exit 1
-                    ;;
-            esac
-            test -f "$REFSEQ"
-
-            mkdir -p "$(dirname {output.reference_path:q})"
-            printf '%s\n' "$REFSEQ" >{output.reference_path:q}
-
-            python {input.provenance:q} reference \
-                --fasta "$REFSEQ" \
-                --database-version {params.version:q} \
-                --output {output.metadata:q}
-        ) >{log:q} 2>&1
+rule refseq:
+    input:
+        installed=REFSEQ_PROVENANCE,
+        expectation=str(REFSEQ_EXPECTATION),
+        acquisition=config["path"]["scripts"] + "/refseq_database.py",
+    output:
+        reference_path=REFSEQ_REFERENCE_PATH,
+        metadata=REFSEQ_METADATA_PATH,
+        check=REFSEQ_CHECK,
+    log:
+        config["path"]["log"] + "/refseq_db.log",
+    conda:
+        config["path"]["envs"] + "/refseq.yaml"
+    threads: 1
+    resources:
+        mem_mb=config["memory"]["small"],
+        runtime=config["time"]["big"],
+    params:
+        root=str(REFSEQ_ROOT),
+        policy=REFSEQ_POLICY,
+    shell:
+        r"""
+        python {input.acquisition:q} verify \
+            --root {params.root:q} \
+            --expectation {input.expectation:q} \
+            --policy {params.policy:q} \
+            --reference-path {output.reference_path:q} \
+            --metadata {output.metadata:q} \
+            --check {output.check:q} \
+            >{log:q} 2>&1
         """
 
 

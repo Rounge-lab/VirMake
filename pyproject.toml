@@ -115,7 +115,6 @@ python = "3.14.*"
 curl = "*"
 
 [tool.pixi.feature.dbtools.pypi-dependencies]
-dbmgr = { git = "https://github.com/Rounge-lab/dbmgr", rev = "185f7ca" }
 pytest = ">=8"
 pyyaml = ">=6"
 

@@ -21,7 +21,15 @@ import yaml
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parents[1]
 
-EXPECTATION = SCRIPT_DIR / "expected" / "refseq-viral-fasta.yaml"
+EXPECTATION = (
+    ROOT
+    / "src"
+    / "virmake"
+    / "resources"
+    / "databases"
+    / "expected"
+    / "refseq-viral-fasta.yaml"
+)
 BUILDER = ROOT / "src" / "virmake" / "workflow" / "scripts" / "refseq_fasta.py"
 
 

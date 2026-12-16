@@ -135,7 +135,7 @@ def make_params(
     """Load defaults and inject workflow paths and the database root."""
     rundir = Path(rundir).expanduser().resolve()
 
-    # Preserve symlinks for dbmgr to validate; reject traversal early.
+    # Preserve symlinks; reject traversal early.
     supplied_db_root = Path(db_dir).expanduser()
     if ".." in supplied_db_root.parts:
         raise ValueError(
