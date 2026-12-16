@@ -112,18 +112,10 @@ devtools = { features = ["devtools"], solve-group = "default" }
 
 [tool.pixi.feature.dbtools.dependencies]
 python = "3.14.*"
-curl = "*"
-
-[tool.pixi.feature.dbtools.pypi-dependencies]
-pytest = ">=8"
 pyyaml = ">=6"
 
 [tool.pixi.feature.dbtools.tasks]
-refseq-check = "bash devtools/dbtools/refseq_checksum.sh"
-refseq-update = "bash devtools/dbtools/refseq_checksum.sh --update"
-inspect-database = "bash devtools/dbtools/inspect_database.sh"
-virsorter2-check = "python devtools/dbtools/virsorter2_expectations.py check"
-virsorter2-update = "python devtools/dbtools/virsorter2_expectations.py update"
+database-baseline = { cmd = "python devtools/database_baseline.py", description = "Generate packaged database expectations from a tested developer installation" }
 
 [tool.pixi.feature.devtools.pypi-dependencies]
 snakevision = ">=1.1"
