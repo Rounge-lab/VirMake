@@ -1,7 +1,20 @@
 from scripts.workflow_utils import get_samples, get_min_quality, get_assembly_loc
 from pathlib import Path
+from scripts.workflow_utils import (
+    get_samples,
+    get_min_quality,
+    get_assembly_loc,
+    read_sample_ids,
+)
+from pathlib import Path
 
 sample_table, SAMPLE = get_samples(config["path"]["samples"])
+
+OUTPUT = Path(config["path"]["output"])
+
+IDENTIFICATION_QC_INPUTS = (
+    [str(OUTPUT / "qc_manifest.json")] if read_sample_ids(sample_table) else []
+)
 
 # Databases
 VS2_DATA = str(Path(config["db_root"]).expanduser().resolve() / "virsorter2" / "data")
@@ -31,23 +44,6 @@ CHECKV_CHECK = (
 )
 
 # VIRAL IDENTIFICATION #
-
-
-rule IDENTIFICATION:
-    input:
-        config["path"]["output"] + "/dereplication/old_to_new_ids.tsv",
-    output:
-        config["path"]["temp"] + "/finished_IDENTIFICATION",
-    threads: 1
-    resources:
-        mem_mb=config["memory"]["small"],
-        runtime=config["time"]["tiny"],
-    message:
-        "[IDENTIFICATION] Finished identification of viral contigs"
-    shell:
-        """
-        touch {output}
-        """
 
 
 rule virsorter:
@@ -497,3 +493,21 @@ rule checkv_vOTU_virsorter2:
             -d {params.db_dir:q} \
             >{log:q} 2>&1
         """
+
+
+rule verify_identification:
+    input:
+        contig_ids=str(OUTPUT / "dereplication" / "old_to_new_ids.tsv"),
+        qc=IDENTIFICATION_QC_INPUTS,
+        assembly=str(OUTPUT / "assembly_manifest.json"),
+    output:
+        complete=config["path"]["temp"] + "/finished_IDENTIFICATION",
+    shell:
+        """
+        touch {output.complete:q}
+        """
+
+
+rule IDENTIFICATION:
+    input:
+        rules.verify_identification.output.complete,
