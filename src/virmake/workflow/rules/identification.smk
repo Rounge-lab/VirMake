@@ -8,6 +8,15 @@ VS2_CHECK = (
     + config["_database_invocation"]
     + "/virsorter2.json"
 )
+GENOMAD_DATA = str(
+    Path(config["db_root"]).expanduser().resolve() / "genomad" / "data" / "genomad_db"
+)
+GENOMAD_CHECK = (
+    config["path"]["output"]
+    + "/database_checks/"
+    + config["_database_invocation"]
+    + "/genomad.json"
+)
 
 sample_table, SAMPLE = get_samples(config["path"]["samples"])
 
@@ -88,7 +97,7 @@ rule genomad:
             config["assembler"],
             config["path"]["output"],
         ),
-        flag=config["path"]["database"]["genomad"] + "/flag",
+        database_check=GENOMAD_CHECK,
     output:
         virus_predictions=(config["path"]["output"] + "/genomad/{sample}/viruses.fasta"),
         virus_table=(config["path"]["output"] + "/genomad/{sample}/virus_table.tsv"),
@@ -104,7 +113,7 @@ rule genomad:
         runtime=config["time"]["normal"],
     params:
         workdir=config["path"]["output"] + "/genomad/{sample}/work",
-        db_dir=config["path"]["database"]["genomad"] + "/genomad_db",
+        db_dir=GENOMAD_DATA,
     shell:
         r"""
         (

@@ -38,16 +38,30 @@ VS2_CHECK = (
     + config["_database_invocation"]
     + "/virsorter2.json"
 )
-VS2_POLICY = DB_POLICY
+
+# Genomad
+GENOMAD_EXPECTATION = paths.database_expectations_dir() / "genomad.yaml"
+GENOMAD_PROVENANCE = str(DB_ROOT / "genomad" / "genomad.json")
+GENOMAD_CHECK = (
+    config["path"]["output"]
+    + "/database_checks/"
+    + config["_database_invocation"]
+    + "/genomad.json"
+)
+
+# IDENTIFIERS
+IDENTIFIER_DATABASE_CHECKS = {
+    "virsorter2": VS2_CHECK,
+    "genomad": GENOMAD_CHECK,
+}
 
 
 rule SETUP_DB:
     input:
         REFSEQ_CHECK if config["rule_inclusion"]["all"]["metaquast"] else [],
-        (
-            VS2_CHECK
-            if identifier == "virsorter2"
-            else config["path"]["database"][identifier] + "/flag"
+        IDENTIFIER_DATABASE_CHECKS.get(
+            identifier,
+            config["path"]["database"][identifier] + "/flag",
         )
         if config["rule_inclusion"]["all"]["identification"]
         else [],
@@ -152,18 +166,60 @@ rule vibrant_db:
         """
 
 
-rule genomad_db:
+rule install_genomad:
     output:
-        dir=directory(config["path"]["database"]["genomad"]),
-        version=config["path"]["database"]["genomad"] + "/genomad_db/version.txt",
-        flag=config["path"]["database"]["genomad"] + "/flag",
+        provenance=GENOMAD_PROVENANCE,
+    log:
+        config["path"]["log"] + "/genomad_install.log",
     conda:
         config["path"]["envs"] + "/genomad.yaml"
     threads: 1
+    resources:
+        mem_mb=config["memory"]["small"],
+        runtime=config["time"]["big"],
+    params:
+        helper=config["path"]["scripts"] + "/tool_database.py",
+        root=str(DB_ROOT),
+        expectation=str(GENOMAD_EXPECTATION),
+        policy=DB_POLICY,
     shell:
+        r"""
+        python {params.helper:q} setup \
+            --database genomad \
+            --root {params.root:q} \
+            --expectation {params.expectation:q} \
+            --policy {params.policy:q} \
+            >{log:q} 2>&1
         """
-        genomad download-database {output.dir}/.
-        touch {output.flag}
+
+
+rule genomad_db:
+    input:
+        provenance=GENOMAD_PROVENANCE,
+        expectation=str(GENOMAD_EXPECTATION),
+        helper=config["path"]["scripts"] + "/tool_database.py",
+    output:
+        check=GENOMAD_CHECK,
+    log:
+        config["path"]["log"] + "/genomad_db.log",
+    conda:
+        config["path"]["envs"] + "/genomad.yaml"
+    threads: 1
+    resources:
+        mem_mb=config["memory"]["small"],
+        runtime=config["time"]["big"],
+    params:
+        root=str(DB_ROOT),
+        policy=DB_POLICY,
+    shell:
+        r"""
+        python {input.helper:q} verify \
+            --database genomad \
+            --root {params.root:q} \
+            --expectation {input.expectation:q} \
+            --policy {params.policy:q} \
+            --check {output.check:q} \
+            >{log:q} 2>&1
         """
 
 
@@ -179,13 +235,14 @@ rule install_vs2:
         mem_mb=config["memory"]["small"],
         runtime=config["time"]["big"],
     params:
-        helper=config["path"]["scripts"] + "/virsorter2_database.py",
-        root=str(REFSEQ_ROOT),
+        helper=config["path"]["scripts"] + "/tool_database.py",
+        root=str(DB_ROOT),
         expectation=str(VS2_EXPECTATION),
-        policy=VS2_POLICY,
+        policy=DB_POLICY,
     shell:
         r"""
         python {params.helper:q} setup \
+            --database virsorter2 \
             --root {params.root:q} \
             --expectation {params.expectation:q} \
             --policy {params.policy:q} \
@@ -199,7 +256,7 @@ rule vs2_db:
     input:
         provenance=VS2_PROVENANCE,
         expectation=str(VS2_EXPECTATION),
-        helper=config["path"]["scripts"] + "/virsorter2_database.py",
+        helper=config["path"]["scripts"] + "/tool_database.py",
     output:
         check=VS2_CHECK,
     log:
@@ -211,11 +268,12 @@ rule vs2_db:
         mem_mb=config["memory"]["small"],
         runtime=config["time"]["big"],
     params:
-        root=str(REFSEQ_ROOT),
-        policy=VS2_POLICY,
+        root=str(DB_ROOT),
+        policy=DB_POLICY,
     shell:
         r"""
         python {input.helper:q} verify \
+            --database virsorter2 \
             --root {params.root:q} \
             --expectation {input.expectation:q} \
             --policy {params.policy:q} \

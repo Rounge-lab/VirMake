@@ -1,4 +1,4 @@
-"""Install and verify the shared VirSorter2 database."""
+"""Install and verify shared tool-native databases."""
 
 import argparse
 import hashlib
@@ -68,7 +68,7 @@ def load_expectation(path):
         or document.get("schema_version") != 1
         or document.get("database") != NAME
     ):
-        raise ValueError("Invalid VirSorter2 expectation document.")
+        raise ValueError(f"Invalid {NAME} expectation document.")
 
     files = document.get("files")
     if files is not None:
@@ -150,11 +150,20 @@ def assess(actual, expectation, policy):
 
 def rebuild_error(published, reason):
     return ValueError(
-        f"VirSorter2 database is incomplete or modified: {reason}\n"
+        f"{NAME} database is incomplete or modified: {reason}\n"
         f"Published installation: {published}\n"
         "Explicitly remove this published directory, then rerun VirMake "
         "to rebuild it. Do not regenerate provenance to accept modifications."
     )
+
+
+def check_required_files(data):
+    if NAME == "genomad":
+        version = data / "genomad_db" / "version.txt"
+        if not version.is_file() or version.stat().st_size == 0:
+            raise ValueError(
+                "Required geNomad database version.txt is missing or empty."
+            )
 
 
 def setup(args):
@@ -179,15 +188,21 @@ def setup(args):
 
     expectation = load_expectation(args.expectation)
 
-    command = [
-        "virsorter", "setup",
-        "-d", str(data),
-        "-j", str(args.threads),
-    ]
+    if NAME == "virsorter2":
+        command = [
+            "virsorter", "setup",
+            "-d", str(data),
+            "-j", str(args.threads),
+        ]
+    else:
+        command = [
+            "genomad", "download-database",
+            str(data),
+        ]
+
     subprocess.run(command, check=True)
 
-    # Successful native setup plus a nonempty file manifest is the initial
-    # usability check. Add known required files here if needed.
+    check_required_files(data)
     files = manifest(data)
     assessment = assess(files, expectation, args.policy)
 
@@ -229,6 +244,7 @@ def verify(args):
         ):
             raise ValueError("Invalid installation provenance.")
 
+        check_required_files(published / "data")
         actual = manifest(published / "data")
         expected = provenance["files"]
 
@@ -266,6 +282,8 @@ def verify(args):
 
 
 def main():
+    global NAME
+
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
 
@@ -278,6 +296,11 @@ def main():
             choices=("permissive", "strict"),
             default="permissive",
         )
+        command.add_argument(
+            "--database",
+            choices=("virsorter2", "genomad"),
+            default="virsorter2",
+        )
 
         if name == "setup":
             command.add_argument("--threads", type=int, default=4)
@@ -286,6 +309,10 @@ def main():
             command.add_argument("--check", type=Path, required=True)
 
     args = parser.parse_args()
+    args.root = args.root.expanduser().resolve()
+
+    args = parser.parse_args()
+    NAME = args.database
     args.root = args.root.expanduser().resolve()
 
     try:

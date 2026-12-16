@@ -5,3 +5,4 @@ channels:
   - defaults
 dependencies:
   - genomad=1.7.0
+  - pyyaml
