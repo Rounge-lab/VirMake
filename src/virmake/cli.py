@@ -39,6 +39,25 @@ from virmake.testdata import download_test_data
 from . import __version__
 
 
+def _snakemake_base(rundir: pathlib.Path) -> list[str]:
+    """Common invocation prefix with a worker-stable database check ID."""
+    database_invocation = uuid4().hex
+
+    return [
+        sys.executable,
+        "-m",
+        "snakemake",
+        "--snakefile",
+        str(paths.snakefile()),
+        "--directory",
+        str(rundir),
+        "--configfile",
+        str(rundir / "config" / "params.yaml"),
+        "--config",
+        f"_database_invocation={database_invocation}",
+    ]
+
+
 def _require_report_layout(rundir: pathlib.Path) -> pathlib.Path:
     """Require prepared report configuration without creating it implicitly."""
     layout = rundir / "config" / "report_layout.yml"
@@ -518,8 +537,6 @@ def setup_dbs(rundir, threads, dryrun, clean, yes):
         "--cores",
         str(threads),
         "SETUP_DB",
-        "--forcerun",
-        "refseq",
     ]
     if dryrun:
         cmd.append("-n")
@@ -595,6 +612,9 @@ def run_workflow(ctx, rundir, workflow, cores, slurm, dryrun, account):
         "--cores",
         str(cores),
     ]
+
+    config_index = cmd.index("--config")
+    cmd.insert(config_index + 2, f"report_target={workflow}")
     if slurm:
         slurm_profile_path = rundir / "config" / "slurm" / "config.yaml"
         if not slurm_profile_path.is_file():
@@ -622,11 +642,8 @@ def run_workflow(ctx, rundir, workflow, cores, slurm, dryrun, account):
         cmd.append("-n")
     cmd += list(ctx.args)
 
-    # Invocation-local selection; never persist this in params.yaml.
-    # --forcerun targets these rules without forcing their upstream producers.
+    # Force report regeneration without forcing upstream producers.
     cmd += [
-        "--config",
-        f"report_target={workflow}",
         "--forcerun",
         "combine_report_manifest",
         "build_report",

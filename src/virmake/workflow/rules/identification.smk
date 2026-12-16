@@ -1,5 +1,3 @@
-from scripts.workflow_utils import get_samples, get_min_quality, get_assembly_loc
-from pathlib import Path
 from scripts.workflow_utils import (
     get_samples,
     get_min_quality,
