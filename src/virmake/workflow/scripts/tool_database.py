@@ -6,7 +6,7 @@ import json
 import shutil
 import subprocess
 import sys
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
@@ -264,7 +264,7 @@ def setup(args):
     provenance = {
         "schema_version": 1,
         "database": NAME,
-        "installed_at": datetime.now(UTC).isoformat(),
+        "installed_at":  datetime.now(timezone.utc).isoformat(),
         "setup_command": command,
         "post_setup_commands": post_setup_commands,
         "installation_mode": "direct" if args.direct else "staging",

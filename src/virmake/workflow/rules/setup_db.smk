@@ -98,12 +98,6 @@ rule SETUP_DB:
 
 
 rule install_refseq:
-    # Expectations are read by the helper, but are deliberately not an
-    # input dependency of this rule. Updating packaged expectations must
-    # not implicitly rebuild an existing shared database.
-    input:
-        acquisition=config["path"]["scripts"] + "/refseq_database.py",
-        builder=config["path"]["scripts"] + "/refseq_fasta.py",
     output:
         provenance=REFSEQ_PROVENANCE,
     log:
@@ -115,12 +109,13 @@ rule install_refseq:
         mem_mb=config["memory"]["small"],
         runtime=config["time"]["big"],
     params:
+        acquisition=config["path"]["scripts"] + "/refseq_database.py",
         root=str(DB_ROOT),
         expectation=str(REFSEQ_EXPECTATION),
         policy=DB_POLICY,
     shell:
         r"""
-        python {input.acquisition:q} setup \
+        python {params.acquisition:q} setup \
             --root {params.root:q} \
             --expectation {params.expectation:q} \
             --policy {params.policy:q} \
