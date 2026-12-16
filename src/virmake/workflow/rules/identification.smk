@@ -1,4 +1,13 @@
 from scripts.workflow_utils import get_samples, get_min_quality, get_assembly_loc
+from pathlib import Path
+
+VS2_DATA = str(Path(config["db_root"]).expanduser().resolve() / "virsorter2" / "data")
+VS2_CHECK = (
+    config["path"]["output"]
+    + "/database_checks/"
+    + config["_database_invocation"]
+    + "/virsorter2.json"
+)
 
 sample_table, SAMPLE = get_samples(config["path"]["samples"])
 
@@ -28,7 +37,7 @@ rule virsorter:
         assembly_output=lambda w: get_assembly_loc(
             w, sample_table, config["assembler"], config["path"]["output"]
         ),
-        flag=config["path"]["database"]["virsorter2"] + "/flag",
+        database_check=VS2_CHECK,
     output:
         dir=directory(config["path"]["output"] + "/virsorter/{sample}/"),
         viral_combined=config["path"]["output"]
@@ -51,7 +60,7 @@ rule virsorter:
         cutoff_length=config["virsorter2"]["id"]["min_length"],
         cutoff_score=config["virsorter2"]["id"]["min_score"],
         groups=config["virsorter2"]["id"]["viral_groups"],
-        db_dir=config["path"]["database"]["virsorter2"],
+        db_dir=VS2_DATA,
         dummy_boundary=config["path"]["virmake"]
         + "/resources/dummy/viral-boundary-dummy.tsv",
     shell:
@@ -60,7 +69,7 @@ rule virsorter:
             -j {threads} --include-groups "{params.groups}" \
             --min-length {params.cutoff_length} \
             --min-score {params.cutoff_score} \
-            --db-dir {params.db_dir} \
+            --db-dir {params.db_dir:q} \
             -i {input.assembly_output} &>{log} \
             || cp {params.dummy_boundary} {output.viral_boundary} \
             && touch {output.viral_combined}
@@ -396,7 +405,7 @@ rule virsorter_for_dram:
     # Runs virsorter2 on the vOTUs
     input:
         genomes=config["path"]["output"] + "/dereplication/repr_viral_seqs.fasta",
-        flag=config["path"]["database"]["virsorter2"] + "/flag",
+        database_check=VS2_CHECK,
     output:
         dir=directory(config["path"]["output"] + "/virsorter_for_dram/"),
         vs_annotations=config["path"]["output"]
@@ -418,7 +427,7 @@ rule virsorter_for_dram:
         cutoff_length=config["virsorter2"]["for_dramv"]["min_length"],
         cutoff_score=config["virsorter2"]["for_dramv"]["min_score"],
         groups=config["virsorter2"]["for_dramv"]["viral_groups"],
-        db_dir=config["path"]["database"]["virsorter2"],
+        db_dir=VS2_DATA,
     shell:
         """
         mkdir -p {output.dir}
@@ -430,7 +439,7 @@ rule virsorter_for_dram:
             --min-length {params.cutoff_length} \
             --min-score {params.cutoff_score} \
             --keep-original-seq all \
-            --db-dir {params.db_dir} \
+            --db-dir {params.db_dir:q} \
             -i {input.genomes} &>{log}
         touch {output.finished}
         """

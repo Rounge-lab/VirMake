@@ -3,19 +3,19 @@ from virmake import paths
 
 identifier = config["identifier"]
 
-REFSEQ_EXPECTATION = paths.database_expectations_dir() / "refseq-viral-fasta.yaml"
-
 DATABASE_VALIDATION = config.get("database_validation", {})
 if not isinstance(DATABASE_VALIDATION, dict):
     raise ValueError("database_validation must be a mapping")
 
-REFSEQ_POLICY = DATABASE_VALIDATION.get("policy", "permissive")
-if REFSEQ_POLICY not in ("permissive", "strict"):
+DB_POLICY = DATABASE_VALIDATION.get("policy", "permissive")
+if DB_POLICY not in ("permissive", "strict"):
     raise ValueError("database_validation.policy must be permissive or strict")
 
-REFSEQ_ROOT = Path(config["db_root"]).expanduser().resolve()
-REFSEQ_PROVENANCE = str(REFSEQ_ROOT / "refseq-viral-fasta" / "refseq-viral-fasta.json")
+DB_ROOT = Path(config["db_root"]).expanduser().resolve()
 
+# RefSeq
+REFSEQ_EXPECTATION = paths.database_expectations_dir() / "refseq-viral-fasta.yaml"
+REFSEQ_PROVENANCE = str(DB_ROOT / "refseq-viral-fasta" / "refseq-viral-fasta.json")
 REFSEQ_REFERENCE_PATH = (
     config["path"]["output"] + "/database_setup/refseq-viral-fasta.path"
 )
@@ -29,11 +29,26 @@ REFSEQ_CHECK = (
     + "/refseq-viral-fasta.json"
 )
 
+# Virsorter2
+VS2_EXPECTATION = paths.database_expectations_dir() / "virsorter2.yaml"
+VS2_PROVENANCE = str(DB_ROOT / "virsorter2" / "virsorter2.json")
+VS2_CHECK = (
+    config["path"]["output"]
+    + "/database_checks/"
+    + config["_database_invocation"]
+    + "/virsorter2.json"
+)
+VS2_POLICY = DB_POLICY
+
 
 rule SETUP_DB:
     input:
         REFSEQ_CHECK if config["rule_inclusion"]["all"]["metaquast"] else [],
-        config["path"]["database"][identifier] + "/flag"
+        (
+            VS2_CHECK
+            if identifier == "virsorter2"
+            else config["path"]["database"][identifier] + "/flag"
+        )
         if config["rule_inclusion"]["all"]["identification"]
         else [],
         config["path"]["database"]["checkv"]
@@ -78,9 +93,9 @@ rule install_refseq:
         mem_mb=config["memory"]["small"],
         runtime=config["time"]["big"],
     params:
-        root=str(REFSEQ_ROOT),
+        root=str(DB_ROOT),
         expectation=str(REFSEQ_EXPECTATION),
-        policy=REFSEQ_POLICY,
+        policy=DB_POLICY,
     shell:
         r"""
         python {input.acquisition:q} setup \
@@ -109,8 +124,8 @@ rule refseq:
         mem_mb=config["memory"]["small"],
         runtime=config["time"]["big"],
     params:
-        root=str(REFSEQ_ROOT),
-        policy=REFSEQ_POLICY,
+        root=str(DB_ROOT),
+        policy=DB_POLICY,
     shell:
         r"""
         python {input.acquisition:q} verify \
@@ -152,17 +167,60 @@ rule genomad_db:
         """
 
 
-rule vs2_db:
+rule install_vs2:
     output:
-        dir=directory(config["path"]["database"]["virsorter2"]),
-        flag=config["path"]["database"]["virsorter2"] + "/flag",
+        provenance=VS2_PROVENANCE,
+    log:
+        config["path"]["log"] + "/virsorter2_install.log",
     conda:
         config["path"]["envs"] + "/virsorter2.yaml"
     threads: 4
+    resources:
+        mem_mb=config["memory"]["small"],
+        runtime=config["time"]["big"],
+    params:
+        helper=config["path"]["scripts"] + "/virsorter2_database.py",
+        root=str(REFSEQ_ROOT),
+        expectation=str(VS2_EXPECTATION),
+        policy=VS2_POLICY,
     shell:
+        r"""
+        python {params.helper:q} setup \
+            --root {params.root:q} \
+            --expectation {params.expectation:q} \
+            --policy {params.policy:q} \
+            --threads {threads} \
+            --direct \
+            >{log:q} 2>&1
         """
-        virsorter setup -d {output.dir} -j {threads}
-        touch {output.flag}
+
+
+rule vs2_db:
+    input:
+        provenance=VS2_PROVENANCE,
+        expectation=str(VS2_EXPECTATION),
+        helper=config["path"]["scripts"] + "/virsorter2_database.py",
+    output:
+        check=VS2_CHECK,
+    log:
+        config["path"]["log"] + "/virsorter2_db.log",
+    conda:
+        config["path"]["envs"] + "/virsorter2.yaml"
+    threads: 1
+    resources:
+        mem_mb=config["memory"]["small"],
+        runtime=config["time"]["big"],
+    params:
+        root=str(REFSEQ_ROOT),
+        policy=VS2_POLICY,
+    shell:
+        r"""
+        python {input.helper:q} verify \
+            --root {params.root:q} \
+            --expectation {input.expectation:q} \
+            --policy {params.policy:q} \
+            --check {output.check:q} \
+            >{log:q} 2>&1
         """
 
 
