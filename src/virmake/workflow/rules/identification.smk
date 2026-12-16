@@ -1,6 +1,9 @@
 from scripts.workflow_utils import get_samples, get_min_quality, get_assembly_loc
 from pathlib import Path
 
+sample_table, SAMPLE = get_samples(config["path"]["samples"])
+
+# Databases
 VS2_DATA = str(Path(config["db_root"]).expanduser().resolve() / "virsorter2" / "data")
 VS2_CHECK = (
     config["path"]["output"]
@@ -17,8 +20,15 @@ GENOMAD_CHECK = (
     + config["_database_invocation"]
     + "/genomad.json"
 )
-
-sample_table, SAMPLE = get_samples(config["path"]["samples"])
+CHECKV_DATA = str(
+    Path(config["db_root"]).expanduser().resolve() / "checkv" / "data" / "checkv-db"
+)
+CHECKV_CHECK = (
+    config["path"]["output"]
+    + "/database_checks/"
+    + config["_database_invocation"]
+    + "/checkv.json"
+)
 
 # VIRAL IDENTIFICATION #
 
@@ -168,7 +178,7 @@ rule checkv:
     # performs Quality control on identified viral sequences
     input:
         virus_predictions=config["path"]["output"] + "/{id_tool}/{sample}/viruses.fasta",
-        flag=config["path"]["database"]["checkv"] + "/flag",
+        database_check=CHECKV_CHECK,
     output:
         dir=directory(config["path"]["output"] + "/checkv/{id_tool}/{sample}/"),
         summary=config["path"]["output"]
@@ -187,7 +197,7 @@ rule checkv:
         mem_mb=config["memory"]["small"],
         runtime=config["time"]["tiny"],
     params:
-        db_dir=config["path"]["database"]["checkv"] + "/checkv-db-v1.5",
+        db_dir=CHECKV_DATA,
         dummy_quality_summary=config["path"]["virmake"]
         + "/resources/dummy/quality_summary_dummy.tsv",
         dummy_contamination=config["path"]["virmake"]
@@ -195,8 +205,8 @@ rule checkv:
     shell:
         """
         mkdir -p {output.dir}
-        checkv end_to_end {input.virus_predictions} \
-            {output.dir} -t {threads} -d {params.db_dir} &>{log}
+        checkv end_to_end {input.virus_predictions:q} \
+            {output.dir:q} -t {threads} -d {params.db_dir:q} &>{log:q}
         touch {output.dir}/proviruses.fna
         touch {output.dir}/viruses.fna
         cat {output.dir}/proviruses.fna {output.dir}/viruses.fna >{output.combined}
@@ -458,6 +468,7 @@ rule checkv_vOTU_virsorter2:
     input:
         dir=rules.virsorter_for_dram.output.dir,
         finished=rules.virsorter_for_dram.output.finished,
+        database_check=CHECKV_CHECK,
     output:
         dir=directory(config["path"]["output"] + "/checkv/virsorter_for_dram/"),
         summary=config["path"]["output"]
@@ -474,12 +485,15 @@ rule checkv_vOTU_virsorter2:
         runtime=config["time"]["normal"],
     # Runs Quality control on the vOTUs after virsorter2
     params:
-        db_dir=config["path"]["database"]["checkv"] + "/checkv-db-v1.5",
+        db_dir=CHECKV_DATA,
     shell:
-        """
-        mkdir -p {output.dir}
-        diamond makedb --in {params.db_dir}/genome_db/checkv_reps.faa \
-            --db {params.db_dir}/genome_db/checkv_reps --threads {threads} &>{log}
-        checkv end_to_end {input.dir}/final-viral-combined.fa {output.dir} \
-            -t {threads} -d {params.db_dir} &>>{log}
+        r"""
+        mkdir -p {output.dir:q}
+
+        checkv end_to_end \
+            {input.dir:q}/final-viral-combined.fa \
+            {output.dir:q} \
+            -t {threads} \
+            -d {params.db_dir:q} \
+            >{log:q} 2>&1
         """

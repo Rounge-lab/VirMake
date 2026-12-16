@@ -159,10 +159,26 @@ def rebuild_error(published, reason):
 
 def check_required_files(data):
     if NAME == "genomad":
-        version = data / "genomad_db" / "version.txt"
-        if not version.is_file() or version.stat().st_size == 0:
+        required = [
+            data / "genomad_db" / "version.txt",
+        ]
+    elif NAME == "checkv":
+        required = [
+            data / "checkv-db" / "genome_db" / "checkv_reps.faa",
+            data / "checkv-db" / "genome_db" / "checkv_reps.dmnd",
+        ]
+    else:
+        required = []
+
+    for path in required:
+        if (
+            path.is_symlink()
+            or not path.is_file()
+            or path.stat().st_size == 0
+        ):
             raise ValueError(
-                "Required geNomad database version.txt is missing or empty."
+                f"Required {NAME} database file is missing, empty, "
+                f"or invalid: {path}"
             )
 
 
@@ -187,6 +203,7 @@ def setup(args):
     data = build / "data"
 
     expectation = load_expectation(args.expectation)
+    post_setup_commands = []
 
     if NAME == "virsorter2":
         command = [
@@ -194,13 +211,51 @@ def setup(args):
             "-d", str(data),
             "-j", str(args.threads),
         ]
-    else:
+    elif NAME == "genomad":
         command = [
             "genomad", "download-database",
             str(data),
         ]
+    elif NAME == "checkv":
+        # Download separately, then normalize the release directory name.
+        downloads = build / "downloads"
+        command = [
+            "checkv", "download_database",
+            str(downloads),
+        ]
+    else:
+        raise ValueError(f"Unsupported database: {NAME}")
 
     subprocess.run(command, check=True)
+
+    if NAME == "checkv":
+        releases = [
+            path
+            for path in downloads.glob("checkv-db-*")
+            if path.is_dir() and not path.is_symlink()
+        ]
+        if len(releases) != 1:
+            raise ValueError(
+                "Expected exactly one downloaded checkv-db-* directory; "
+                f"found {len(releases)}."
+            )
+
+    downloaded_release = releases[0].name
+    data.mkdir()
+    database = data / "checkv-db"
+    releases[0].rename(database)
+    shutil.rmtree(downloads)
+
+    # Build once, before hashing and publication. Never build this index
+    # from an analysis rule.
+    index_command = [
+        "diamond", "makedb",
+        "--in", str(database / "genome_db" / "checkv_reps.faa"),
+        "--db", str(database / "genome_db" / "checkv_reps"),
+        "--threads", str(args.threads),
+    ]
+    subprocess.run(index_command, check=True)
+    post_setup_commands.append(index_command)
 
     check_required_files(data)
     files = manifest(data)
@@ -211,6 +266,7 @@ def setup(args):
         "database": NAME,
         "installed_at": datetime.now(UTC).isoformat(),
         "setup_command": command,
+        "post_setup_commands": post_setup_commands,
         "installation_mode": "direct" if args.direct else "staging",
         "validation": {
             "native_setup": "passed",
@@ -219,6 +275,8 @@ def setup(args):
         "files": files,
         "expectation_assessment": assessment,
     }
+    if NAME == "checkv":
+        provenance["downloaded_release_directory"] = downloaded_release
 
     # Completion metadata is written only after setup and checks succeed.
     write_json(build / f"{NAME}.json", provenance)
@@ -278,6 +336,11 @@ def verify(args):
         },
         "expectation_assessment": assessment,
     }
+    if NAME == "checkv":
+        result["installation"]["downloaded_release_directory"] = (
+            provenance.get("downloaded_release_directory")
+        )
+
     write_json(args.check, result)
 
 
@@ -298,7 +361,7 @@ def main():
         )
         command.add_argument(
             "--database",
-            choices=("virsorter2", "genomad"),
+            choices=("virsorter2", "genomad", "checkv"),
             default="virsorter2",
         )
 
@@ -307,9 +370,6 @@ def main():
             command.add_argument("--direct", action="store_true")
         else:
             command.add_argument("--check", type=Path, required=True)
-
-    args = parser.parse_args()
-    args.root = args.root.expanduser().resolve()
 
     args = parser.parse_args()
     NAME = args.database

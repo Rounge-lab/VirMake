@@ -49,6 +49,16 @@ GENOMAD_CHECK = (
     + "/genomad.json"
 )
 
+# CheckV
+CHECKV_EXPECTATION = paths.database_expectations_dir() / "checkv.yaml"
+CHECKV_PROVENANCE = str(DB_ROOT / "checkv" / "checkv.json")
+CHECKV_CHECK = (
+    config["path"]["output"]
+    + "/database_checks/"
+    + config["_database_invocation"]
+    + "/checkv.json"
+)
+
 # IDENTIFIERS
 IDENTIFIER_DATABASE_CHECKS = {
     "virsorter2": VS2_CHECK,
@@ -65,9 +75,7 @@ rule SETUP_DB:
         )
         if config["rule_inclusion"]["all"]["identification"]
         else [],
-        config["path"]["database"]["checkv"]
-        if config["rule_inclusion"]["all"]["identification"]
-        else [],
+        CHECKV_CHECK if config["rule_inclusion"]["all"]["identification"] else [],
         config["path"]["database"]["vcontact2"] + "/flag"
         if config["rule_inclusion"]["all"]["taxonomy"]
         else [],
@@ -282,23 +290,61 @@ rule vs2_db:
         """
 
 
-rule checkv_db:
+rule install_checkv:
     output:
-        dir=directory(config["path"]["database"]["checkv"]),
-        flag=config["path"]["database"]["checkv"] + "/flag",
+        provenance=CHECKV_PROVENANCE,
     log:
-        config["path"]["log"] + "/checkv_db/checkv_db.log",
+        config["path"]["log"] + "/checkv_install.log",
     conda:
         config["path"]["envs"] + "/checkv.yaml"
     threads: 8
+    resources:
+        mem_mb=config["memory"]["small"],
+        runtime=config["time"]["big"],
     params:
-        db_dir=config["path"]["database"]["checkv"] + "/checkv-db-v1.5",
+        helper=config["path"]["scripts"] + "/tool_database.py",
+        root=str(DB_ROOT),
+        expectation=str(CHECKV_EXPECTATION),
+        policy=DB_POLICY,
     shell:
+        r"""
+        python {params.helper:q} setup \
+            --database checkv \
+            --root {params.root:q} \
+            --expectation {params.expectation:q} \
+            --policy {params.policy:q} \
+            --threads {threads} \
+            >{log:q} 2>&1
         """
-        checkv download_database {output.dir}
-        diamond makedb --in {params.db_dir}/genome_db/checkv_reps.faa \
-            --db {params.db_dir}/genome_db/checkv_reps --threads {threads} &>{log}
-        touch {output.flag}
+
+
+rule checkv_db:
+    input:
+        provenance=CHECKV_PROVENANCE,
+        expectation=str(CHECKV_EXPECTATION),
+        helper=config["path"]["scripts"] + "/tool_database.py",
+    output:
+        check=CHECKV_CHECK,
+    log:
+        config["path"]["log"] + "/checkv_db.log",
+    conda:
+        config["path"]["envs"] + "/checkv.yaml"
+    threads: 1
+    resources:
+        mem_mb=config["memory"]["small"],
+        runtime=config["time"]["big"],
+    params:
+        root=str(DB_ROOT),
+        policy=DB_POLICY,
+    shell:
+        r"""
+        python {input.helper:q} verify \
+            --database checkv \
+            --root {params.root:q} \
+            --expectation {input.expectation:q} \
+            --policy {params.policy:q} \
+            --check {output.check:q} \
+            >{log:q} 2>&1
         """
 
 
