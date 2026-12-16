@@ -139,7 +139,6 @@ rule metaSpades:
             w.sample, sample_table, config["path"]["output"]
         )[1],
         provenance=config["path"]["scripts"] + "/assembly_provenance.py",
-        database_check=REFSEQ_CHECK,
     output:
         contigs=generated_contigs(CONTIGS),
         version=temp(VERSION_RECORD),
@@ -265,6 +264,7 @@ rule metaQUAST:
         publish=config["path"]["scripts"] + "/publish_metaquast.py",
         provenance=config["path"]["scripts"] + "/assembly_provenance.py",
         artifact_contract=config["path"]["scripts"] + "/assembly_spec.py",
+        database_check=REFSEQ_CHECK,
     output:
         report=METAQUAST + "/report.tsv",
         summary=[METAQUAST + "/summary/" + name for name in SUMMARY_TABLES],
