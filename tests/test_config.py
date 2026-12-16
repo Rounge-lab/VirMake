@@ -97,6 +97,7 @@ class TestTemplates:
         params = _load_template("params.yaml")
         assert set(params) == {
             "assembler",
+            "database_validation",
             "db_root",
             "dereplication",
             "identifier",
