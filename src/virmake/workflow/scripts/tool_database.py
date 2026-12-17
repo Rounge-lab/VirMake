@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -40,15 +41,65 @@ def write_json(path, document):
     temporary.replace(path)
 
 
+def excluded_runtime_paths():
+    """Runtime environments are not scientific database content."""
+    return {"conda_envs"} if NAME == "virsorter2" else set()
+
+
+def check_runtime_environments(data):
+    """Check environment structure; this is not a full usability test."""
+    if NAME != "virsorter2":
+        return
+
+    environments = data / "conda_envs"
+    if environments.is_symlink() or not environments.is_dir():
+        raise ValueError(
+            f"VirSorter2 runtime environment directory is missing or invalid: "
+            f"{environments}"
+        )
+
+    # Do not hash Conda environment contents. They contain legitimate symlinks
+    # and platform-specific files, and are installed at their final prefix.
+    for directory, directories, files in os.walk(environments, followlinks=False):
+        parent = Path(directory)
+        for name in directories + files:
+            path = parent / name
+            if path.is_symlink() and not path.exists():
+                raise ValueError(f"Broken runtime environment symlink: {path}")
+
+
 def manifest(data):
     if not data.is_dir() or data.is_symlink():
         raise ValueError(f"Database data directory is missing or invalid: {data}")
 
+    excluded = excluded_runtime_paths()
     files = {}
-    for path in sorted(data.rglob("*")):
-        if path.is_symlink():
-            raise ValueError(f"Unexpected database symlink: {path}")
-        if path.is_file():
+
+    def traversal_error(error):
+        raise error
+
+    for directory, directories, filenames in os.walk(
+        data,
+        followlinks=False,
+        onerror=traversal_error,
+    ):
+        parent = Path(directory)
+
+        if parent == data:
+            directories[:] = [
+                name for name in directories if name not in excluded
+            ]
+
+        for name in directories + filenames:
+            path = parent / name
+            if path.is_symlink():
+                raise ValueError(f"Unexpected database symlink: {path}")
+
+        for name in filenames:
+            path = parent / name
+            if not path.is_file():
+                raise ValueError(f"Unexpected database entry: {path}")
+
             files[path.relative_to(data).as_posix()] = {
                 "size": path.stat().st_size,
                 "sha256": sha256(path),
@@ -57,7 +108,7 @@ def manifest(data):
     if not files:
         raise ValueError("Database contains no files.")
 
-    return files
+    return dict(sorted(files.items()))
 
 
 def load_expectation(path):
@@ -182,9 +233,41 @@ def check_required_files(data):
             )
 
 
+BUILD_MARKER = ".virmake-installing.json"
+
+
+def build_marker_document(published):
+    return {
+        "schema_version": 1,
+        "database": NAME,
+        "published_path": str(published),
+        "purpose": "incomplete-direct-installation",
+    }
+
+
+def is_owned_incomplete_build(published):
+    marker = published / BUILD_MARKER
+
+    if marker.is_symlink() or not marker.is_file():
+        return False
+
+    try:
+        document = json.loads(marker.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+
+    return document == build_marker_document(published)
+
+
 def setup(args):
     published = args.root / NAME
     staging = args.root / "staging" / NAME
+
+    # VirSorter2 creates Conda environments with installation-specific prefixes.
+    direct = args.direct or NAME == "virsorter2"
+
+    # Validate configuration before removing any incomplete build.
+    expectation = load_expectation(args.expectation)
 
     if published.is_symlink():
         raise rebuild_error(published, "Published directory is a symlink.")
@@ -193,12 +276,17 @@ def setup(args):
         if not published.is_dir():
             raise rebuild_error(published, "Published path is not a directory.")
 
-        if any(published.iterdir()):
-            # Setup may be rescheduled by Snakemake. Reuse only after checking
-            # the existing installation against its original provenance.
+        provenance_path = published / f"{NAME}.json"
+
+        # Completion metadata takes precedence over an incomplete-build marker.
+        # A crash after writing provenance must never authorize deletion.
+        if provenance_path.exists() or provenance_path.is_symlink():
             provenance, actual = validate_installation(published)
-            expectation = load_expectation(args.expectation)
             assess(actual, expectation, args.policy)
+
+            marker = published / BUILD_MARKER
+            if is_owned_incomplete_build(published):
+                marker.unlink()
 
             print(
                 f"Verified existing {NAME} installation; reusing {published}",
@@ -206,21 +294,42 @@ def setup(args):
             )
             return
 
-        # Snakemake may have created this empty output parent directory.
-        # Remove only an empty directory, never database contents.
-        published.rmdir()
+        if direct and is_owned_incomplete_build(published):
+            print(
+                f"Removing installer-owned incomplete build: {published}",
+                file=sys.stderr,
+            )
+            shutil.rmtree(published)
+        elif not any(published.iterdir()):
+            # Snakemake may create an empty output parent directory.
+            published.rmdir()
+        else:
+            raise rebuild_error(
+                published,
+                "Existing directory has no completion provenance and no "
+                "recognized incomplete-build marker.",
+            )
 
     if staging.is_symlink():
         raise ValueError(f"Refusing to remove a staging symlink: {staging}")
+
     if staging.exists():
+        if not staging.is_dir():
+            raise ValueError(f"Staging path is not a directory: {staging}")
+
         print(f"Removing unfinished staging build: {staging}", file=sys.stderr)
         shutil.rmtree(staging)
 
-    build = published if args.direct else staging
+    build = published if direct else staging
     build.mkdir(parents=True)
-    data = build / "data"
 
-    expectation = load_expectation(args.expectation)
+    if direct:
+        write_json(
+            build / BUILD_MARKER,
+            build_marker_document(published),
+        )
+
+    data = build / "data"
     post_setup_commands = []
 
     if NAME == "virsorter2":
@@ -274,6 +383,7 @@ def setup(args):
         subprocess.run(index_command, check=True)
         post_setup_commands.append(index_command)
 
+    check_runtime_environments(data)
     check_required_files(data)
     files = manifest(data)
     assessment = assess(files, expectation, args.policy)
@@ -284,7 +394,8 @@ def setup(args):
         "installed_at":  datetime.now(timezone.utc).isoformat(),
         "setup_command": command,
         "post_setup_commands": post_setup_commands,
-        "installation_mode": "direct" if args.direct else "staging",
+        "installation_mode": "direct" if direct else "staging",
+        "manifest_exclusions": sorted(excluded_runtime_paths()),
         "validation": {
             "native_setup": "passed",
             "nonempty_database": "passed",
@@ -298,7 +409,9 @@ def setup(args):
     # Completion metadata is written only after setup and checks succeed.
     write_json(build / f"{NAME}.json", provenance)
 
-    if not args.direct:
+    if direct:
+        (build / BUILD_MARKER).unlink()
+    else:
         staging.rename(published)
 
 
@@ -324,6 +437,13 @@ def validate_installation(published):
         ):
             raise ValueError("Invalid installation provenance.")
 
+        recorded_exclusions = provenance.get("manifest_exclusions", [])
+        if recorded_exclusions != sorted(excluded_runtime_paths()):
+            raise ValueError(
+                "Installation provenance uses a different manifest-exclusion policy."
+            )
+
+        check_runtime_environments(published / "data")
         check_required_files(published / "data")
         actual = manifest(published / "data")
         expected = provenance["files"]
@@ -368,6 +488,7 @@ def verify(args):
             "method": "sha256",
         },
         "expectation_assessment": assessment,
+        "verified_at": datetime.now(timezone.utc).isoformat(),
     }
     if NAME == "checkv":
         result["installation"]["downloaded_release_directory"] = (
