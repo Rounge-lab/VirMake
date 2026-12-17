@@ -166,12 +166,7 @@ class TestRun:
         assert cmd[i + 1] == str(rundir / "config")
         assert "REPORT" in cmd
         assert "ALL" not in cmd
-        config = _command_config(cmd)
-        assert config["report_target"] == "all"
-
-        invocation = config["_database_invocation"]
-        assert len(invocation) == 32
-        assert all(character in "0123456789abcdef" for character in invocation)
+        assert _command_config(cmd) == {"report_target": "all"}
 
         assert cmd[-3:] == [
             "--forcerun",
@@ -221,9 +216,7 @@ class TestRun:
         cmd = snakemake_calls[0]
         assert "REPORT" in cmd
         assert target.upper() not in cmd
-        config = _command_config(cmd)
-        assert config["report_target"] == target
-        assert "_database_invocation" in config
+        assert _command_config(cmd) == {"report_target": target}
 
         assert cmd[-3:] == [
             "--forcerun",
@@ -346,7 +339,7 @@ class TestSlurmAccount:
 
 
 @pytest.mark.parametrize("command", ["envs", "db", "run"])
-def test_database_invocation_is_fresh_and_not_persisted(
+def test_repeated_commands_are_stable_and_do_not_modify_params(
     rundir, snakemake_calls, command
 ):
     params_path = rundir / "config" / "params.yaml"
@@ -357,12 +350,24 @@ def test_database_invocation_is_fresh_and_not_persisted(
         result = runner.invoke(cli, [command, str(rundir)])
         assert result.exit_code == 0, _combined(result)
 
-    first = _command_config(snakemake_calls[0])["_database_invocation"]
-    second = _command_config(snakemake_calls[1])["_database_invocation"]
+    # Exactly one Snakemake invocation per CLI command.
+    assert len(snakemake_calls) == 2
 
-    for invocation in (first, second):
-        assert len(invocation) == 32
-        assert all(c in "0123456789abcdef" for c in invocation)
+    # No random invocation-specific arguments on subsequent executions.
+    assert snakemake_calls[0] == snakemake_calls[1]
 
-    assert first != second
+    for cmd in snakemake_calls:
+        assert not any(argument.startswith("_database_invocation=") for argument in cmd)
+
+        if command == "run":
+            assert _command_config(cmd) == {"report_target": "all"}
+            assert cmd[-3:] == [
+                "--forcerun",
+                "combine_report_manifest",
+                "build_report",
+            ]
+        else:
+            assert "--config" not in cmd
+            assert "--forcerun" not in cmd
+
     assert params_path.read_bytes() == original_params

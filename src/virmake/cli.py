@@ -40,9 +40,7 @@ from . import __version__
 
 
 def _snakemake_base(rundir: pathlib.Path) -> list[str]:
-    """Common invocation prefix with a worker-stable database check ID."""
-    database_invocation = uuid4().hex
-
+    """Common snakemake invocation prefix."""
     return [
         sys.executable,
         "-m",
@@ -53,8 +51,6 @@ def _snakemake_base(rundir: pathlib.Path) -> list[str]:
         str(rundir),
         "--configfile",
         str(rundir / "config" / "params.yaml"),
-        "--config",
-        f"_database_invocation={database_invocation}",
     ]
 
 
@@ -598,8 +594,6 @@ def run_workflow(ctx, rundir, workflow, cores, slurm, dryrun, account):
         str(cores),
     ]
 
-    config_index = cmd.index("--config")
-    cmd.insert(config_index + 2, f"report_target={workflow}")
     if slurm:
         slurm_profile_path = rundir / "config" / "slurm" / "config.yaml"
         if not slurm_profile_path.is_file():
@@ -627,8 +621,9 @@ def run_workflow(ctx, rundir, workflow, cores, slurm, dryrun, account):
         cmd.append("-n")
     cmd += list(ctx.args)
 
-    # Force report regeneration without forcing upstream producers.
     cmd += [
+        "--config",
+        f"report_target={workflow}",
         "--forcerun",
         "combine_report_manifest",
         "build_report",

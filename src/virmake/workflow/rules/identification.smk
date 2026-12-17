@@ -16,30 +16,15 @@ IDENTIFICATION_QC_INPUTS = (
 
 # Databases
 VS2_DATA = str(Path(config["db_root"]).expanduser().resolve() / "virsorter2" / "data")
-VS2_CHECK = (
-    config["path"]["output"]
-    + "/database_checks/"
-    + config["_database_invocation"]
-    + "/virsorter2.json"
-)
+VS2_CHECK = str(OUTPUT / "database_checks" / "virsorter2.json")
 GENOMAD_DATA = str(
     Path(config["db_root"]).expanduser().resolve() / "genomad" / "data" / "genomad_db"
 )
-GENOMAD_CHECK = (
-    config["path"]["output"]
-    + "/database_checks/"
-    + config["_database_invocation"]
-    + "/genomad.json"
-)
+GENOMAD_CHECK = str(OUTPUT / "database_checks" / "genomad.json")
 CHECKV_DATA = str(
     Path(config["db_root"]).expanduser().resolve() / "checkv" / "data" / "checkv-db"
 )
-CHECKV_CHECK = (
-    config["path"]["output"]
-    + "/database_checks/"
-    + config["_database_invocation"]
-    + "/checkv.json"
-)
+CHECKV_CHECK = str(OUTPUT / "database_checks" / "checkv.json")
 
 # VIRAL IDENTIFICATION #
 

@@ -38,12 +38,7 @@ VERSION_RECORD = ASSEMBLY_WORK + "/versions/{sample}.assembler.json"
 METAQUAST_VERSION = ASSEMBLY_WORK + "/versions/metaquast.json"
 
 REFSEQ_METADATA = str(OUTPUT / "database_setup" / "refseq-viral-fasta.json")
-REFSEQ_CHECK = str(
-    OUTPUT
-    / "database_checks"
-    / config["_database_invocation"]
-    / "refseq-viral-fasta.json"
-)
+REFSEQ_CHECK = str(OUTPUT / "database_checks" / "refseq-viral-fasta.json")
 
 
 def resolved_assembly_paths(wildcards):

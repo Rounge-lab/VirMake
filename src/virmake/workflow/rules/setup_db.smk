@@ -12,6 +12,7 @@ if DB_POLICY not in ("permissive", "strict"):
     raise ValueError("database_validation.policy must be permissive or strict")
 
 DB_ROOT = Path(config["db_root"]).expanduser().resolve()
+DB_CHECK_DIR = Path(config["path"]["output"]) / "database_checks"
 
 # RefSeq
 REFSEQ_EXPECTATION = paths.database_expectations_dir() / "refseq-viral-fasta.yaml"
@@ -22,42 +23,22 @@ REFSEQ_REFERENCE_PATH = (
 REFSEQ_METADATA_PATH = (
     config["path"]["output"] + "/database_setup/refseq-viral-fasta.json"
 )
-REFSEQ_CHECK = (
-    config["path"]["output"]
-    + "/database_checks/"
-    + config["_database_invocation"]
-    + "/refseq-viral-fasta.json"
-)
+REFSEQ_CHECK = str(DB_CHECK_DIR / "refseq-viral-fasta.json")
 
 # Virsorter2
 VS2_EXPECTATION = paths.database_expectations_dir() / "virsorter2.yaml"
 VS2_PROVENANCE = str(DB_ROOT / "virsorter2" / "virsorter2.json")
-VS2_CHECK = (
-    config["path"]["output"]
-    + "/database_checks/"
-    + config["_database_invocation"]
-    + "/virsorter2.json"
-)
+VS2_CHECK = str(DB_CHECK_DIR / "virsorter2.json")
 
 # Genomad
 GENOMAD_EXPECTATION = paths.database_expectations_dir() / "genomad.yaml"
 GENOMAD_PROVENANCE = str(DB_ROOT / "genomad" / "genomad.json")
-GENOMAD_CHECK = (
-    config["path"]["output"]
-    + "/database_checks/"
-    + config["_database_invocation"]
-    + "/genomad.json"
-)
+GENOMAD_CHECK = str(DB_CHECK_DIR / "genomad.json")
 
 # CheckV
 CHECKV_EXPECTATION = paths.database_expectations_dir() / "checkv.yaml"
 CHECKV_PROVENANCE = str(DB_ROOT / "checkv" / "checkv.json")
-CHECKV_CHECK = (
-    config["path"]["output"]
-    + "/database_checks/"
-    + config["_database_invocation"]
-    + "/checkv.json"
-)
+CHECKV_CHECK = str(DB_CHECK_DIR / "checkv.json")
 
 # IDENTIFIERS
 IDENTIFIER_DATABASE_CHECKS = {

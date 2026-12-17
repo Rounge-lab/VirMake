@@ -1,9 +1,5 @@
 from scripts.workflow_utils import get_samples
 
-# Generated once by the CLI and propagated unchanged to worker jobs.
-if not config.get("_database_invocation"):
-    raise ValueError("_database_invocation must be supplied by the VirMake launcher.")
-
 sample_table, SAMPLE = get_samples(config["path"]["samples"])
 
 
