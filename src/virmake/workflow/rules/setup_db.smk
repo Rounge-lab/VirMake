@@ -123,7 +123,7 @@ rule install_refseq:
         """
 
 
-rule refseq:
+rule verify_refseq:
     input:
         installed=REFSEQ_PROVENANCE,
         expectation=str(REFSEQ_EXPECTATION),
@@ -196,7 +196,7 @@ rule install_genomad:
         """
 
 
-rule genomad_db:
+rule verify_genomad:
     input:
         provenance=GENOMAD_PROVENANCE,
         expectation=str(GENOMAD_EXPECTATION),
@@ -250,12 +250,11 @@ rule install_vs2:
             --expectation {params.expectation:q} \
             --policy {params.policy:q} \
             --threads {threads} \
-            --direct \
             >{log:q} 2>&1
         """
 
 
-rule vs2_db:
+rule verify_vs2:
     input:
         provenance=VS2_PROVENANCE,
         expectation=str(VS2_EXPECTATION),
@@ -313,7 +312,7 @@ rule install_checkv:
         """
 
 
-rule checkv_db:
+rule verify_checkv:
     input:
         provenance=CHECKV_PROVENANCE,
         expectation=str(CHECKV_EXPECTATION),
