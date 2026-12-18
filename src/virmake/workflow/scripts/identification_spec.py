@@ -303,3 +303,99 @@ def post_galah_artifacts(
         )
 
     return artifacts
+
+
+def build_identification_spec(
+    artifacts: Sequence[Artifact],
+    producer_version: str,
+) -> dict:
+    """Build coda declarations from the retained artifact inventory.
+
+    FASTAs and miscellaneous opaque summary files remain DAG dependencies
+    but are not content-verified by coda.
+    """
+    if not producer_version.strip():
+        raise ValueError("producer_version must be non-blank")
+
+    if len({artifact.path for artifact in artifacts}) != len(artifacts):
+        raise ValueError("duplicate retained artifact path")
+    if len({artifact.identity for artifact in artifacts}) != len(artifacts):
+        raise ValueError("duplicate retained artifact identity")
+
+    declarations = []
+
+    for index, artifact in enumerate(artifacts):
+        criteria = None
+
+        if artifact.kind == "fasta":
+            continue
+
+        if artifact.kind == "checkv-quality":
+            artifact_format = "bio.checkv_quality_summary"
+            # The dedicated verifier accepts header-only reports by default.
+
+        elif artifact.kind == "json":
+            artifact_format = "json"
+            if artifact.role == "provenance":
+                criteria = {
+                    "keys": [
+                        "schema_version",
+                        "producer",
+                        "inputs",
+                        "parameters",
+                        "artifacts",
+                        "summary",
+                    ],
+                }
+
+        elif artifact.kind in {
+            "tabular",
+            "virsorter2-scores",
+            "genomad-virus-summary",
+        }:
+            artifact_format = "core.tabular"
+            criteria = {
+                "sep": "\t",
+                "header": True,
+                "min_rows": 0,
+            }
+            if artifact.required_columns:
+                criteria["columns"] = list(artifact.required_columns)
+
+        elif artifact.kind == "genomad-summary-file":
+            if PurePosixPath(artifact.path).suffix != ".tsv":
+                # Retain non-table summary files without guessing their format.
+                continue
+            artifact_format = "core.tabular"
+            criteria = {
+                "sep": "\t",
+                "header": True,
+                "min_rows": 0,
+            }
+
+        else:
+            raise ValueError(
+                f"unsupported identification artifact kind: {artifact.kind!r}"
+            )
+
+        declaration = {
+            "file": artifact.path,
+            # Numeric IDs avoid collisions from sanitizing arbitrary sample
+            # names or nested geNomad filenames. Types retain semantic roles.
+            "id": f"identification-{index:05d}",
+            "type": artifact.artifact_type,
+            "format": artifact_format,
+            "module_id": "identification",
+            "schema_version": "1.0",
+        }
+        if criteria is not None:
+            declaration["criteria"] = criteria
+        declarations.append(declaration)
+
+    return {
+        "producer": {
+            "name": "virmake",
+            "version": producer_version,
+        },
+        "artifacts": declarations,
+    }
