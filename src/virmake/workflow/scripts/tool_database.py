@@ -339,6 +339,7 @@ def setup(args):
             "-j", str(args.threads),
         ]
     elif NAME == "genomad":
+        data.mkdir(parents=True, exist_ok=True)
         command = [
             "genomad", "download-database",
             str(data),
