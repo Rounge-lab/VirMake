@@ -38,6 +38,13 @@ def identifier_fasta(wildcards):
     )
 
 
+def identifier_table_dependency(wildcards):
+    table = Path(identifier_table(wildcards))
+    if wildcards.id_tool == "genomad":
+        return str(table.parent)
+    return str(table)
+
+
 def identifier_table(wildcards):
     if wildcards.id_tool == "virsorter":
         return str(
@@ -271,7 +278,7 @@ rule checkv:
 
 rule reformat_virus_prediction:
     input:
-        virus_id_table=identifier_table,
+        virus_id_table=identifier_table_dependency,
         checkv_contamination=(
             config["path"]["output"]
             + "/identification/work/checkv_inputs/{sample}/contamination.tsv"
@@ -289,6 +296,8 @@ rule reformat_virus_prediction:
     conda:
         config["path"]["envs"] + "/tidyverse.yaml"
     threads: 1
+    params:
+        virus_id_table=identifier_table,
     script:
         "../scripts/process_viral_identification.R"
 

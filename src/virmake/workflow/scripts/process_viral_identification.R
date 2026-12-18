@@ -6,7 +6,7 @@ id_tool <- snakemake@wildcards[["id_tool"]]
 
 if (id_tool == "virsorter") {
   vir_id_res <-
-    read_tsv(snakemake@input[["virus_id_table"]],
+    read_tsv(snakemake@params[["virus_id_table"]],
               col_select = c(contig_id = seqname,
                               vir_id_name = seqname_new,
                               start_position = trim_bp_start,
@@ -28,7 +28,7 @@ if (id_tool == "virsorter") {
 
 if (id_tool == "genomad") {
   vir_id_res <-
-    read_tsv(snakemake@input[["virus_id_table"]]) %>%
+    read_tsv(snakemake@params[["virus_id_table"]]) %>%
     rename(vir_id_name = seq_name) %>%
     mutate(contig_id = str_remove(vir_id_name, "\\|provirus_[:digit:]*_[:digit:]*$")) %>%
     mutate(start_position = case_when(topology %in% "Provirus" ~ str_extract(coordinates, "^[:digit:]*") %>% as.integer(),
