@@ -1,4 +1,3 @@
-
 library(tidyverse)
 
 full_overlap_frac_threshold <- snakemake@params[["overlap_threshold"]] ## 0-1
@@ -150,7 +149,7 @@ if (length(unique(viral_predictions$vir_id_tool)) > 1) {
                   filter(is.na(value) | full_overlap_frac < full_overlap_frac_threshold))
   }
 } else {
-  if (nrow(detected_overlaps > 0)) {
+if (nrow(detected_overlaps) > 0) {
     selected_predictions <-
       detected_overlaps %>%
       mutate(value = id)

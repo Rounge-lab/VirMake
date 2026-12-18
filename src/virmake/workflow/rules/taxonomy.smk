@@ -20,7 +20,7 @@ rule TAXONOMY:
 rule prodigal:
     # performs gene prediction on vOTUs
     input:
-        config["path"]["output"] + "/dereplication/repr_viral_seqs.fasta",
+        config["path"]["output"] + "/identification/galah/vOTUs.fasta",
     output:
         proteins=config["path"]["output"] + "/prodigal/proteins.faa",
         orf=config["path"]["output"] + "/prodigal/ORFs.genes",
@@ -180,7 +180,7 @@ rule graphanalyzer:
 rule vcontact3:
     # Performs Taxonomic annotation with vConTACT3
     input:
-        genomes=config["path"]["output"] + "/dereplication/repr_viral_seqs.fasta",
+        genomes=config["path"]["output"] + "/identification/galah/vOTUs.fasta",
         db_flag=config["path"]["database"]["vcontact3"] + "/flag",
     output:
         final_assignments=config["path"]["output"]

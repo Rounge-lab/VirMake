@@ -45,7 +45,7 @@ def get_virus_id_stats(virus_id_file, sample_id):
     return pd.DataFrame([stats])
 
 def summarize_virus_id_stats(stats_files):
-    pre = "virus_identification/"
+    pre = "identification/predictions/"
     post = "/gathered_quality_tables.tsv"
     sample_ids = [get_sample_ids_from_path(s, pre, post) for s in stats_files]
 

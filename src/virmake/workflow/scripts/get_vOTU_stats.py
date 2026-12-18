@@ -2,7 +2,6 @@
 script to retrieve statistics for the viral genomes
 """
 import pandas as pd
-from pathlib import Path
 
 
 def process_taxonomy_info(taxonomy_file):
@@ -28,16 +27,15 @@ def process_derep_virus_specs(specs_file, derep_file, id_file):
     specs = pd.read_csv(specs_file, sep='\t')
     specs = specs[specs_cols]
 
-    derep = pd.read_csv(derep_file, header=None, names=["rep", "id"], sep='\t')
-    derep["old_id"]=derep["rep"].apply(lambda path: Path(path).stem)
-    derep["virus_id"]=derep["id"].apply(lambda path: Path(path).stem)
-    derep = derep[["virus_id","old_id"]]
-
-    contig_ids = pd.read_csv(id_file, sep='\t')
-    contig_ids = contig_ids.rename(columns={"new_id": "vOTU"})
-
-    derep = pd.merge(left=derep, right=contig_ids, how="outer", on="old_id")
-    # derep = derep["virus_id", "vOTU"]
+    derep = pd.read_csv(derep_file, sep="\t")
+    derep = derep[
+        ["representative_id", "member_id", "vOTU"]
+    ].rename(
+        columns={
+            "representative_id": "old_id",
+            "member_id": "virus_id",
+        }
+    )
 
     combined_virus_pred_data = pd.merge(left=specs, right=derep, how="left", on="virus_id")
 
