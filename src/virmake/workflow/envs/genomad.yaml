@@ -4,5 +4,7 @@ channels:
   - bioconda
   - defaults
 dependencies:
+  - python=3.11
   - genomad=1.7.0
+  - keras=2.15.*
   - pyyaml
