@@ -170,7 +170,7 @@ class TestMakeParams:
         # accidental edits to behaviorally important defaults.
         params = make_params(tmp_path, tmp_path / "db")
         assert params["assembler"] == "metaSpades"
-        assert params["identifier"] == "virsorter2"
+        assert params["identifier"] == "genomad"
         assert params["quality_threshold"] == "medium"
         assert params["threads"] == 24
         assert params["keep_qc_reads"] is True

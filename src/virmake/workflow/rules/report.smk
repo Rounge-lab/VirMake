@@ -38,8 +38,9 @@ def report_stage_completion(stage):
     if stage == "assembly":
         # verify_assembly retains its own conditional QC prerequisites.
         return [str(REPORT_OUTPUT / "assembly_manifest.json")]
-    if stage == "identification":
-        return [str(REPORT_OUTPUT / "identification_manifest.json")]
+    # LEAVE OFFLINE UNTIL THE PRODUCING RULE IS FULLY IMPLEMENTED
+    # if stage == "identification":
+    # return [str(REPORT_OUTPUT / "identification_manifest.json")]
     return [config["path"]["temp"] + "/finished_" + stage.upper()]
 
 
