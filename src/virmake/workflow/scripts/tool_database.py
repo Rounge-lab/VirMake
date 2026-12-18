@@ -41,6 +41,64 @@ def write_json(path, document):
     temporary.replace(path)
 
 
+def internal_file_target(path, data):
+    try:
+        target = path.resolve(strict=True)
+        target.relative_to(data.resolve(strict=True))
+    except (OSError, RuntimeError, ValueError) as error:
+        raise ValueError(
+            f"Database symlink is broken, cyclic, or escapes data directory: "
+            f"{path}"
+        ) from error
+
+    if not target.is_file():
+        raise ValueError(
+            f"Database symlink must resolve to a regular file: {path}"
+        )
+
+    return target
+
+
+def normalize_database_links(data):
+    """Make internal file links relocatable before recording provenance."""
+    def traversal_error(error):
+        raise error
+
+    for directory, directories, filenames in os.walk(
+        data,
+        followlinks=False,
+        onerror=traversal_error,
+    ):
+        parent = Path(directory)
+
+        if parent == data:
+            directories[:] = [
+                name
+                for name in directories
+                if name not in excluded_runtime_paths()
+            ]
+
+        for name in directories:
+            path = parent / name
+            if path.is_symlink():
+                raise ValueError(
+                    f"Database directory symlinks are unsupported: {path}"
+                )
+
+        for name in filenames:
+            path = parent / name
+            if not path.is_symlink():
+                continue
+
+            target = internal_file_target(path, data)
+            link = os.readlink(path)
+
+            if os.path.isabs(link):
+                relative_target = os.path.relpath(target, start=path.parent)
+                path.unlink()
+                path.symlink_to(relative_target)
+
+
 def excluded_runtime_paths():
     """Runtime environments are not scientific database content."""
     return {"conda_envs"} if NAME == "virsorter2" else set()
@@ -90,10 +148,39 @@ def manifest(data):
                 name for name in directories if name not in excluded
             ]
 
-        for name in directories + filenames:
+        for name in directories:
             path = parent / name
             if path.is_symlink():
-                raise ValueError(f"Unexpected database symlink: {path}")
+                raise ValueError(
+                    f"Database directory symlinks are unsupported: {path}"
+                )
+
+        for name in filenames:
+            path = parent / name
+            record = {}
+
+            if path.is_symlink():
+                target = internal_file_target(path, data)
+                link = os.readlink(path)
+
+                if os.path.isabs(link):
+                    raise ValueError(
+                        f"Absolute database symlink is not relocatable: {path}"
+                    )
+
+                record["symlink_target"] = link
+            else:
+                target = path
+                if not target.is_file():
+                    raise ValueError(f"Unexpected database entry: {path}")
+
+            record.update(
+                {
+                    "size": target.stat().st_size,
+                    "sha256": sha256(target),
+                }
+            )
+            files[path.relative_to(data).as_posix()] = record
 
         for name in filenames:
             path = parent / name
@@ -384,6 +471,7 @@ def setup(args):
         subprocess.run(index_command, check=True)
         post_setup_commands.append(index_command)
 
+    normalize_database_links(data)
     check_runtime_environments(data)
     check_required_files(data)
     files = manifest(data)
