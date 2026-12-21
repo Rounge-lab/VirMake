@@ -236,6 +236,7 @@ def run(args):
     summary.write_text(
         json.dumps(
             {
+                "tool": galah_tool,
                 "schema_version": 1,
                 "status": "completed" if records else "skipped_empty",
                 "input_sequence_count": len(records),
