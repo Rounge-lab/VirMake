@@ -8,6 +8,7 @@ Replacement is atomic per file, not across the complete output set.
 """
 
 import argparse
+import json
 import os
 import shutil
 import tempfile
@@ -18,6 +19,7 @@ def publish_genomad(
     workdir: str | Path,
     fasta: str | Path,
     summary: str | Path,
+    inventory: str | Path | None = None,
 ) -> None:
     root = Path(workdir)
     summaries = sorted(
@@ -30,6 +32,12 @@ def publish_genomad(
         )
 
     source_summary = summaries[0]
+
+    if source_summary.is_symlink():
+        raise ValueError(
+            f"unexpected summary directory symlink: {source_summary}"
+        )
+
     tables = sorted(source_summary.glob("*_virus_summary.tsv"))
     if len(tables) != 1:
         raise ValueError(
@@ -48,6 +56,15 @@ def publish_genomad(
         raise ValueError(f"missing virus FASTA: {source_fasta}")
 
     destination_summary = Path(summary)
+    if destination_summary.is_symlink():
+        raise ValueError(
+            f"refusing publication over symlink: {destination_summary}"
+        )
+    if destination_summary.exists() and not destination_summary.is_dir():
+        raise ValueError(
+            f"summary destination is not a directory: {destination_summary}"
+        )
+
     pairs = []
 
     # Materialize file symlinks rather than retaining links into deleted work.
@@ -81,11 +98,73 @@ def publish_genomad(
             normalized = relative.with_name(normalized_name)
             pairs.append((source, destination_summary / normalized))
 
+    summary_files = sorted(
+        target.relative_to(destination_summary).as_posix()
+        for _, target in pairs
+    )
+    if "virus_summary.tsv" not in summary_files:
+        raise ValueError("normalized summary lacks virus_summary.tsv")
+
+    inventory_document = {
+        "schema_version": "1.0",
+        "summary_files": summary_files,
+        "relocated_viral_fasta": {
+            "source_filename": source_fasta.name,
+            "destination": str(Path(fasta)),
+        },
+    }
+    inventory_target = Path(inventory) if inventory is not None else None
+    if inventory_target is not None:
+        resolved_inventory = inventory_target.resolve()
+        if resolved_inventory.is_relative_to(destination_summary.resolve()):
+            raise ValueError("inventory must be outside the summary directory")
+        if resolved_inventory.is_relative_to(root.resolve()):
+            raise ValueError("inventory must be outside disposable work")
     pairs.append((source_fasta, Path(fasta)))
 
-    destinations = [target.absolute() for _, target in pairs]
+    destinations = [target.resolve() for _, target in pairs]
+    if inventory_target is not None:
+        destinations.append(inventory_target.resolve())
+
     if len(destinations) != len(set(destinations)):
         raise ValueError("geNomad publication destinations overlap")
+
+    resolved_work = root.resolve()
+    resolved_summary = destination_summary.resolve()
+
+    if resolved_summary == resolved_work or resolved_summary.is_relative_to(
+        resolved_work
+    ):
+        raise ValueError("summary destination lies inside disposable work")
+
+    for destination in destinations:
+        if destination == resolved_work or destination.is_relative_to(
+            resolved_work
+        ):
+            raise ValueError(
+                f"publication destination lies inside disposable work: "
+                f"{destination}"
+            )
+
+    resolved_fasta = Path(fasta).resolve()
+    if resolved_fasta == resolved_summary or resolved_fasta.is_relative_to(
+        resolved_summary
+    ):
+        raise ValueError(
+            "canonical viral FASTA must be outside the summary directory"
+        )
+
+    sources = {source.resolve() for source, _ in pairs}
+    if sources.intersection(destinations):
+        raise ValueError("publication must not overwrite a source")
+
+    for target in [target for _, target in pairs] + (
+        [inventory_target] if inventory_target is not None else []
+    ):
+        if target.is_symlink():
+            raise ValueError(f"refusing publication over symlink: {target}")
+        if target.exists() and not target.is_file():
+            raise ValueError(f"publication destination is not a file: {target}")
 
     # A changed output inventory must not silently leave stale summary files.
     # Historical output trees are not removed automatically.
@@ -100,15 +179,21 @@ def publish_genomad(
             destination_summary, followlinks=False
         ):
             parent = Path(directory)
+
             for name in directories + files:
                 if (parent / name).is_symlink():
                     raise ValueError(
                         f"refusing publication over symlink: {parent / name}"
                     )
-            existing.update(
-                (parent / name).relative_to(destination_summary)
-                for name in files
-            )
+
+            for name in files:
+                relative = (parent / name).relative_to(destination_summary)
+                # Snakemake owns this bookkeeping file for directory() outputs.
+                # It is not a scientific artifact or part of our inventory.
+                if relative == Path(".snakemake_timestamp"):
+                    continue
+                existing.add(relative)
+
         unexpected = existing - expected
         if unexpected:
             raise ValueError(
@@ -132,6 +217,25 @@ def publish_genomad(
             staged.append((temporary, target))
             shutil.copyfile(source, temporary)
 
+        if inventory_target is not None:
+            inventory_target.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=inventory_target.parent,
+                prefix=f".{inventory_target.name}.",
+                delete=False,
+            ) as handle:
+                temporary = Path(handle.name)
+                staged.append((temporary, inventory_target))
+                json.dump(
+                    inventory_document,
+                    handle,
+                    indent=2,
+                    ensure_ascii=False,
+                )
+                handle.write("\n")
+
         for temporary, target in staged:
             os.replace(temporary, target)
     finally:
@@ -144,12 +248,14 @@ def main() -> None:
     parser.add_argument("--workdir", required=True)
     parser.add_argument("--fasta", required=True)
     parser.add_argument("--summary", required=True)
+    parser.add_argument("--inventory")
     args = parser.parse_args()
 
     publish_genomad(
         args.workdir,
         args.fasta,
         args.summary,
+        args.inventory,
     )
 
 

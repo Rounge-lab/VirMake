@@ -32,15 +32,13 @@ if REPORT_TARGET not in ("all", *REPORT_TARGETS):
 
 
 def report_stage_completion(stage):
-    """Return the existing stage completion contract, not its public target."""
+    """Return each stage's completion contract, not its public target."""
     if stage == "qc":
         return [str(REPORT_OUTPUT / "qc_manifest.json")]
     if stage == "assembly":
-        # verify_assembly retains its own conditional QC prerequisites.
         return [str(REPORT_OUTPUT / "assembly_manifest.json")]
-    # LEAVE OFFLINE UNTIL THE PRODUCING RULE IS FULLY IMPLEMENTED
-    # if stage == "identification":
-    # return [str(REPORT_OUTPUT / "identification_manifest.json")]
+    if stage == "identification":
+        return [str(REPORT_OUTPUT / "identification_manifest.json")]
     return [config["path"]["temp"] + "/finished_" + stage.upper()]
 
 

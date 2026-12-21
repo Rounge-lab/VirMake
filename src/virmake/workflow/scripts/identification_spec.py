@@ -6,6 +6,10 @@ This module defines the publication and dependency contract. Coda
 specification generation will consume these records rather than define a
 second inventory.
 """
+from __future__ import annotations
+
+import hashlib
+import json
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -34,6 +38,17 @@ class Artifact:
     def artifact_type(self) -> str:
         """Keep run-specific sample names out of static artifact types."""
         return f"virmake.identification.{self.role}"
+
+
+def artifact_id(artifact: Artifact) -> str:
+    """Stable ID independent of inventory order and optional file additions."""
+    identity = json.dumps(
+        artifact.identity,
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+    digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()
+    return f"identification-{digest}"
 
 
 def sample_artifacts(sample_id: str, identifier: str) -> list[Artifact]:
@@ -169,6 +184,10 @@ def _summary_files(files: Sequence[str]) -> tuple[str, ...]:
             raise ValueError(
                 "virus.fna is retained at the canonical identifier-contigs "
                 "path, not inside the geNomad summary inventory"
+            )
+        if path.name == ".snakemake_timestamp":
+            raise ValueError(
+                "Snakemake bookkeeping is not a retained summary artifact"
             )
         normalized.append(name)
 
@@ -324,7 +343,7 @@ def build_identification_spec(
 
     declarations = []
 
-    for index, artifact in enumerate(artifacts):
+    for artifact in artifacts:
         criteria = None
 
         if artifact.kind == "fasta":
@@ -380,9 +399,7 @@ def build_identification_spec(
 
         declaration = {
             "file": artifact.path,
-            # Numeric IDs avoid collisions from sanitizing arbitrary sample
-            # names or nested geNomad filenames. Types retain semantic roles.
-            "id": f"identification-{index:05d}",
+            "id": artifact_id(artifact),
             "type": artifact.artifact_type,
             "format": artifact_format,
             "module_id": "identification",

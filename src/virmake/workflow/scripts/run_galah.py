@@ -7,6 +7,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from assembly_provenance import tool_record
 from publish_identification import publish_files
 
 
@@ -150,6 +151,7 @@ def run(args):
     # Read/validate upstream files before touching execution scratch.
     records = read_fastas(inputs)
     validate_quality(quality, records)
+    galah_tool = tool_record("galah", ["galah", "--version"])
 
     if work.exists():
         shutil.rmtree(work)
