@@ -36,8 +36,13 @@ class Artifact:
 
     @property
     def artifact_type(self) -> str:
-        """Keep run-specific sample names out of static artifact types."""
-        return f"virmake.identification.{self.role}"
+        """Return a static semantic type, separate from artifact identity."""
+        role = (
+            "genomad-summary"
+            if self.role.startswith("genomad-summary/")
+            else self.role
+        )
+        return f"virmake.identification.{role}"
 
 
 def artifact_id(artifact: Artifact) -> str:
