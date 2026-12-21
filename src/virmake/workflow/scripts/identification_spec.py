@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -36,13 +37,16 @@ class Artifact:
 
     @property
     def artifact_type(self) -> str:
-        """Return a static semantic type, separate from artifact identity."""
+        """Return a valid, unique coda type derived from stable identity."""
         role = (
             "genomad-summary"
             if self.role.startswith("genomad-summary/")
             else self.role
         )
-        return f"virmake.identification.{role}"
+        return (
+            f"virmake.identification.{role}."
+            f"{artifact_id(self)}"
+        )
 
 
 def artifact_id(artifact: Artifact) -> str:
@@ -329,90 +333,272 @@ def post_galah_artifacts(
     return artifacts
 
 
+def _identification_declaration(
+    artifact: Artifact,
+    *,
+    file: str,
+    identifier: str,
+    artifact_type: str,
+    module_id: str,
+) -> dict | None:
+    """Declare content verification without expanding sample families."""
+    criteria = None
+
+    if artifact.kind == "fasta":
+        return None
+
+    if artifact.kind == "checkv-quality":
+        artifact_format = "bio.checkv_quality_summary"
+
+    elif artifact.kind == "json":
+        artifact_format = "json"
+        if artifact.role == "provenance":
+            criteria = {
+                "keys": [
+                    "schema_version",
+                    "producer",
+                    "inputs",
+                    "parameters",
+                    "artifacts",
+                    "summary",
+                ],
+            }
+
+    elif artifact.kind in {
+        "tabular",
+        "virsorter2-scores",
+        "genomad-virus-summary",
+    }:
+        artifact_format = "core.tabular"
+        criteria = {
+            "sep": "\t",
+            "header": True,
+            "min_rows": 0,
+        }
+        if artifact.required_columns:
+            criteria["columns"] = list(artifact.required_columns)
+
+    elif artifact.kind == "genomad-summary-file":
+        if PurePosixPath(artifact.path).suffix != ".tsv":
+            # Opaque retained files remain DAG dependencies.
+            return None
+        artifact_format = "core.tabular"
+        criteria = {
+            "sep": "\t",
+            "header": True,
+            "min_rows": 0,
+        }
+
+    else:
+        raise ValueError(
+            f"unsupported identification artifact kind: {artifact.kind!r}"
+        )
+
+    declaration = {
+        "file": file,
+        "id": identifier,
+        "type": artifact_type,
+        "format": artifact_format,
+        "module_id": module_id,
+        "schema_version": "1.0",
+    }
+    if criteria is not None:
+        declaration["criteria"] = criteria
+    return declaration
+
+
+def _identification_sample_template(artifact: Artifact) -> tuple[str, str]:
+    """Return a readable family name and its inventory-backed path template."""
+    templates = {
+        "identifier-contigs": (
+            "identifier-contigs",
+            "identification/viral_contigs/{sample}.fasta",
+        ),
+        "checkv-quality": (
+            "checkv-quality",
+            "identification/checkv/{sample}_quality_summary.tsv",
+        ),
+        "prediction-quality": (
+            "identification-prediction-quality",
+            "identification/predictions/{sample}/gathered_quality_tables.tsv",
+        ),
+        "prediction-selection": (
+            "identification-prediction-selection",
+            "identification/predictions/{sample}"
+            "/representative_virus_predictions.tsv",
+        ),
+        "filtered-contigs": (
+            "filtered-contigs",
+            "identification/predicted_viruses/{sample}.fasta",
+        ),
+        "virsorter2-scores": (
+            "virsorter2-scores",
+            "identification/virsorter2/{sample}-final-viral-score.tsv",
+        ),
+    }
+
+    if artifact.role in templates:
+        return templates[artifact.role]
+
+    if artifact.role.startswith("genomad-summary/"):
+        filename = artifact.role.removeprefix("genomad-summary/")
+        path = PurePosixPath(filename)
+
+        # Preserve nested path components in readable family names.
+        # Collisions are rejected by the builder, never silently merged.
+        name_parts = [
+            *path.parts[:-1],
+            path.stem,
+        ]
+        name = "genomad-" + "-".join(name_parts).replace("_", "-")
+        return (
+            name,
+            "identification/genomad/{sample}/summary/" + filename,
+        )
+
+    raise ValueError(f"unsupported sample artifact role: {artifact.role!r}")
+
+
 def build_identification_spec(
     artifacts: Sequence[Artifact],
     producer_version: str,
 ) -> dict:
-    """Build coda declarations from the retained artifact inventory.
+    """Build readable coda families from the retained artifact inventory.
 
-    FASTAs and miscellaneous opaque summary files remain DAG dependencies
-    but are not content-verified by coda.
+    Family values retain sample-sheet order. Coda owns sample expansion,
+    sanitization, dimension bindings, and expanded identity validation.
+    FASTAs and opaque summary files remain concrete DAG dependencies.
     """
     if not producer_version.strip():
         raise ValueError("producer_version must be non-blank")
-
+    if not artifacts:
+        raise ValueError("IDENTIFICATION requires retained artifacts")
     if len({artifact.path for artifact in artifacts}) != len(artifacts):
         raise ValueError("duplicate retained artifact path")
     if len({artifact.identity for artifact in artifacts}) != len(artifacts):
         raise ValueError("duplicate retained artifact identity")
 
-    declarations = []
+    # Dict insertion order preserves first-seen inventory roles and samples.
+    families: dict[str, list[Artifact]] = {}
+    cohort = []
 
     for artifact in artifacts:
-        criteria = None
+        if artifact.sample_id is None:
+            cohort.append(artifact)
+        else:
+            families.setdefault(artifact.role, []).append(artifact)
 
+    declarations = []
+    family_names: dict[str, str] = {}
+
+    for role, members in families.items():
+        first = members[0]
+        name, file_template = _identification_sample_template(first)
+
+        # Prediction family IDs carry the stage prefix; types do not.
+        type_role = (
+            role
+            if role in {"prediction-quality", "prediction-selection"}
+            else name
+        )
+
+        declaration = _identification_declaration(
+            first,
+            file=file_template,
+            identifier=name + "-{sample}",
+            artifact_type=(
+                "virmake.identification." + type_role + "-{sample}"
+            ),
+            module_id="identification",
+        )
+        if declaration is None:
+            continue
+
+        import re
+
+        if not re.fullmatch(r"[a-z][a-z0-9_-]*", name):
+            raise ValueError(
+                f"artifact role {role!r} has no address-safe family name: "
+                f"{name!r}"
+            )
+        previous_role = family_names.get(name)
+        if previous_role is not None:
+            raise ValueError(
+                f"family name collision between {previous_role!r} "
+                f"and {role!r}: {name!r}"
+            )
+        family_names[name] = role
+
+        values = []
+        for member in members:
+            if (
+                member.kind != first.kind
+                or member.required_columns != first.required_columns
+            ):
+                raise ValueError(
+                    f"inconsistent verification contract for role {role!r}"
+                )
+
+            # Verify that the template describes the retained inventory,
+            # rather than introducing a second publication contract.
+            expected_path = file_template.replace(
+                "{sample}", member.sample_id
+            )
+            if member.path != expected_path:
+                raise ValueError(
+                    f"inventory/template mismatch: {member.path!r} "
+                    f"!= {expected_path!r}"
+                )
+            values.append(member.sample_id)
+
+        declarations.append(
+            {
+                "for_each": {
+                    "dimension": "sample",
+                    "values": values,
+                },
+                "sanitize": True,
+                **declaration,
+            }
+        )
+
+    cohort_names = {
+        "clusters": "clusters",
+        "votu-id-mapping": "votu-id-mapping",
+        "cohort-prediction-quality": "cohort-prediction-quality",
+        "dereplication-summary": "dereplication-summary",
+    }
+
+    for artifact in cohort:
         if artifact.kind == "fasta":
             continue
 
-        if artifact.kind == "checkv-quality":
-            artifact_format = "bio.checkv_quality_summary"
-            # The dedicated verifier accepts header-only reports by default.
-
-        elif artifact.kind == "json":
-            artifact_format = "json"
-            if artifact.role == "provenance":
-                criteria = {
-                    "keys": [
-                        "schema_version",
-                        "producer",
-                        "inputs",
-                        "parameters",
-                        "artifacts",
-                        "summary",
-                    ],
-                }
-
-        elif artifact.kind in {
-            "tabular",
-            "virsorter2-scores",
-            "genomad-virus-summary",
-        }:
-            artifact_format = "core.tabular"
-            criteria = {
-                "sep": "\t",
-                "header": True,
-                "min_rows": 0,
-            }
-            if artifact.required_columns:
-                criteria["columns"] = list(artifact.required_columns)
-
-        elif artifact.kind == "genomad-summary-file":
-            if PurePosixPath(artifact.path).suffix != ".tsv":
-                # Retain non-table summary files without guessing their format.
-                continue
-            artifact_format = "core.tabular"
-            criteria = {
-                "sep": "\t",
-                "header": True,
-                "min_rows": 0,
-            }
-
+        if artifact.role == "provenance":
+            identifier = "identification-provenance"
+            artifact_type = "virmake.identification.provenance"
+            module_id = "identification"
+        elif artifact.role in cohort_names:
+            name = cohort_names[artifact.role]
+            identifier = "galah-" + name
+            artifact_type = "virmake.dereplication.galah." + name
+            module_id = "dereplication"
         else:
             raise ValueError(
-                f"unsupported identification artifact kind: {artifact.kind!r}"
+                f"unsupported cohort artifact role: {artifact.role!r}"
             )
 
-        declaration = {
-            "file": artifact.path,
-            "id": artifact_id(artifact),
-            "type": artifact.artifact_type,
-            "format": artifact_format,
-            "module_id": "identification",
-            "schema_version": "1.0",
-        }
-        if criteria is not None:
-            declaration["criteria"] = criteria
-        declarations.append(declaration)
+        declaration = _identification_declaration(
+            artifact,
+            file=artifact.path,
+            identifier=identifier,
+            artifact_type=artifact_type,
+            module_id=module_id,
+        )
+        if declaration is not None:
+            declarations.append(declaration)
+
+    if not declarations:
+        raise ValueError("IDENTIFICATION has no verification declarations")
 
     return {
         "producer": {
