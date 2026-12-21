@@ -386,7 +386,8 @@ rule checkv:
                 --name checkv \
                 --status "$STATUS" \
                 --output {output.execution:q} \
-                -- checkv --version
+                -- python -c \
+                'from importlib.metadata import version; print("CheckV " + version("checkv"))'
 
             python {input.publish:q} checkv \
                 --workdir {params.workdir:q} \
