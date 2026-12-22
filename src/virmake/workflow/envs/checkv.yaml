@@ -8,3 +8,4 @@ dependencies:
   - diamond=2.1.8
   - hmmer=3.3.2
   - prodigal-gv=2.6.3
+  - pyyaml

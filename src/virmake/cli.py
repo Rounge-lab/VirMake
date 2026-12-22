@@ -39,6 +39,21 @@ from virmake.testdata import download_test_data
 from . import __version__
 
 
+def _snakemake_base(rundir: pathlib.Path) -> list[str]:
+    """Common snakemake invocation prefix."""
+    return [
+        sys.executable,
+        "-m",
+        "snakemake",
+        "--snakefile",
+        str(paths.snakefile()),
+        "--directory",
+        str(rundir),
+        "--configfile",
+        str(rundir / "config" / "params.yaml"),
+    ]
+
+
 def _require_report_layout(rundir: pathlib.Path) -> pathlib.Path:
     """Require prepared report configuration without creating it implicitly."""
     layout = rundir / "config" / "report_layout.yml"
@@ -110,21 +125,6 @@ def _conda_prefix(rundir: pathlib.Path, assume_yes: bool) -> pathlib.Path:
     with open(rundir / "config" / "config.yaml", "w") as fh:
         yaml.safe_dump(profile, fh, sort_keys=False)
     return prefix
-
-
-def _snakemake_base(rundir: pathlib.Path) -> list[str]:
-    """Common snakemake invocation prefix (package Snakefile, run dir, params)."""
-    return [
-        sys.executable,
-        "-m",
-        "snakemake",
-        "--snakefile",
-        str(paths.snakefile()),
-        "--directory",
-        str(rundir),
-        "--configfile",
-        str(rundir / "config" / "params.yaml"),
-    ]
 
 
 def _run_snakemake(cmd: list[str], description: str) -> float:
@@ -518,8 +518,6 @@ def setup_dbs(rundir, threads, dryrun, clean, yes):
         "--cores",
         str(threads),
         "SETUP_DB",
-        "--forcerun",
-        "refseq",
     ]
     if dryrun:
         cmd.append("-n")
@@ -595,6 +593,7 @@ def run_workflow(ctx, rundir, workflow, cores, slurm, dryrun, account):
         "--cores",
         str(cores),
     ]
+
     if slurm:
         slurm_profile_path = rundir / "config" / "slurm" / "config.yaml"
         if not slurm_profile_path.is_file():
@@ -622,8 +621,6 @@ def run_workflow(ctx, rundir, workflow, cores, slurm, dryrun, account):
         cmd.append("-n")
     cmd += list(ctx.args)
 
-    # Invocation-local selection; never persist this in params.yaml.
-    # --forcerun targets these rules without forcing their upstream producers.
     cmd += [
         "--config",
         f"report_target={workflow}",

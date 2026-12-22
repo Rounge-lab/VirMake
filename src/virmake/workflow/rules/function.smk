@@ -19,10 +19,16 @@ rule dramv_annotate:
     Performs Functional annotation with DRAMv
     """
     input:
-        vs_annotations=config["path"]["output"]
-        + "/virsorter_for_dram/for-dramv/viral-affi-contigs-for-dramv.tab",
-        vs_seqs=config["path"]["output"]
-        + "/virsorter_for_dram/for-dramv/final-viral-combined-for-dramv.fa",
+        vs_annotations=(
+            config["path"]["output"]
+            + "/identification/virsorter2_for_dram"
+            + "/viral-affi-contigs-for-dramv.tab"
+        ),
+        vs_seqs=(
+            config["path"]["output"]
+            + "/identification/virsorter2_for_dram"
+            + "/final-viral-combined-for-dramv.fa"
+        ),
         DRAM_config=config["path"]["database"]["DRAM"] + "/DRAM.config",
     output:
         dir=directory(config["path"]["output"] + "/DRAMv/annotations/"),

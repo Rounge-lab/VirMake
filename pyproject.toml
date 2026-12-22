@@ -112,13 +112,10 @@ devtools = { features = ["devtools"], solve-group = "default" }
 
 [tool.pixi.feature.dbtools.dependencies]
 python = "3.14.*"
-
-[tool.pixi.feature.dbtools.pypi-dependencies]
-dbmgr = { git = "https://github.com/Rounge-lab/dbmgr", rev = "019474e" }
-pytest = ">=8"
+pyyaml = ">=6"
 
 [tool.pixi.feature.dbtools.tasks]
-db-test = "python -m pytest tests/dbtools"
+database-baseline = { cmd = "python devtools/database_baseline.py", description = "Generate packaged database expectations from a tested developer installation" }
 
 [tool.pixi.feature.devtools.pypi-dependencies]
 snakevision = ">=1.1"
@@ -153,7 +150,6 @@ lint-fix = { depends-on = [
 ] }
 
 pytest = "pytest --ignore=tests/dbtools --cov=virmake --cov-report=term-missing"
-db-tests = "pixi run -e dbtools db-test"
 test = { depends-on = ["lint", "pytest"] }
 smoke = { cmd = "virmake prep .smoke --test-data --yes --force && virmake run .smoke all --dryrun" }
 

@@ -1,42 +1,196 @@
-from scripts.workflow_utils import get_samples, get_min_quality, get_assembly_loc
+import shlex
+import json
+import yaml
+
+from virmake import __version__
+from scripts.identification_spec import (
+    build_identification_spec,
+    identification_artifacts,
+    sample_artifacts,
+)
+from scripts.identification_provenance import write_identification_provenance
+from scripts.workflow_utils import (
+    get_samples,
+    get_min_quality,
+    get_assembly_loc,
+    read_sample_ids,
+)
+from pathlib import Path
 
 sample_table, SAMPLE = get_samples(config["path"]["samples"])
 
+OUTPUT = Path(config["path"]["output"])
+
+IDENTIFICATION_QC_INPUTS = (
+    [str(OUTPUT / "qc_manifest.json")] if read_sample_ids(sample_table) else []
+)
+IDENTIFIER_VERSION = str(
+    OUTPUT / "identification" / "work" / "versions" / "{sample}.identifier.json"
+)
+
+# Databases
+VS2_DATA = str(Path(config["db_root"]).expanduser().resolve() / "virsorter2" / "data")
+VS2_CHECK = str(OUTPUT / "database_checks" / "virsorter2.json")
+GENOMAD_DATA = str(
+    Path(config["db_root"]).expanduser().resolve() / "genomad" / "data" / "genomad_db"
+)
+GENOMAD_CHECK = str(OUTPUT / "database_checks" / "genomad.json")
+CHECKV_DATA = str(
+    Path(config["db_root"]).expanduser().resolve() / "checkv" / "data" / "checkv-db"
+)
+CHECKV_CHECK = str(OUTPUT / "database_checks" / "checkv.json")
+
+
+# Helpers
+def identifier_fasta(wildcards):
+    if wildcards.id_tool not in {"virsorter", "genomad"}:
+        raise ValueError(f"unsupported identification tool: {wildcards.id_tool!r}")
+    return str(
+        OUTPUT / "identification" / "viral_contigs" / f"{wildcards.sample}.fasta"
+    )
+
+
+def identifier_table_dependency(wildcards):
+    table = Path(identifier_table(wildcards))
+    if wildcards.id_tool == "genomad":
+        return str(table.parent)
+    return str(table)
+
+
+def identifier_table(wildcards):
+    if wildcards.id_tool == "virsorter":
+        return str(
+            OUTPUT
+            / "identification"
+            / "work"
+            / "virsorter2_inputs"
+            / wildcards.sample
+            / "final-viral-boundary.tsv"
+        )
+    if wildcards.id_tool == "genomad":
+        return str(
+            OUTPUT
+            / "identification"
+            / "genomad"
+            / wildcards.sample
+            / "summary"
+            / "virus_summary.tsv"
+        )
+    raise ValueError(f"unsupported identification tool: {wildcards.id_tool!r}")
+
+
+def identification_sample_dependencies(wildcards):
+    """Static retained sample outputs; no inventory reads during DAG creation."""
+    return [
+        str(OUTPUT / artifact.path)
+        for sample_id in SAMPLE
+        for artifact in sample_artifacts(sample_id, config["identifier"])
+    ]
+
+
+def identification_summary_dependencies(wildcards):
+    if config["identifier"] != "genomad":
+        return []
+    return [
+        str(OUTPUT / "identification" / "genomad" / sample_id / "summary")
+        for sample_id in SAMPLE
+    ]
+
+
+def identification_inventory_dependencies(wildcards):
+    if config["identifier"] != "genomad":
+        return []
+    return [
+        str(
+            OUTPUT / "identification" / "genomad" / sample_id / "summary_inventory.json"
+        )
+        for sample_id in SAMPLE
+    ]
+
+
+def identification_retained_artifacts():
+    """Read inventories only after their declared producers have finished."""
+    summary_files = None
+
+    if config["identifier"] == "genomad":
+        summary_files = {}
+        for sample_id in SAMPLE:
+            path = (
+                OUTPUT
+                / "identification"
+                / "genomad"
+                / sample_id
+                / "summary_inventory.json"
+            )
+            document = json.loads(path.read_text(encoding="utf-8"))
+            if (
+                not isinstance(document, dict)
+                or document.get("schema_version") != "1.0"
+                or not isinstance(document.get("summary_files"), list)
+            ):
+                raise ValueError(f"{path}: invalid geNomad inventory")
+            summary_files[sample_id] = document["summary_files"]
+
+    return identification_artifacts(
+        list(SAMPLE),
+        config["identifier"],
+        genomad_summary_files=summary_files,
+    )
+
+
+def identification_verification_inputs(wildcards):
+    # When incomplete, get() suspends evaluation and schedules the checkpoint.
+    # Inventory reads happen only after checkpoint completion.
+    checkpoint_job = checkpoints.write_identification_spec.get()
+
+    return [
+        str(checkpoint_job.output.spec),
+        *(
+            str(OUTPUT / artifact.path)
+            for artifact in identification_retained_artifacts()
+        ),
+    ]
+
+
 # VIRAL IDENTIFICATION #
+if config["identifier"] == "genomad":
 
+    ruleorder: genomad > virsorter
 
-rule IDENTIFICATION:
-    input:
-        config["path"]["output"] + "/dereplication/old_to_new_ids.tsv",
-    output:
-        config["path"]["temp"] + "/finished_IDENTIFICATION",
-    threads: 1
-    resources:
-        mem_mb=config["memory"]["small"],
-        runtime=config["time"]["tiny"],
-    message:
-        "[IDENTIFICATION] Finished identification of viral contigs"
-    shell:
-        """
-        touch {output}
-        """
+elif config["identifier"] == "virsorter2":
+
+    ruleorder: virsorter > genomad
+
+else:
+    raise ValueError(f"unsupported identifier: {config['identifier']!r}")
 
 
 rule virsorter:
-    # performs viral identification with virsorter2
+    """Run VirSorter2 and publish selected outputs from job-owned work."""
     input:
         assembly_output=lambda w: get_assembly_loc(
-            w, sample_table, config["assembler"], config["path"]["output"]
+            w,
+            sample_table,
+            config["assembler"],
+            config["path"]["output"],
         ),
-        flag=config["path"]["database"]["virsorter2"] + "/flag",
+        database_check=VS2_CHECK,
+        publish=config["path"]["scripts"] + "/publish_identification.py",
+        provenance=config["path"]["scripts"] + "/assembly_provenance.py",
     output:
-        dir=directory(config["path"]["output"] + "/virsorter/{sample}/"),
-        viral_combined=config["path"]["output"]
-        + "/virsorter/{sample}/final-viral-combined.fa",
-        viral_boundary=config["path"]["output"]
-        + "/virsorter/{sample}/final-viral-boundary.tsv",
-        virus_predictions=config["path"]["output"] + "/virsorter/{sample}/viruses.fasta",
-        virus_table=config["path"]["output"] + "/virsorter/{sample}/virus_table.tsv",
+        viral_scores=(
+            config["path"]["output"]
+            + "/identification/virsorter2/{sample}-final-viral-score.tsv"
+        ),
+        viral_boundary=temp(
+            config["path"]["output"]
+            + "/identification/work/virsorter2_inputs/{sample}"
+            + "/final-viral-boundary.tsv"
+        ),
+        virus_predictions=(
+            config["path"]["output"] + "/identification/viral_contigs/{sample}.fasta"
+        ),
+        version=temp(IDENTIFIER_VERSION),
     log:
         config["path"]["log"] + "/virsorter/{sample}.log",
     benchmark:
@@ -48,30 +202,50 @@ rule virsorter:
         mem_mb=config["memory"]["tiny"],
         runtime=config["time"]["long"],
     params:
+        workdir=(config["path"]["output"] + "/identification/work/virsorter2/{sample}"),
         cutoff_length=config["virsorter2"]["id"]["min_length"],
         cutoff_score=config["virsorter2"]["id"]["min_score"],
         groups=config["virsorter2"]["id"]["viral_groups"],
-        db_dir=config["path"]["database"]["virsorter2"],
-        dummy_boundary=config["path"]["virmake"]
-        + "/resources/dummy/viral-boundary-dummy.tsv",
+        db_dir=VS2_DATA,
     shell:
-        """
-        virsorter run -w {output.dir} \
-            -j {threads} --include-groups "{params.groups}" \
-            --min-length {params.cutoff_length} \
-            --min-score {params.cutoff_score} \
-            --db-dir {params.db_dir} \
-            -i {input.assembly_output} &>{log} \
-            || cp {params.dummy_boundary} {output.viral_boundary} \
-            && touch {output.viral_combined}
+        r"""
+        (
+            set -euo pipefail
 
-        cp {output.viral_combined} {output.virus_predictions}
-        cp {output.viral_boundary} {output.virus_table}
+            # Clean only this producer's execution scratch.
+            rm -rf -- {params.workdir:q}
+            mkdir -p {params.workdir:q}
+
+            # Run virsorter
+            virsorter run \
+                -w {params.workdir:q} \
+                -j {threads} \
+                --include-groups {params.groups:q} \
+                --min-length {params.cutoff_length} \
+                --min-score {params.cutoff_score} \
+                --db-dir {params.db_dir:q} \
+                -i {input.assembly_output:q}
+
+            # Provenance
+            python {input.provenance:q} tool \
+                --name virsorter2 \
+                --output {output.version:q} \
+                -- virsorter --version
+
+            # Publication
+            python {input.publish:q} virsorter2 \
+                --workdir {params.workdir:q} \
+                --scores {output.viral_scores:q} \
+                --boundary {output.viral_boundary:q} \
+                --canonical-fasta {output.virus_predictions:q}
+
+            rm -rf -- {params.workdir:q}
+        ) >{log:q} 2>&1
         """
 
 
 rule genomad:
-    # Run geNomad and publish sample-independent output names.
+    # Retain summary data, relocating the viral FASTA to its canonical path.
     input:
         assembly_output=lambda w: get_assembly_loc(
             w,
@@ -79,10 +253,21 @@ rule genomad:
             config["assembler"],
             config["path"]["output"],
         ),
-        flag=config["path"]["database"]["genomad"] + "/flag",
+        database_check=GENOMAD_CHECK,
+        publish=config["path"]["scripts"] + "/publish_genomad.py",
+        provenance=config["path"]["scripts"] + "/assembly_provenance.py",
     output:
-        virus_predictions=(config["path"]["output"] + "/genomad/{sample}/viruses.fasta"),
-        virus_table=(config["path"]["output"] + "/genomad/{sample}/virus_table.tsv"),
+        virus_predictions=(
+            config["path"]["output"] + "/identification/viral_contigs/{sample}.fasta"
+        ),
+        summary=directory(
+            config["path"]["output"] + "/identification/genomad/{sample}/summary"
+        ),
+        inventory=(
+            config["path"]["output"]
+            + "/identification/genomad/{sample}/summary_inventory.json"
+        ),
+        version=temp(IDENTIFIER_VERSION),
     log:
         config["path"]["log"] + "/genomad/{sample}.log",
     benchmark:
@@ -94,74 +279,75 @@ rule genomad:
         mem_mb=config["memory"]["big"],
         runtime=config["time"]["normal"],
     params:
-        workdir=config["path"]["output"] + "/genomad/{sample}/work",
-        db_dir=config["path"]["database"]["genomad"] + "/genomad_db",
+        workdir=(config["path"]["output"] + "/identification/work/genomad/{sample}"),
+        db_dir=GENOMAD_DATA,
     shell:
         r"""
         (
+            set -euo pipefail
+
+            # Each attempt starts fresh; resume is not implemented.
+            rm -rf -- {params.workdir:q}
+            mkdir -p {params.workdir:q}
+
+            # Running genomad
             genomad end-to-end \
                 {input.assembly_output:q} \
                 {params.workdir:q} \
                 {params.db_dir:q} \
                 --threads {threads}
 
-            python {config[path][scripts]:q}/publish_genomad.py \
+            # Provenance
+            python {input.provenance:q} tool \
+                --name genomad \
+                --output {output.version:q} \
+                -- genomad --version
+
+            # Publishing
+            python {input.publish:q} \
                 --workdir {params.workdir:q} \
                 --fasta {output.virus_predictions:q} \
-                --table {output.virus_table:q}
+                --summary {output.summary:q} \
+                --inventory {output.inventory:q}
+
+            rm -rf -- {params.workdir:q}
         ) >{log:q} 2>&1
         """
 
 
-# rule vibrant:
-#     # performs the first pass of viral identification with VIBRANT
-#     input:
-#         assembly_output = lambda w: get_assembly_loc(w, sample_table, config["assembler"], config["path"]["output"]),
-#         flag=config["path"]["database"]["vibrant"] + "/flag",
-#     output:
-#     params:
-#         db_dir=config["path"]["database"]["vibrant"] + "/databases",
-#         files_dir=config["path"]["database"]["vibrant"] + "/files",
-#         virome=vibrant_virome(config["vibrant"]["is_virome"]),
-#     conda:
-#         config["path"]["envs"] + "/vibrant.yaml"
-#     message:
-#     log:
-#         config["path"]["log"] + "/vibrant/{sample}.log",
-#     benchmark:
-#         config["path"]["benchmark"] + "/vibrant/{sample}.txt"
-#     threads: config["threads"]
-#     resources:
-#         mem_mb=config["memory"]["big"],
-#         runtime=config["time"]["normal"],
-#     shell:
-#         """
-#         VIBRANT_run.py -i {input}\
-#             -t {threads}\
-#             -folder {output.dir}\
-#             -d {params.db_dir}\
-#             -m {params.files_dir}\
-#             {params.virome}\
-#             &> {log}
-#     """
-
-
 rule checkv:
-    # performs Quality control on identified viral sequences
+    """Evaluate identifier calls and publish explicit CheckV tables."""
     input:
-        virus_predictions=config["path"]["output"] + "/{id_tool}/{sample}/viruses.fasta",
-        flag=config["path"]["database"]["checkv"] + "/flag",
+        virus_predictions=(
+            config["path"]["output"] + "/identification/viral_contigs/{sample}.fasta"
+        ),
+        database_check=CHECKV_CHECK,
+        publish=config["path"]["scripts"] + "/publish_identification.py",
+        empty_summary=(
+            config["path"]["virmake"] + "/resources/dummy/quality_summary_dummy.tsv"
+        ),
+        empty_contamination=(
+            config["path"]["virmake"] + "/resources/dummy/contamination_dummy.tsv"
+        ),
+        execution_script=(config["path"]["scripts"] + "/identification_execution.py"),
+        tool_provenance=(config["path"]["scripts"] + "/assembly_provenance.py"),
     output:
-        dir=directory(config["path"]["output"] + "/checkv/{id_tool}/{sample}/"),
-        summary=config["path"]["output"]
-        + "/checkv/{id_tool}/{sample}/quality_summary.tsv",
-        contamination=config["path"]["output"]
-        + "/checkv/{id_tool}/{sample}/contamination.tsv",
-        combined=config["path"]["output"] + "/checkv/{id_tool}/{sample}/combined.fna",
+        summary=(
+            config["path"]["output"]
+            + "/identification/checkv/{sample}_quality_summary.tsv"
+        ),
+        contamination=temp(
+            config["path"]["output"]
+            + "/identification/work/checkv_inputs/{sample}/contamination.tsv"
+        ),
+        execution=temp(
+            config["path"]["output"]
+            + "/identification/work/versions/{sample}.checkv.json"
+        ),
     log:
-        config["path"]["log"] + "/checkv/{id_tool}/{sample}.log",
+        config["path"]["log"] + "/checkv/{sample}.log",
     benchmark:
-        config["path"]["benchmark"] + "/checkv/{id_tool}/{sample}.txt"
+        config["path"]["benchmark"] + "/checkv/{sample}.txt"
     conda:
         config["path"]["envs"] + "/checkv.yaml"
     threads: config["threads"]
@@ -169,72 +355,114 @@ rule checkv:
         mem_mb=config["memory"]["small"],
         runtime=config["time"]["tiny"],
     params:
-        db_dir=config["path"]["database"]["checkv"] + "/checkv-db-v1.5",
-        dummy_quality_summary=config["path"]["virmake"]
-        + "/resources/dummy/quality_summary_dummy.tsv",
-        dummy_contamination=config["path"]["virmake"]
-        + "/resources/dummy/contamination_dummy.tsv",
+        workdir=(config["path"]["output"] + "/identification/work/checkv/{sample}"),
+        db_dir=CHECKV_DATA,
     shell:
-        """
-        mkdir -p {output.dir}
-        checkv end_to_end {input.virus_predictions} \
-            {output.dir} -t {threads} -d {params.db_dir} &>{log}
-        touch {output.dir}/proviruses.fna
-        touch {output.dir}/viruses.fna
-        cat {output.dir}/proviruses.fna {output.dir}/viruses.fna >{output.combined}
-        if [ ! -e {output.contamination} ]; then
-            cp {params.dummy_contamination} {output.contamination}
-        fi
-        if [ ! -e {output.summary} ]; then
-            cp {params.dummy_quality_summary} {output.summary}
-        fi
+        r"""
+        (
+            set -euo pipefail
+
+            # Clean only this producer's execution scratch.
+            rm -rf -- {params.workdir:q}
+            mkdir -p {params.workdir:q}
+
+            if [ ! -s {input.virus_predictions:q} ]; then
+                echo "No identifier calls; CheckV not executed."
+                head -n 1 {input.empty_summary:q} \
+                    >{params.workdir:q}/quality_summary.tsv
+                head -n 1 {input.empty_contamination:q} \
+                    >{params.workdir:q}/contamination.tsv
+                STATUS=skipped_empty
+            else
+                checkv end_to_end \
+                    {input.virus_predictions:q} \
+                    {params.workdir:q} \
+                    -t {threads} \
+                    -d {params.db_dir:q}
+                STATUS=completed
+            fi
+
+            python {input.execution_script:q} \
+                --name checkv \
+                --status "$STATUS" \
+                --output {output.execution:q} \
+                -- python -c \
+                'from importlib.metadata import version; print("CheckV " + version("checkv"))'
+
+            python {input.publish:q} checkv \
+                --workdir {params.workdir:q} \
+                --summary {output.summary:q} \
+                --contamination {output.contamination:q}
+
+            rm -rf -- {params.workdir:q}
+        ) >{log:q} 2>&1
         """
 
 
 rule reformat_virus_prediction:
     input:
-        virus_id_table=config["path"]["output"] + "/{id_tool}/{sample}/virus_table.tsv",
-        checkv_contamination=config["path"]["output"]
-        + "/checkv/{id_tool}/{sample}/contamination.tsv",
-        checkv_res=config["path"]["output"]
-        + "/checkv/{id_tool}/{sample}/quality_summary.tsv",
+        virus_id_table=identifier_table_dependency,
+        checkv_contamination=(
+            config["path"]["output"]
+            + "/identification/work/checkv_inputs/{sample}/contamination.tsv"
+        ),
+        checkv_res=(
+            config["path"]["output"]
+            + "/identification/checkv/{sample}_quality_summary.tsv"
+        ),
     output:
-        reformatted_table=config["path"]["output"]
-        + "/virus_identification/{sample}/{id_tool}_checkv_reformat.tsv",
+        reformatted_table=temp(
+            config["path"]["output"]
+            + "/identification/work/prediction_inputs/{sample}"
+            + "/{id_tool}_checkv_reformat.tsv"
+        ),
     conda:
         config["path"]["envs"] + "/tidyverse.yaml"
     threads: 1
+    params:
+        virus_id_table=identifier_table,
     script:
         "../scripts/process_viral_identification.R"
 
 
 rule filter_predicted_viruses:
+    """Select viral predictions using the existing scientific parameters."""
     input:
-        virus_pred_tables=config["path"]["output"]
-        + "/virus_identification/{sample}/"
-        + config["identifier"].strip("2")
-        + "_checkv_reformat.tsv",
+        virus_pred_tables=(
+            config["path"]["output"]
+            + "/identification/work/prediction_inputs/{sample}/"
+            + {"virsorter2": "virsorter", "genomad": "genomad"}[config["identifier"]]
+            + "_checkv_reformat.tsv"
+        ),
     output:
-        gathered_qual=config["path"]["output"]
-        + "/virus_identification/{sample}/gathered_quality_tables.tsv",
-        representative_selection=config["path"]["output"]
-        + "/virus_identification/{sample}/representative_virus_predictions.tsv",
-        regions=config["path"]["output"]
-        + "/virus_identification/{sample}/predicted_viruses.bed",
+        gathered_qual=(
+            config["path"]["output"]
+            + "/identification/predictions/{sample}/gathered_quality_tables.tsv"
+        ),
+        representative_selection=(
+            config["path"]["output"]
+            + "/identification/predictions/{sample}"
+            + "/representative_virus_predictions.tsv"
+        ),
+        regions=temp(
+            config["path"]["output"]
+            + "/identification/work/prediction_regions/{sample}.bed"
+        ),
     conda:
         config["path"]["envs"] + "/tidyverse.yaml"
     threads: 1
     params:
         checkv_quality=get_min_quality(config["quality_threshold"]),
         overlap_threshold=0.1,
-        length_selection="min_length",  ## min_length or max_length
-        tool_combination="all",  ## any or all
+        length_selection="min_length",
+        tool_combination="all",
         remove_lt2gene=True,
     script:
         "../scripts/select_viral_predictions.R"
 
 
 rule extract_predicted_viruses:
+    """Extract selected regions from the sample's assembly."""
     input:
         contigs=lambda w: get_assembly_loc(
             w,
@@ -244,21 +472,20 @@ rule extract_predicted_viruses:
         ),
         regions=(
             config["path"]["output"]
-            + "/virus_identification/{sample}/predicted_viruses.bed"
+            + "/identification/work/prediction_regions/{sample}.bed"
         ),
+        extract=config["path"]["scripts"] + "/extract_viral_regions.py",
     output:
         predicted_viruses=(
             config["path"]["output"]
-            + "/virus_identification/{sample}/predicted_viruses.fasta"
+            + "/identification/predicted_viruses/{sample}.fasta"
         ),
     conda:
         config["path"]["envs"] + "/DRAMv.yaml"
     threads: 1
-    params:
-        extract=(config["path"]["scripts"] + "/extract_viral_regions.py"),
     shell:
         """
-        python {params.extract:q} \
+        python {input.extract:q} \
             --fasta {input.contigs:q} \
             --bed {input.regions:q} \
             --output {output.predicted_viruses:q}
@@ -266,71 +493,60 @@ rule extract_predicted_viruses:
 
 
 rule gather_checkV_summaries:
+    """Gather selected prediction quality and prepare Galah quality input."""
     input:
         gathered_qual=expand(
             config["path"]["output"]
-            + "/virus_identification/{sample}/gathered_quality_tables.tsv",
+            + "/identification/predictions/{sample}/gathered_quality_tables.tsv",
             sample=SAMPLE,
         ),
+        helper=config["path"]["scripts"] + "/gather_checkv.py",
     output:
-        checkV_gathered=config["path"]["output"] + "/dereplication/checkV_summary.tsv",
-        checkM_format=config["path"]["output"] + "/dereplication/checkM_summary.tsv",
-    conda:
-        config["path"]["envs"] + "/tidyverse.yaml"
-    script:
-        "../scripts/gather_checkV.R"
-
-
-rule clear_galah_input_folder:
-    input:
-        checkV_gathered=config["path"]["output"] + "/dereplication/checkV_summary.tsv",
-    output:
-        clear_flag=temp(config["path"]["output"] + "/dereplication/clear_input.flag"),
-    params:
-        dir_comb=config["path"]["output"] + "/dereplication/split/",
-    shell:
-        """
-        if [ -d {params.dir_comb} ]; then
-            if [ "$(ls -A {params.dir_comb})" ]; then
-                for file in {params.dir_comb}*; do rm "$file"; done
-            fi
-        else
-            if [ ! -d {params.dir_comb} ]; then
-                mkdir {params.dir_comb}
-            fi
-        fi
-
-        touch {output.clear_flag}
-        """
-
-
-rule split_fasta_for_galah:
-    input:
-        predicted_viruses=config["path"]["output"]
-        + "/virus_identification/{sample}/predicted_viruses.fasta",
-        clear_flag=config["path"]["output"] + "/dereplication/clear_input.flag",
-    output:
-        split_flag=temp(
-            config["path"]["output"] + "/dereplication/split_flags/{sample}.flag"
+        checkV_gathered=(
+            config["path"]["output"] + "/identification/galah/prediction_quality.tsv"
         ),
+        checkM_format=temp(
+            config["path"]["output"]
+            + "/identification/work/galah_inputs/checkM_summary.tsv"
+        ),
+    conda:
+        config["path"]["envs"] + "/checkv.yaml"
+    threads: 1
     params:
-        split_dir=config["path"]["output"] + "/dereplication/split/",
+        input_arguments=lambda wildcards, input: " ".join(
+            "--input " + shlex.quote(str(path)) for path in input.gathered_qual
+        ),
     shell:
         """
-        awk -v FOLDER="{params.split_dir}/" '/^>/ {{ file=FOLDER substr($1,2) ".fna" }} {{ print > file }}' {input.predicted_viruses}
-        touch {output.split_flag}
+        python {input.helper:q} \
+            {params.input_arguments} \
+            --gathered {output.checkV_gathered:q} \
+            --checkm {output.checkM_format:q}
         """
 
 
 rule dereplication:
+    """Run Galah and publish representatives, membership, and ID mapping."""
     input:
-        split_flag=expand(
-            config["path"]["output"] + "/dereplication/split_flags/{sample}.flag",
+        predicted_viruses=expand(
+            config["path"]["output"]
+            + "/identification/predicted_viruses/{sample}.fasta",
             sample=SAMPLE,
         ),
-        checkM_format=config["path"]["output"] + "/dereplication/checkM_summary.tsv",
+        checkM_format=(
+            config["path"]["output"]
+            + "/identification/work/galah_inputs/checkM_summary.tsv"
+        ),
+        helper=config["path"]["scripts"] + "/run_galah.py",
+        publisher=config["path"]["scripts"] + "/publish_identification.py",
+        tool_provenance=(config["path"]["scripts"] + "/assembly_provenance.py"),
     output:
-        clusters=config["path"]["output"] + "/dereplication/galah_clusters.tsv",
+        genomes=(config["path"]["output"] + "/identification/galah/vOTUs.fasta"),
+        clusters=(config["path"]["output"] + "/identification/galah/clusters.tsv"),
+        contig_id_file=(
+            config["path"]["output"] + "/identification/galah/old_to_new_ids.tsv"
+        ),
+        summary=(config["path"]["output"] + "/identification/galah/summary.json"),
     log:
         config["path"]["log"] + "/dereplication/dereplication.log",
     benchmark:
@@ -342,68 +558,63 @@ rule dereplication:
         mem_mb=config["memory"]["big"],
         runtime=config["time"]["big"],
     params:
-        dir_comb=config["path"]["output"] + "/dereplication/split/",
+        input_arguments=lambda wildcards, input: " ".join(
+            "--input " + shlex.quote(str(path)) for path in input.predicted_viruses
+        ),
+        workdir=(config["path"]["output"] + "/identification/work/galah"),
         qual_formula="completeness-5contamination",
         ani=config["dereplication"]["ani"],
         precluster_ani=config["dereplication"]["precluster_ani"],
         min_aligned_fraction=config["dereplication"]["min_aligned_fraction"],
+        votu_start=config["dereplication"]["vOTU_num_start"],
+        votu_prefix=str(config["dereplication"]["vOTU_prefix"]),
+        votu_suffix=str(config["dereplication"]["vOTU_suffix"]),
+        votu_width=config["dereplication"]["vOTU_num_len"],
     shell:
-        """
-        galah cluster \
-            --genome-fasta-directory {params.dir_comb} \
-            --output-cluster-definition {output.clusters} \
+        r"""
+        python {input.helper:q} \
+            {params.input_arguments} \
+            --quality {input.checkM_format:q} \
+            --workdir {params.workdir:q} \
+            --fasta {output.genomes:q} \
+            --clusters {output.clusters:q} \
+            --mapping {output.contig_id_file:q} \
+            --summary {output.summary:q} \
             --ani {params.ani} \
             --precluster-ani {params.precluster_ani} \
             --min-aligned-fraction {params.min_aligned_fraction} \
-            --checkm-tab-table {input.checkM_format} \
-            --quality-formula {params.qual_formula} \
-            --threads {threads} &>{log}
-        """
-
-
-rule collect_repr_viral_seqs:
-    input:
-        galah_clusters=config["path"]["output"] + "/dereplication/galah_clusters.tsv",
-    output:
-        tmp2=temp(config["path"]["output"] + "/dereplication/rename_these.fasta"),
-        genomes=config["path"]["output"] + "/dereplication/repr_viral_seqs.fasta",
-        contig_id_file=config["path"]["output"] + "/dereplication/old_to_new_ids.tsv",
-    params:
-        votu_num_start=config["dereplication"]["vOTU_num_start"],
-        vOTU_prefix=config["dereplication"]["vOTU_prefix"],
-        vOTU_suffix=config["dereplication"]["vOTU_suffix"],
-        vOTU_num_len=config["dereplication"]["vOTU_num_len"],
-        script=config["path"]["scripts"] + "/rename_fasta.py",
-    shell:
-        """
-        [ -f {output.genomes} ] && rm {output.genomes}
-        [ -f {output.tmp2} ] && rm {output.tmp2}
-
-        cat $(cut -f -1 {input.galah_clusters} | sort -u) >>{output.tmp2}
-
-        python3 {params.script} \
-            -i {output.tmp2} \
-            --pre "{params.vOTU_prefix}" \
-            --pos "{params.vOTU_suffix}" \
-            -o {output.genomes} \
-            -s {params.votu_num_start} \
-            --int_length {params.vOTU_num_len} \
-            --contig_id_file {output.contig_id_file}
+            --quality-formula {params.qual_formula:q} \
+            --threads {threads} \
+            --prefix={params.votu_prefix:q} \
+            --suffix={params.votu_suffix:q} \
+            --start {params.votu_start} \
+            --width {params.votu_width} \
+            >{log:q} 2>&1
         """
 
 
 rule virsorter_for_dram:
-    # Runs virsorter2 on the vOTUs
+    """Prepare vOTUs for DRAMv and the post-VirSorter2 CheckV pass."""
     input:
-        genomes=config["path"]["output"] + "/dereplication/repr_viral_seqs.fasta",
-        flag=config["path"]["database"]["virsorter2"] + "/flag",
+        genomes=(config["path"]["output"] + "/identification/galah/vOTUs.fasta"),
+        database_check=VS2_CHECK,
+        publish=config["path"]["scripts"] + "/publish_identification.py",
     output:
-        dir=directory(config["path"]["output"] + "/virsorter_for_dram/"),
-        vs_annotations=config["path"]["output"]
-        + "/virsorter_for_dram/for-dramv/viral-affi-contigs-for-dramv.tab",
-        vs_seqs=config["path"]["output"]
-        + "/virsorter_for_dram/for-dramv/final-viral-combined-for-dramv.fa",
-        finished=config["path"]["output"] + "/virsorter_for_dram/finished",
+        vs_annotations=(
+            config["path"]["output"]
+            + "/identification/virsorter2_for_dram"
+            + "/viral-affi-contigs-for-dramv.tab"
+        ),
+        vs_seqs=(
+            config["path"]["output"]
+            + "/identification/virsorter2_for_dram"
+            + "/final-viral-combined-for-dramv.fa"
+        ),
+        checkv_seqs=temp(
+            config["path"]["output"]
+            + "/identification/work/votu_checkv_inputs"
+            + "/final-viral-combined.fa"
+        ),
     log:
         config["path"]["log"] + "/virsorter_for_dram.log",
     benchmark:
@@ -415,35 +626,64 @@ rule virsorter_for_dram:
         mem_mb=config["memory"]["normal"],
         runtime=config["time"]["big"],
     params:
+        workdir=(config["path"]["output"] + "/identification/work/virsorter2_for_dram"),
         cutoff_length=config["virsorter2"]["for_dramv"]["min_length"],
         cutoff_score=config["virsorter2"]["for_dramv"]["min_score"],
         groups=config["virsorter2"]["for_dramv"]["viral_groups"],
-        db_dir=config["path"]["database"]["virsorter2"],
+        db_dir=VS2_DATA,
     shell:
-        """
-        mkdir -p {output.dir}
-        virsorter run -w {output.dir} \
-            -j {threads} --include-groups "{params.groups}" \
-            --seqname-suffix-off \
-            --viral-gene-enrich-off \
-            --prep-for-dramv \
-            --min-length {params.cutoff_length} \
-            --min-score {params.cutoff_score} \
-            --keep-original-seq all \
-            --db-dir {params.db_dir} \
-            -i {input.genomes} &>{log}
-        touch {output.finished}
+        r"""
+        (
+            set -euo pipefail
+
+            rm -rf -- {params.workdir:q}
+            mkdir -p {params.workdir:q}
+
+            virsorter run \
+                -w {params.workdir:q} \
+                -j {threads} \
+                --include-groups {params.groups:q} \
+                --seqname-suffix-off \
+                --viral-gene-enrich-off \
+                --prep-for-dramv \
+                --min-length {params.cutoff_length} \
+                --min-score {params.cutoff_score} \
+                --keep-original-seq all \
+                --db-dir {params.db_dir:q} \
+                -i {input.genomes:q}
+
+            python {input.publish:q} virsorter-for-dram \
+                --workdir {params.workdir:q} \
+                --annotations {output.vs_annotations:q} \
+                --dram-fasta {output.vs_seqs:q} \
+                --checkv-fasta {output.checkv_seqs:q}
+
+            rm -rf -- {params.workdir:q}
+        ) >{log:q} 2>&1
         """
 
 
 rule checkv_vOTU_virsorter2:
+    """Evaluate the explicit post-VirSorter2 vOTU FASTA."""
     input:
-        dir=rules.virsorter_for_dram.output.dir,
-        finished=rules.virsorter_for_dram.output.finished,
+        genomes=rules.virsorter_for_dram.output.checkv_seqs,
+        database_check=CHECKV_CHECK,
+        publish=config["path"]["scripts"] + "/publish_identification.py",
+        empty_summary=(
+            config["path"]["virmake"] + "/resources/dummy/quality_summary_dummy.tsv"
+        ),
+        empty_contamination=(
+            config["path"]["virmake"] + "/resources/dummy/contamination_dummy.tsv"
+        ),
     output:
-        dir=directory(config["path"]["output"] + "/checkv/virsorter_for_dram/"),
-        summary=config["path"]["output"]
-        + "/checkv/virsorter_for_dram/quality_summary.tsv",
+        summary=(
+            config["path"]["output"]
+            + "/identification/checkv/vOTU_quality_summary.tsv"
+        ),
+        contamination=temp(
+            config["path"]["output"]
+            + "/identification/work/votu_checkv_tables/contamination.tsv"
+        ),
     log:
         config["path"]["log"] + "/checkv_virsorter_for_dram.log",
     benchmark:
@@ -454,14 +694,183 @@ rule checkv_vOTU_virsorter2:
     resources:
         mem_mb=config["memory"]["normal"],
         runtime=config["time"]["normal"],
-    # Runs Quality control on the vOTUs after virsorter2
     params:
-        db_dir=config["path"]["database"]["checkv"] + "/checkv-db-v1.5",
+        workdir=(config["path"]["output"] + "/identification/work/checkv_votus"),
+        db_dir=CHECKV_DATA,
+    shell:
+        r"""
+        (
+            set -euo pipefail
+
+            rm -rf -- {params.workdir:q}
+            mkdir -p {params.workdir:q}
+
+            if [ ! -s {input.genomes:q} ]; then
+                echo "No post-VirSorter2 sequences; CheckV not executed."
+                head -n 1 {input.empty_summary:q} \
+                    >{params.workdir:q}/quality_summary.tsv
+                head -n 1 {input.empty_contamination:q} \
+                    >{params.workdir:q}/contamination.tsv
+            else
+                checkv end_to_end \
+                    {input.genomes:q} \
+                    {params.workdir:q} \
+                    -t {threads} \
+                    -d {params.db_dir:q}
+            fi
+
+            python {input.publish:q} checkv \
+                --workdir {params.workdir:q} \
+                --summary {output.summary:q} \
+                --contamination {output.contamination:q}
+
+            rm -rf -- {params.workdir:q}
+        ) >{log:q} 2>&1
+        """
+
+
+rule write_identification_provenance:
+    """Consolidate declared producer evidence and retained artifact inventory."""
+    input:
+        sheet=config["path"]["samples"],
+        builder=(config["path"]["scripts"] + "/identification_provenance.py"),
+        contract=config["path"]["scripts"] + "/identification_spec.py",
+        json_writer=config["path"]["scripts"] + "/assembly_provenance.py",
+        identifier_versions=expand(
+            IDENTIFIER_VERSION,
+            sample=SAMPLE,
+        ),
+        checkv_execution=expand(
+            config["path"]["output"]
+            + "/identification/work/versions/{sample}.checkv.json",
+            sample=SAMPLE,
+        ),
+        sample_artifacts=identification_sample_dependencies,
+        genomad_summaries=identification_summary_dependencies,
+        genomad_inventories=identification_inventory_dependencies,
+        genomes=rules.dereplication.output.genomes,
+        clusters=rules.dereplication.output.clusters,
+        mapping=rules.dereplication.output.contig_id_file,
+        galah_summary=rules.dereplication.output.summary,
+        prediction_quality=rules.gather_checkV_summaries.output.checkV_gathered,
+        identifier_database=(
+            GENOMAD_CHECK if config["identifier"] == "genomad" else VS2_CHECK
+        ),
+        checkv_database=CHECKV_CHECK,
+        assembly=str(OUTPUT / "assembly_manifest.json"),
+        qc=IDENTIFICATION_QC_INPUTS,
+    output:
+        provenance=str(OUTPUT / "identification" / "provenance.json"),
+    params:
+        identifier=config["identifier"],
+        producer_version=__version__,
+        prediction_selection={
+            "quality_threshold": config["quality_threshold"],
+            "checkv_quality": get_min_quality(config["quality_threshold"]),
+            "overlap_threshold": 0.1,
+            "length_selection": "min_length",
+            "tool_combination": "all",
+            "remove_lt2gene": True,
+        },
+        identifier_parameters=(
+            {"command": "genomad end-to-end"}
+            if config["identifier"] == "genomad"
+            else {
+                "command": "virsorter run",
+                "min_length": config["virsorter2"]["id"]["min_length"],
+                "min_score": config["virsorter2"]["id"]["min_score"],
+                "viral_groups": config["virsorter2"]["id"]["viral_groups"],
+            }
+        ),
+    run:
+        identifier_records = dict(
+            zip(SAMPLE, input.identifier_versions, strict=True)
+        )
+        checkv_records = dict(zip(SAMPLE, input.checkv_execution, strict=True))
+        genomad_inventories = None
+        if params.identifier == "genomad":
+            genomad_inventories = dict(
+                zip(SAMPLE, input.genomad_inventories, strict=True)
+            )
+        upstream_manifests = {"assembly": str(input.assembly)}
+        if input.qc:
+            upstream_manifests["qc"] = str(input.qc[0])
+        write_identification_provenance(
+            output.provenance,
+            sample_ids=list(SAMPLE),
+            identifier=params.identifier,
+            producer_version=params.producer_version,
+            output_dir=OUTPUT,
+            identifier_records=identifier_records,
+            checkv_records=checkv_records,
+            galah_summary=input.galah_summary,
+            database_checks={
+                params.identifier: str(input.identifier_database),
+                "checkv": str(input.checkv_database),
+            },
+            upstream_manifests=upstream_manifests,
+            parameters={
+                "identifier": dict(params.identifier_parameters),
+                "prediction_selection": dict(params.prediction_selection),
+            },
+            genomad_inventories=genomad_inventories,
+        )
+
+
+checkpoint write_identification_spec:
+    """Generate coda declarations after producer inventories are available."""
+    input:
+        sheet=config["path"]["samples"],
+        contract=config["path"]["scripts"] + "/identification_spec.py",
+        provenance=rules.write_identification_provenance.output.provenance,
+        inventories=identification_inventory_dependencies,
+        summaries=identification_summary_dependencies,
+    output:
+        spec=str(OUTPUT / "identification_spec.yaml"),
+    params:
+        producer_version=__version__,
+    run:
+        specification = build_identification_spec(
+            identification_retained_artifacts(),
+            params.producer_version,
+        )
+        destination = Path(output.spec)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(
+            yaml.safe_dump(specification, sort_keys=False),
+            encoding="utf-8",
+        )
+
+
+rule verify_identification:
+    """Verify retained identification outputs and publish a stage manifest."""
+    input:
+        retained=identification_verification_inputs,
+        qc=IDENTIFICATION_QC_INPUTS,
+        assembly=str(OUTPUT / "assembly_manifest.json"),
+    output:
+        manifest=str(OUTPUT / "identification_manifest.json"),
+    log:
+        config["path"]["log"] + "/identification_verification.log",
+    conda:
+        config["path"]["envs"] + "/coda.yaml"
+    threads: 1
+    resources:
+        mem_mb=config["memory"]["small"],
+        runtime=config["time"]["tiny"],
+    params:
+        spec=str(OUTPUT / "identification_spec.yaml"),
+        run_id=config["run_id"],
     shell:
         """
-        mkdir -p {output.dir}
-        diamond makedb --in {params.db_dir}/genome_db/checkv_reps.faa \
-            --db {params.db_dir}/genome_db/checkv_reps --threads {threads} &>{log}
-        checkv end_to_end {input.dir}/final-viral-combined.fa {output.dir} \
-            -t {threads} -d {params.db_dir} &>>{log}
+        workflow-coda verify {output.manifest:q} \
+            --spec {params.spec:q} \
+            --run-id {params.run_id:q} \
+            --on-failure fail \
+            >{log:q} 2>&1
         """
+
+
+rule IDENTIFICATION:
+    input:
+        rules.verify_identification.output.manifest,

@@ -47,7 +47,7 @@ rule build_index:
     Builds an index to prepare for mapping
     """
     input:
-        config["path"]["output"] + "/dereplication/repr_viral_seqs.fasta",
+        config["path"]["output"] + "/identification/galah/vOTUs.fasta",
     output:
         index_dir=directory(config["path"]["output"] + "/mapping/index"),
     log:
@@ -138,7 +138,7 @@ rule pileup:
     Creates simple coverage statisitcs for each sample
     """
     input:
-        genomes=config["path"]["output"] + "/dereplication/repr_viral_seqs.fasta",
+        genomes=config["path"]["output"] + "/identification/galah/vOTUs.fasta",
         bam=rules.read_mapping.output,
     output:
         basecov=config["path"]["output"]
@@ -216,7 +216,7 @@ rule instrain_profile:
     Create inStrain profiles
     """
     input:
-        genome=config["path"]["output"] + "/dereplication/repr_viral_seqs.fasta",
+        genome=config["path"]["output"] + "/identification/galah/vOTUs.fasta",
         mapping=rules.read_mapping.output,
     output:
         directory(config["path"]["output"] + "/instrain/{sample}/"),

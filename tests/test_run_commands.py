@@ -27,6 +27,20 @@ def _combined(result):
     return out
 
 
+def _command_config(cmd):
+    """Extract the single Snakemake --config argument group."""
+    assert cmd.count("--config") == 1
+    start = cmd.index("--config") + 1
+    values = []
+
+    for argument in cmd[start:]:
+        if argument.startswith("-"):
+            break
+        values.append(argument)
+
+    return dict(value.split("=", 1) for value in values)
+
+
 @pytest.fixture
 def rundir(tmp_path):
     rundir = tmp_path / "run"
@@ -152,9 +166,9 @@ class TestRun:
         assert cmd[i + 1] == str(rundir / "config")
         assert "REPORT" in cmd
         assert "ALL" not in cmd
-        assert cmd[-5:] == [
-            "--config",
-            "report_target=all",
+        assert _command_config(cmd) == {"report_target": "all"}
+
+        assert cmd[-3:] == [
             "--forcerun",
             "combine_report_manifest",
             "build_report",
@@ -202,9 +216,9 @@ class TestRun:
         cmd = snakemake_calls[0]
         assert "REPORT" in cmd
         assert target.upper() not in cmd
-        assert cmd[-5:] == [
-            "--config",
-            f"report_target={target}",
+        assert _command_config(cmd) == {"report_target": target}
+
+        assert cmd[-3:] == [
             "--forcerun",
             "combine_report_manifest",
             "build_report",
@@ -267,7 +281,7 @@ class TestPreflight:
     @pytest.mark.skipif(sys.platform == "darwin", reason="darwin warning is expected")
     def test_no_warnings_when_ready(self, rundir, tmp_path, snakemake_calls):
         db_dir, envs_dir = tmp_path / "db", tmp_path / "envs"
-        for name in ("virsorter2", "checkv"):  # identifier + quality step
+        for name in ("genomad", "checkv"):  # identifier + quality step
             d = db_dir / name
             d.mkdir(parents=True, exist_ok=True)
             (d / "flag").write_text("")
@@ -322,3 +336,38 @@ class TestSlurmAccount:
         result = CliRunner().invoke(cli, ["run", str(rundir), "--account", "ec34"])
         assert result.exit_code != 0
         assert "requires --slurm" in _combined(result)
+
+
+@pytest.mark.parametrize("command", ["envs", "db", "run"])
+def test_repeated_commands_are_stable_and_do_not_modify_params(
+    rundir, snakemake_calls, command
+):
+    params_path = rundir / "config" / "params.yaml"
+    original_params = params_path.read_bytes()
+    runner = CliRunner()
+
+    for _ in range(2):
+        result = runner.invoke(cli, [command, str(rundir)])
+        assert result.exit_code == 0, _combined(result)
+
+    # Exactly one Snakemake invocation per CLI command.
+    assert len(snakemake_calls) == 2
+
+    # No random invocation-specific arguments on subsequent executions.
+    assert snakemake_calls[0] == snakemake_calls[1]
+
+    for cmd in snakemake_calls:
+        assert not any(argument.startswith("_database_invocation=") for argument in cmd)
+
+        if command == "run":
+            assert _command_config(cmd) == {"report_target": "all"}
+            assert cmd[-3:] == [
+                "--forcerun",
+                "combine_report_manifest",
+                "build_report",
+            ]
+        else:
+            assert "--config" not in cmd
+            assert "--forcerun" not in cmd
+
+    assert params_path.read_bytes() == original_params

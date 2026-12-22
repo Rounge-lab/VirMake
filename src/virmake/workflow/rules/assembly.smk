@@ -38,6 +38,7 @@ VERSION_RECORD = ASSEMBLY_WORK + "/versions/{sample}.assembler.json"
 METAQUAST_VERSION = ASSEMBLY_WORK + "/versions/metaquast.json"
 
 REFSEQ_METADATA = str(OUTPUT / "database_setup" / "refseq-viral-fasta.json")
+REFSEQ_CHECK = str(OUTPUT / "database_checks" / "refseq-viral-fasta.json")
 
 
 def resolved_assembly_paths(wildcards):
@@ -258,6 +259,7 @@ rule metaQUAST:
         publish=config["path"]["scripts"] + "/publish_metaquast.py",
         provenance=config["path"]["scripts"] + "/assembly_provenance.py",
         artifact_contract=config["path"]["scripts"] + "/assembly_spec.py",
+        database_check=REFSEQ_CHECK,
     output:
         report=METAQUAST + "/report.tsv",
         summary=[METAQUAST + "/summary/" + name for name in SUMMARY_TABLES],
@@ -285,7 +287,7 @@ rule metaQUAST:
 
             if [ ! -f "$REFSEQ" ]; then
                 echo "ERROR: configured RefSeq FASTA is missing: $REFSEQ" >&2
-                echo "Run virmake db for this run directory to restore it." >&2
+                echo "Rebuild the shared RefSeq installation, then rerun VirMake." >&2
                 exit 1
             fi
 
@@ -331,6 +333,9 @@ rule write_assembly_provenance:
             [METAQUAST + "/report.tsv"]
             if config["rule_inclusion"]["all"]["metaquast"]
             else []
+        ),
+        database_check=(
+            [REFSEQ_CHECK] if config["rule_inclusion"]["all"]["metaquast"] else []
         ),
     output:
         provenance=str(OUTPUT / "assembly" / "provenance.json"),

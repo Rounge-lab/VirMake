@@ -41,3 +41,8 @@ def templates_dir() -> Path:
 def databases_dir() -> Path:
     """Packaged database declarations."""
     return package_root() / "resources" / "databases"
+
+
+def database_expectations_dir() -> Path:
+    """Packaged database expectation manifests."""
+    return package_root() / "resources" / "databases" / "expected"

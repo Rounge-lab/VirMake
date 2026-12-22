@@ -27,9 +27,13 @@ rule get_vOTU_stats:
     input:
         # taxonomy=config["path"]["output"] + "/graphanalyzer/results_vcontact2_vOTU_results.csv",
         taxonomy=config["path"]["output"] + "/vcontact3/vOTU_assignments.csv",
-        gathered_specs=config["path"]["output"] + "/dereplication/checkV_summary.tsv",
-        derep_file=config["path"]["output"] + "/dereplication/galah_clusters.tsv",
-        contig_id_file=config["path"]["output"] + "/dereplication/old_to_new_ids.tsv",
+        gathered_specs=(
+            config["path"]["output"] + "/identification/galah/prediction_quality.tsv"
+        ),
+        derep_file=(config["path"]["output"] + "/identification/galah/clusters.tsv"),
+        contig_id_file=(
+            config["path"]["output"] + "/identification/galah/old_to_new_ids.tsv"
+        ),
         rel_abund=(
             config["path"]["output"] + "/mapping/rel_abundance_table.tsv"
             if config["rule_inclusion"]["stats"]["mapping"]
@@ -55,7 +59,7 @@ rule get_sample_stats:
     input:
         virus_id_tables=expand(
             config["path"]["output"]
-            + "/virus_identification/{sample}/gathered_quality_tables.tsv",
+            + "/identification/predictions/{sample}/gathered_quality_tables.tsv",
             sample=SAMPLE,
         ),
         mq_report=(

@@ -1,0 +1,276 @@
+schema_version: 1
+database: checkv
+files:
+  checkv-db/README.txt:
+    size: 4678
+    sha256: b7bc89171830e13ac37107d34a9bafe8cead8ff6848302db81906b35866c07c0
+  checkv-db/genome_db/changelog.tsv:
+    size: 111614
+    sha256: 8bbfeb4b7fd48d4eba99d5f4875e18d8b711ad09200b2a940670895daa84cd47
+  checkv-db/genome_db/checkv_error.tsv:
+    size: 93418
+    sha256: 65fd9c3be12287d178478a341f1d6dfc3de9eebb7c761ea82640300bafa5e53d
+  checkv-db/genome_db/checkv_info.tsv:
+    size: 10864827
+    sha256: 0978d72d4a9ab97414985d58aca6ee82115f1a038c368d5e710274ef920d897b
+  checkv-db/genome_db/checkv_reps.dmnd:
+    size: 951291516
+    sha256: 44b4efbb7f2d7c0f3219cd6af0ee7c659fe8aa096dabb5c0be075d9178b8889f
+  checkv-db/genome_db/checkv_reps.faa:
+    size: 891509356
+    sha256: 84c0eed117255f36c806ac6d728065825d62d43d52aa496b8f3b1ba3df8d229e
+  checkv-db/genome_db/checkv_reps.fna:
+    size: 2700593605
+    sha256: ba1db223072826173aa9df35fd94f5f6f8222d2ca722757ed8ccb903f080d3df
+  checkv-db/genome_db/checkv_reps.log:
+    size: 948
+    sha256: ad54b8e596a2feae954ece26dbcb1f91aae9ef3ec525d7c75ae2b14ddc4a9d3f
+  checkv-db/genome_db/checkv_reps.tsv:
+    size: 1790967
+    sha256: f89901a366d1f9c59536b904b245018a1fb4cbac54f770d7ee60a2afd14b3e76
+  checkv-db/hmm_db/checkv_hmms/1.hmm:
+    size: 17758112
+    sha256: 9d1a69a2e82d909ea020fcf312c86f27b5b0f7d5e8f00e7366a54cc868fbf613
+  checkv-db/hmm_db/checkv_hmms/10.hmm:
+    size: 17734763
+    sha256: 0e9cceb1ff3b24789124686292c0c509e7677425e14e482123099aaf147e0f58
+  checkv-db/hmm_db/checkv_hmms/11.hmm:
+    size: 15677385
+    sha256: 3c486c0dbc8c00f63e5836de8e6b9a0b16dc43e5e9213ea1a5d11df74721cec2
+  checkv-db/hmm_db/checkv_hmms/12.hmm:
+    size: 14968687
+    sha256: 72b966be8f81c01b3723c21c15dfe2f5411787ffe84d9ef151981bf9e3d8722a
+  checkv-db/hmm_db/checkv_hmms/13.hmm:
+    size: 14427541
+    sha256: 41e6c55d71af03fb77e9c732db3b434d0be8d4b32f77768e42189c6b397f76e0
+  checkv-db/hmm_db/checkv_hmms/14.hmm:
+    size: 47896893
+    sha256: be630b0e31a3ab83cbafa6675b46b19d40eba64e023c46c2c08fce3768ade663
+  checkv-db/hmm_db/checkv_hmms/15.hmm:
+    size: 53613318
+    sha256: 3a80aa43a8f298a064ec0797cde4439e06d811def41c41a92031a4932d157254
+  checkv-db/hmm_db/checkv_hmms/16.hmm:
+    size: 39255884
+    sha256: 81658e7fa2a54bc6e02119b3b7e6c3452da953e67d4d243b543ba133c9f1a33c
+  checkv-db/hmm_db/checkv_hmms/17.hmm:
+    size: 30664397
+    sha256: 71d7157b78744530b5f9763a4bceaa59444eb148afeecd0c23f112183dfa8de6
+  checkv-db/hmm_db/checkv_hmms/18.hmm:
+    size: 24419544
+    sha256: 130ccf58f3dd5133b0fe4a84ce2ce157c6c0290160cdf5091146be404a565f5b
+  checkv-db/hmm_db/checkv_hmms/19.hmm:
+    size: 21733840
+    sha256: 666fb660895caa53705c8cdb7a30be6cf74da40b92c45fcbb220eb461989ab51
+  checkv-db/hmm_db/checkv_hmms/2.hmm:
+    size: 17586546
+    sha256: d69bd1118caeae0f0a5325eca47608ad4378cd47898248de382f976204a62b14
+  checkv-db/hmm_db/checkv_hmms/20.hmm:
+    size: 29281618
+    sha256: 504e39896fdcaac378539fc3bd7ebdbf3157a3384a04ef1a3a5fd549e6baba0f
+  checkv-db/hmm_db/checkv_hmms/21.hmm:
+    size: 28036680
+    sha256: cf4a672e6d42b2e121d5a38a0482b49b5e5fe0d7f530c6de9f5ff8ba58c30c14
+  checkv-db/hmm_db/checkv_hmms/22.hmm:
+    size: 29207941
+    sha256: 7998f6e7f040ceb46ba567ddbe482d40e5ec7af3765a54a13ba9c9b62eb7235d
+  checkv-db/hmm_db/checkv_hmms/23.hmm:
+    size: 29727752
+    sha256: fe9fbd19cc5f30f6bf95b85582c98ec1c3845b54f433e597ef40652b352392eb
+  checkv-db/hmm_db/checkv_hmms/24.hmm:
+    size: 49021639
+    sha256: 08300b33672b8f379e243703647a6c16a43e3d0edca25207534ccd208badea7b
+  checkv-db/hmm_db/checkv_hmms/25.hmm:
+    size: 53355444
+    sha256: 1eaeb951c794330798289f117231aab21043a7a1a39b6ab27e54ac04c822cc5c
+  checkv-db/hmm_db/checkv_hmms/26.hmm:
+    size: 39400333
+    sha256: 662e1f06272c326d769856ce2172054a2dec0b6de4d7138a01d2731281ba992a
+  checkv-db/hmm_db/checkv_hmms/27.hmm:
+    size: 39384985
+    sha256: 5d81a9ee2bce4ae204cd87f3af03ff52f5e8617ff4bcfd190b717e87052f7eb3
+  checkv-db/hmm_db/checkv_hmms/28.hmm:
+    size: 49228043
+    sha256: 04ebe71f77fcf0625552edcd0529a88bb35f9dc8f1de30bf3595713869057201
+  checkv-db/hmm_db/checkv_hmms/29.hmm:
+    size: 42046113
+    sha256: e943b1c408020c50a93685f6a1b2770213f8c069736576e8edf03205161b490b
+  checkv-db/hmm_db/checkv_hmms/3.hmm:
+    size: 15230349
+    sha256: 7d831d1a6fc0b95548ba57c311eb8b8ae4c5bb63de15e2af9212c6f295859622
+  checkv-db/hmm_db/checkv_hmms/30.hmm:
+    size: 38538184
+    sha256: 642cace9e60059bf9ad7d000dcf1fb4101a3520f1676cf361d332ac476290049
+  checkv-db/hmm_db/checkv_hmms/31.hmm:
+    size: 41312789
+    sha256: ea953a5294796505d3eec424e31c5db5bb669fb83c10d8cd95663172b1e1f02a
+  checkv-db/hmm_db/checkv_hmms/32.hmm:
+    size: 49757628
+    sha256: b4c79a759c225a416022db9c8278dd8702a71eb30120c3c5da2ef9fd14b0a645
+  checkv-db/hmm_db/checkv_hmms/33.hmm:
+    size: 50654080
+    sha256: 4aea2d7395341c2d3485cb646fe9348f6f7f0a0e62e64e180f8fff7aee422dc7
+  checkv-db/hmm_db/checkv_hmms/34.hmm:
+    size: 53432922
+    sha256: 0a4f45640a76d441844de45c4981fd3d5fab0114b76347da94b7f71e4a59d9ea
+  checkv-db/hmm_db/checkv_hmms/35.hmm:
+    size: 47950073
+    sha256: 52f5b58f38d00aecc8ac825a948ab704c3fad4446bb63bf05d60c410ba0688e1
+  checkv-db/hmm_db/checkv_hmms/36.hmm:
+    size: 45204681
+    sha256: 626caf02989547bca822a51305475fd57e75253c3ba340a8bc98bfd049c6b65a
+  checkv-db/hmm_db/checkv_hmms/37.hmm:
+    size: 47808636
+    sha256: 90bd4501c5f72868a7727b9be6304d686c1e771e0bf663556eaf6e2c27a29023
+  checkv-db/hmm_db/checkv_hmms/38.hmm:
+    size: 41696211
+    sha256: eee6546212ff7ce6676f5c2157c0d65ec2598c745c7758d78e530516b47e033d
+  checkv-db/hmm_db/checkv_hmms/39.hmm:
+    size: 46789233
+    sha256: 4a61569b270cdf04d1f971a119128c81cc8a0f30cce86973669e21c05dffe856
+  checkv-db/hmm_db/checkv_hmms/4.hmm:
+    size: 16156507
+    sha256: cd8d4400fd8e4d932f1e1ed41fec32f89b5969d3ac3ce3ebbcdc0dffacef652e
+  checkv-db/hmm_db/checkv_hmms/40.hmm:
+    size: 38731771
+    sha256: 5f814eb6ff2ed52865c9e74a8475853d364708c988d100878c403f478f547707
+  checkv-db/hmm_db/checkv_hmms/41.hmm:
+    size: 29155014
+    sha256: 6003d08798f1e65e2ff290f5fffe455cbfad343b4802423a9085473a925e454e
+  checkv-db/hmm_db/checkv_hmms/42.hmm:
+    size: 31356317
+    sha256: e5d79b1fd6992af089c6430e0fffb7648f28b3ec7a1f4f0b37bde9a794b600c9
+  checkv-db/hmm_db/checkv_hmms/43.hmm:
+    size: 26094794
+    sha256: 900343d5f946195f8a45e4081ac84288e269a17cf0198e23eb89cf00be5d12fa
+  checkv-db/hmm_db/checkv_hmms/44.hmm:
+    size: 25375906
+    sha256: 4ba711ca683b629e3e1a05323860563244eb1a5a9fefbe7d03f51e8f68ecf388
+  checkv-db/hmm_db/checkv_hmms/45.hmm:
+    size: 24690452
+    sha256: 29d90ccacfe65ad4f4efbfe2db3983dd7e84e42bc1f14203ef27dce5998931b7
+  checkv-db/hmm_db/checkv_hmms/46.hmm:
+    size: 23436324
+    sha256: fd4d2357deb13e73bac8f93f3793fa119b601f494ced2cfe9374e030a03dfc01
+  checkv-db/hmm_db/checkv_hmms/47.hmm:
+    size: 23123356
+    sha256: cb8e186ef490df31779ca1d646af63968e5d48cd0a0016efe8711d0cd8a241a8
+  checkv-db/hmm_db/checkv_hmms/48.hmm:
+    size: 20321234
+    sha256: ffb0f9e0fb3967e8b5e239ab2911ab96c6363a5ab19d0702b3a892b5765b7ebb
+  checkv-db/hmm_db/checkv_hmms/49.hmm:
+    size: 20494671
+    sha256: e32d0063959f665e7337b8aba183e717e9e4197f5bfed32f1a0f3720cf0a2f3f
+  checkv-db/hmm_db/checkv_hmms/5.hmm:
+    size: 15391278
+    sha256: bcf7f205578f79b8c6c8a1b1e7fe468649d887b16c22233803ef136c4722ea33
+  checkv-db/hmm_db/checkv_hmms/50.hmm:
+    size: 20282593
+    sha256: 66b57417458bfd2d7a07b325a0d3556805f132eeb9cebb9f9f948c41d3347e2d
+  checkv-db/hmm_db/checkv_hmms/51.hmm:
+    size: 31326957
+    sha256: 096847910bf42e076a8508f9f4f8b0e140871cfad02f8e9f118f3cc3d3f96f48
+  checkv-db/hmm_db/checkv_hmms/52.hmm:
+    size: 21003399
+    sha256: 768801aefb3ad8c36142ccbb68eaa1d63f148ad61d4665bf09a84697ec9bea0d
+  checkv-db/hmm_db/checkv_hmms/53.hmm:
+    size: 17758159
+    sha256: e82353b67e742c237c532ce1d3928483db844f012f81a0236ca73fbee2a15f92
+  checkv-db/hmm_db/checkv_hmms/54.hmm:
+    size: 10912367
+    sha256: c6144067aae222750b3aed22e7eec109bbeb3f7bfc6357b20508d1a8eb6253ce
+  checkv-db/hmm_db/checkv_hmms/55.hmm:
+    size: 13612609
+    sha256: 369c53622008275b58e913f83f600146f426e56a90f6e387557800a19fc6c261
+  checkv-db/hmm_db/checkv_hmms/56.hmm:
+    size: 15043434
+    sha256: 5a7198098431d33f2ff2561ff837bc8770daf4ff1c2cd6cd6cbce33ea1137d7d
+  checkv-db/hmm_db/checkv_hmms/57.hmm:
+    size: 13516850
+    sha256: 8810ef0aa5b450bfb0c0a4559ab72e42b0a661dce363a10f5fba8c234a1d673a
+  checkv-db/hmm_db/checkv_hmms/58.hmm:
+    size: 15312215
+    sha256: a29769290eeda6fe9d21a9822aad4dd0e500435143394b502dea6298d1e84068
+  checkv-db/hmm_db/checkv_hmms/59.hmm:
+    size: 11785595
+    sha256: 5e86f4d8e8849baaa5d9c1061d64589152e28b5422a28016f7eecd3076273f3d
+  checkv-db/hmm_db/checkv_hmms/6.hmm:
+    size: 16190528
+    sha256: 9b61ae2833b77a8bb8b837080dbd8c3dc023812fd8291e1be6e526227a07c047
+  checkv-db/hmm_db/checkv_hmms/60.hmm:
+    size: 13013712
+    sha256: 5b15415047ba451b7af69d2fd4fcaaff69f21d556ef8d1ebbc7d5c775b0878b2
+  checkv-db/hmm_db/checkv_hmms/61.hmm:
+    size: 12134821
+    sha256: 1b7ac64539eaf652231734c44448abf44e4f9df9164a6503b726e4755724463b
+  checkv-db/hmm_db/checkv_hmms/62.hmm:
+    size: 17028967
+    sha256: 6fe533a25277b9abc02ac3966c3072c346e294bf1101e82cff3b3281039a231b
+  checkv-db/hmm_db/checkv_hmms/63.hmm:
+    size: 15563747
+    sha256: c9337f34f58737067764866acf6e36b5b737d6ccc297102c64447e654ee7502c
+  checkv-db/hmm_db/checkv_hmms/64.hmm:
+    size: 26899996
+    sha256: 9447af9f7033437936369ec94371a405cf09c36791743180829e58b8bba9262b
+  checkv-db/hmm_db/checkv_hmms/65.hmm:
+    size: 29671668
+    sha256: 74a149a5e3aa4bc58c6de4a0d1ef72bab801697b153dedf6fbd98cbb2f7605a3
+  checkv-db/hmm_db/checkv_hmms/66.hmm:
+    size: 40748150
+    sha256: b79cb621bce60358d848abeedfdd831f748767d5dbb246b4d9b62ed79411083f
+  checkv-db/hmm_db/checkv_hmms/67.hmm:
+    size: 31148961
+    sha256: ab72ce09871368e435c1ef2b49638f1b5f621db2d09d60150aa6c30688bb0198
+  checkv-db/hmm_db/checkv_hmms/68.hmm:
+    size: 29759398
+    sha256: b6fc11227e89ec55412b67b1ed639fa6f54fe5a25160d08859bde5936490c74a
+  checkv-db/hmm_db/checkv_hmms/69.hmm:
+    size: 26619266
+    sha256: 08a477359d28081e78fb09f89c61fa4ecdf5e38cf10010cfd250c03fddc5c42c
+  checkv-db/hmm_db/checkv_hmms/7.hmm:
+    size: 18793313
+    sha256: 04faf5b90a622e1711bd5322850b228901901252dfa36f91f67166f4aba2e855
+  checkv-db/hmm_db/checkv_hmms/70.hmm:
+    size: 20403518
+    sha256: 3247d1c0084f81409903a8acc285e408935fff7c6129b0950321a6935feedbed
+  checkv-db/hmm_db/checkv_hmms/71.hmm:
+    size: 23676664
+    sha256: 3e18670ba3028f0b821a40df5e948641593c65bc154a828cee30fbbe94655682
+  checkv-db/hmm_db/checkv_hmms/72.hmm:
+    size: 23072639
+    sha256: 26eadf46bae4513311c969c82bcf13e2664cb97625c8ce537fd1d49343faae2d
+  checkv-db/hmm_db/checkv_hmms/73.hmm:
+    size: 21177766
+    sha256: 66144a41240c8c8b4f8dc1b8b7cd72a0b59437644fa1ee3b3136ca5af1c8f5d3
+  checkv-db/hmm_db/checkv_hmms/74.hmm:
+    size: 21386525
+    sha256: caf41d8b96cbf2a6c7e0c48ad484915520b6350c3182edb55a964620d7447ae5
+  checkv-db/hmm_db/checkv_hmms/75.hmm:
+    size: 26451321
+    sha256: 5839302092932424dd00cbe248e1c579ab898e0f31a59b7a45c425e838fdf4ed
+  checkv-db/hmm_db/checkv_hmms/76.hmm:
+    size: 29638805
+    sha256: 7e8a072265290951f5380879a9f75bebe5704149e88180a79f1a448d6d05b30d
+  checkv-db/hmm_db/checkv_hmms/77.hmm:
+    size: 43112627
+    sha256: 8b00ad0298be0730d1905a93830cfb1581b3331f7cf31c0b3577b9488b5b9dbf
+  checkv-db/hmm_db/checkv_hmms/78.hmm:
+    size: 35967870
+    sha256: 7d20cedacb259de543512d19c99a0ad71a1465265037c1609417256b0112ba89
+  checkv-db/hmm_db/checkv_hmms/79.hmm:
+    size: 35960383
+    sha256: d7bda96ab152fb1c6a8fd721e733182038ca921c65effa6f98038c398f0451a1
+  checkv-db/hmm_db/checkv_hmms/8.hmm:
+    size: 15554771
+    sha256: c7555c3f73448dc2b9ba9b35a019b66233f1939809fbef30633667baeec83cef
+  checkv-db/hmm_db/checkv_hmms/80.hmm:
+    size: 29989472
+    sha256: c303d9c353dc6d232bbe6e2a03ddbf782422ccfd6fe0b00686b8bf1afda8b4d0
+  checkv-db/hmm_db/checkv_hmms/9.hmm:
+    size: 17743945
+    sha256: 6fcf53a3c143b803d8fd582e7ea165511b3d357aad849c8706f359b9d8eb42f3
+  checkv-db/hmm_db/checkv_hmms.tsv:
+    size: 1448347
+    sha256: 1865baf24fb63851ccfb6f50fbafc44b05038a1ce41d7bd814e53afd6704aae9
+  checkv-db/hmm_db/genome_lengths.tsv:
+    size: 7578092
+    sha256: 2f9cbb7a603a2cb72c6e56f57326de6c8144a0cb69f7463fe8b3a2c415dfdd7f

@@ -1,32 +1,62 @@
 from pathlib import Path
-
-import yaml
+from virmake import paths
 
 identifier = config["identifier"]
 
-REFSEQ_DEFINITION = (
-    Path(config["path"]["database_definitions"]) / "refseq-viral-fasta.yaml"
-)
-REFSEQ_DECLARATION = yaml.safe_load(REFSEQ_DEFINITION.read_text())
-REFSEQ_VOLUME_PATHS = [entry["path"] for entry in REFSEQ_DECLARATION["downloads"]]
+DATABASE_VALIDATION = config.get("database_validation", {})
+if not isinstance(DATABASE_VALIDATION, dict):
+    raise ValueError("database_validation must be a mapping")
 
+DB_POLICY = DATABASE_VALIDATION.get("policy", "permissive")
+if DB_POLICY not in ("permissive", "strict"):
+    raise ValueError("database_validation.policy must be permissive or strict")
+
+DB_ROOT = Path(config["db_root"]).expanduser().resolve()
+DB_CHECK_DIR = Path(config["path"]["output"]) / "database_checks"
+
+# RefSeq
+REFSEQ_EXPECTATION = paths.database_expectations_dir() / "refseq-viral-fasta.yaml"
+REFSEQ_PROVENANCE = str(DB_ROOT / "refseq-viral-fasta" / "refseq-viral-fasta.json")
 REFSEQ_REFERENCE_PATH = (
     config["path"]["output"] + "/database_setup/refseq-viral-fasta.path"
 )
 REFSEQ_METADATA_PATH = (
     config["path"]["output"] + "/database_setup/refseq-viral-fasta.json"
 )
+REFSEQ_CHECK = str(DB_CHECK_DIR / "refseq-viral-fasta.json")
+
+# Virsorter2
+VS2_EXPECTATION = paths.database_expectations_dir() / "virsorter2.yaml"
+VS2_PROVENANCE = str(DB_ROOT / "virsorter2" / "virsorter2.json")
+VS2_CHECK = str(DB_CHECK_DIR / "virsorter2.json")
+
+# Genomad
+GENOMAD_EXPECTATION = paths.database_expectations_dir() / "genomad.yaml"
+GENOMAD_PROVENANCE = str(DB_ROOT / "genomad" / "genomad.json")
+GENOMAD_CHECK = str(DB_CHECK_DIR / "genomad.json")
+
+# CheckV
+CHECKV_EXPECTATION = paths.database_expectations_dir() / "checkv.yaml"
+CHECKV_PROVENANCE = str(DB_ROOT / "checkv" / "checkv.json")
+CHECKV_CHECK = str(DB_CHECK_DIR / "checkv.json")
+
+# IDENTIFIERS
+IDENTIFIER_DATABASE_CHECKS = {
+    "virsorter2": VS2_CHECK,
+    "genomad": GENOMAD_CHECK,
+}
 
 
 rule SETUP_DB:
     input:
-        REFSEQ_REFERENCE_PATH if config["rule_inclusion"]["all"]["metaquast"] else [],
-        config["path"]["database"][identifier] + "/flag"
+        REFSEQ_CHECK if config["rule_inclusion"]["all"]["metaquast"] else [],
+        IDENTIFIER_DATABASE_CHECKS.get(
+            identifier,
+            config["path"]["database"][identifier] + "/flag",
+        )
         if config["rule_inclusion"]["all"]["identification"]
         else [],
-        config["path"]["database"]["checkv"]
-        if config["rule_inclusion"]["all"]["identification"]
-        else [],
+        CHECKV_CHECK if config["rule_inclusion"]["all"]["identification"] else [],
         config["path"]["database"]["vcontact2"] + "/flag"
         if config["rule_inclusion"]["all"]["taxonomy"]
         else [],
@@ -48,72 +78,62 @@ rule SETUP_DB:
         "touch {output}"
 
 
-rule refseq:
-    input:
-        definition=str(REFSEQ_DEFINITION),
-        builder=config["path"]["scripts"] + "/refseq_fasta.py",
-        provenance=config["path"]["scripts"] + "/assembly_provenance.py",
+rule install_refseq:
     output:
-        reference_path=REFSEQ_REFERENCE_PATH,
-        metadata=REFSEQ_METADATA_PATH,
+        provenance=REFSEQ_PROVENANCE,
     log:
-        config["path"]["log"] + "/refseq_db.log",
+        config["path"]["log"] + "/refseq_install.log",
     conda:
-        config["path"]["envs"] + "/dbmgr.yaml"
+        config["path"]["envs"] + "/refseq.yaml"
     threads: 1
     resources:
         mem_mb=config["memory"]["small"],
         runtime=config["time"]["big"],
     params:
-        root=config["db_root"],
-        volumes=REFSEQ_VOLUME_PATHS,
-        version="238-fasta1",
+        acquisition=config["path"]["scripts"] + "/refseq_database.py",
+        root=str(DB_ROOT),
+        expectation=str(REFSEQ_EXPECTATION),
+        policy=DB_POLICY,
     shell:
         r"""
-        (
-            STAGE=$(dbmgr fetch \
-                --definition {input.definition:q} \
-                --root {params.root:q})
+        python {params.acquisition:q} setup \
+            --root {params.root:q} \
+            --expectation {params.expectation:q} \
+            --policy {params.policy:q} \
+            >{log:q} 2>&1
+        """
 
-            if [ -n "$STAGE" ]; then
-                volume_args=()
-                for volume in {params.volumes:q}; do
-                    volume_args+=(--volume "$STAGE/inputs/$volume")
-                done
 
-                python {input.builder:q} \
-                    "${{volume_args[@]}}" \
-                    --output "$STAGE/outputs/viral_refseq.fna"
-
-                dbmgr publish \
-                    --stage "$STAGE" \
-                    --file viral_refseq.fna
-            fi
-
-            REFSEQ=$(dbmgr resolve \
-                --root {params.root:q} \
-                --name refseq-viral-fasta \
-                --version {params.version:q} \
-                --path viral_refseq.fna)
-
-            test -n "$REFSEQ"
-            case "$REFSEQ" in
-                /*) ;;
-                *)
-                    echo "ERROR: dbmgr resolve did not return an absolute path" >&2
-                    exit 1
-                    ;;
-            esac
-            test -f "$REFSEQ"
-
-            mkdir -p "$(dirname {output.reference_path:q})"
-            printf '%s\n' "$REFSEQ" >{output.reference_path:q}
-
-            python {input.provenance:q} reference \
-                --fasta "$REFSEQ" \
-                --database-version {params.version:q} \
-                --output {output.metadata:q}
-        ) >{log:q} 2>&1
+rule verify_refseq:
+    input:
+        installed=REFSEQ_PROVENANCE,
+        expectation=str(REFSEQ_EXPECTATION),
+        acquisition=config["path"]["scripts"] + "/refseq_database.py",
+    output:
+        reference_path=REFSEQ_REFERENCE_PATH,
+        metadata=REFSEQ_METADATA_PATH,
+        check=REFSEQ_CHECK,
+    log:
+        config["path"]["log"] + "/refseq_db.log",
+    conda:
+        config["path"]["envs"] + "/refseq.yaml"
+    threads: 1
+    resources:
+        mem_mb=config["memory"]["small"],
+        runtime=config["time"]["big"],
+    params:
+        root=str(DB_ROOT),
+        policy=DB_POLICY,
+    shell:
+        r"""
+        python {input.acquisition:q} verify \
+            --root {params.root:q} \
+            --expectation {input.expectation:q} \
+            --policy {params.policy:q} \
+            --reference-path {output.reference_path:q} \
+            --metadata {output.metadata:q} \
+            --check {output.check:q} \
+            >{log:q} 2>&1
         """
 
 
@@ -130,52 +150,176 @@ rule vibrant_db:
         """
 
 
-rule genomad_db:
+rule install_genomad:
     output:
-        dir=directory(config["path"]["database"]["genomad"]),
-        version=config["path"]["database"]["genomad"] + "/genomad_db/version.txt",
-        flag=config["path"]["database"]["genomad"] + "/flag",
+        provenance=GENOMAD_PROVENANCE,
+    log:
+        config["path"]["log"] + "/genomad_install.log",
     conda:
         config["path"]["envs"] + "/genomad.yaml"
     threads: 1
+    resources:
+        mem_mb=config["memory"]["small"],
+        runtime=config["time"]["big"],
+    params:
+        helper=config["path"]["scripts"] + "/tool_database.py",
+        root=str(DB_ROOT),
+        expectation=str(GENOMAD_EXPECTATION),
+        policy=DB_POLICY,
     shell:
-        """
-        genomad download-database {output.dir}/.
-        touch {output.flag}
+        r"""
+        python {params.helper:q} setup \
+            --database genomad \
+            --root {params.root:q} \
+            --expectation {params.expectation:q} \
+            --policy {params.policy:q} \
+            >{log:q} 2>&1
         """
 
 
-rule vs2_db:
+rule verify_genomad:
+    input:
+        provenance=GENOMAD_PROVENANCE,
+        expectation=str(GENOMAD_EXPECTATION),
+        helper=config["path"]["scripts"] + "/tool_database.py",
     output:
-        dir=directory(config["path"]["database"]["virsorter2"]),
-        flag=config["path"]["database"]["virsorter2"] + "/flag",
+        check=GENOMAD_CHECK,
+    log:
+        config["path"]["log"] + "/genomad_db.log",
+    conda:
+        config["path"]["envs"] + "/genomad.yaml"
+    threads: 1
+    resources:
+        mem_mb=config["memory"]["small"],
+        runtime=config["time"]["big"],
+    params:
+        root=str(DB_ROOT),
+        policy=DB_POLICY,
+    shell:
+        r"""
+        python {input.helper:q} verify \
+            --database genomad \
+            --root {params.root:q} \
+            --expectation {input.expectation:q} \
+            --policy {params.policy:q} \
+            --check {output.check:q} \
+            >{log:q} 2>&1
+        """
+
+
+rule install_vs2:
+    output:
+        provenance=VS2_PROVENANCE,
+    log:
+        config["path"]["log"] + "/virsorter2_install.log",
     conda:
         config["path"]["envs"] + "/virsorter2.yaml"
     threads: 4
+    resources:
+        mem_mb=config["memory"]["small"],
+        runtime=config["time"]["big"],
+    params:
+        helper=config["path"]["scripts"] + "/tool_database.py",
+        root=str(DB_ROOT),
+        expectation=str(VS2_EXPECTATION),
+        policy=DB_POLICY,
     shell:
-        """
-        virsorter setup -d {output.dir} -j {threads}
-        touch {output.flag}
+        r"""
+        python {params.helper:q} setup \
+            --database virsorter2 \
+            --root {params.root:q} \
+            --expectation {params.expectation:q} \
+            --policy {params.policy:q} \
+            --threads {threads} \
+            >{log:q} 2>&1
         """
 
 
-rule checkv_db:
+rule verify_vs2:
+    input:
+        provenance=VS2_PROVENANCE,
+        expectation=str(VS2_EXPECTATION),
+        helper=config["path"]["scripts"] + "/tool_database.py",
     output:
-        dir=directory(config["path"]["database"]["checkv"]),
-        flag=config["path"]["database"]["checkv"] + "/flag",
+        check=VS2_CHECK,
     log:
-        config["path"]["log"] + "/checkv_db/checkv_db.log",
+        config["path"]["log"] + "/virsorter2_db.log",
+    conda:
+        config["path"]["envs"] + "/virsorter2.yaml"
+    threads: 1
+    resources:
+        mem_mb=config["memory"]["small"],
+        runtime=config["time"]["big"],
+    params:
+        root=str(DB_ROOT),
+        policy=DB_POLICY,
+    shell:
+        r"""
+        python {input.helper:q} verify \
+            --database virsorter2 \
+            --root {params.root:q} \
+            --expectation {input.expectation:q} \
+            --policy {params.policy:q} \
+            --check {output.check:q} \
+            >{log:q} 2>&1
+        """
+
+
+rule install_checkv:
+    output:
+        provenance=CHECKV_PROVENANCE,
+    log:
+        config["path"]["log"] + "/checkv_install.log",
     conda:
         config["path"]["envs"] + "/checkv.yaml"
     threads: 8
+    resources:
+        mem_mb=config["memory"]["small"],
+        runtime=config["time"]["big"],
     params:
-        db_dir=config["path"]["database"]["checkv"] + "/checkv-db-v1.5",
+        helper=config["path"]["scripts"] + "/tool_database.py",
+        root=str(DB_ROOT),
+        expectation=str(CHECKV_EXPECTATION),
+        policy=DB_POLICY,
     shell:
+        r"""
+        python {params.helper:q} setup \
+            --database checkv \
+            --root {params.root:q} \
+            --expectation {params.expectation:q} \
+            --policy {params.policy:q} \
+            --threads {threads} \
+            >{log:q} 2>&1
         """
-        checkv download_database {output.dir}
-        diamond makedb --in {params.db_dir}/genome_db/checkv_reps.faa \
-            --db {params.db_dir}/genome_db/checkv_reps --threads {threads} &>{log}
-        touch {output.flag}
+
+
+rule verify_checkv:
+    input:
+        provenance=CHECKV_PROVENANCE,
+        expectation=str(CHECKV_EXPECTATION),
+        helper=config["path"]["scripts"] + "/tool_database.py",
+    output:
+        check=CHECKV_CHECK,
+    log:
+        config["path"]["log"] + "/checkv_db.log",
+    conda:
+        config["path"]["envs"] + "/checkv.yaml"
+    threads: 1
+    resources:
+        mem_mb=config["memory"]["small"],
+        runtime=config["time"]["big"],
+    params:
+        root=str(DB_ROOT),
+        policy=DB_POLICY,
+    shell:
+        r"""
+        python {input.helper:q} verify \
+            --database checkv \
+            --root {params.root:q} \
+            --expectation {input.expectation:q} \
+            --policy {params.policy:q} \
+            --check {output.check:q} \
+            >{log:q} 2>&1
         """
 
 

@@ -117,7 +117,7 @@ def reference_record(fasta, database_version):
 
     return {
         "name": "refseq-viral-fasta",
-        # This is the dbmgr build identifier, not an inferred upstream release.
+        # This is the pipeline-owned build identifier, not an inferred upstream release.
         "database_version": database_version,
         "sha256": digest.hexdigest(),
     }

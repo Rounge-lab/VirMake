@@ -6,10 +6,13 @@
 keep_qc_reads: true
 keep_assembly: true
 
-db_root: "" # filled by prep: local or shared dbmgr installation root
+db_root: "" # filled by prep: local or shared installation root
+
+database_validation:
+  policy: permissive # may be chaned to strict
 
 assembler: metaSpades # may be changed to megahit
-identifier: virsorter2 # may be changed to genomad
+identifier: genomad # may be changed to virsorter2
 trim_percentage: 0.05
 min_coverage: 75
 min_contig_size: 1000

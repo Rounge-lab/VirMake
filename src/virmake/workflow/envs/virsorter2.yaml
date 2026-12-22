@@ -5,3 +5,4 @@ channels:
   - defaults
 dependencies:
   - virsorter=2.2.4
+  - pyyaml
