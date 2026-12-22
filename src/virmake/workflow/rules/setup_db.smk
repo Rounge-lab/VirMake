@@ -50,23 +50,14 @@ IDENTIFIER_DATABASE_CHECKS = {
 rule SETUP_DB:
     input:
         REFSEQ_CHECK if config["rule_inclusion"]["all"]["metaquast"] else [],
-        IDENTIFIER_DATABASE_CHECKS.get(
-            identifier,
-            config["path"]["database"][identifier] + "/flag",
-        )
+        IDENTIFIER_DATABASE_CHECKS[identifier]
         if config["rule_inclusion"]["all"]["identification"]
         else [],
         CHECKV_CHECK if config["rule_inclusion"]["all"]["identification"] else [],
-        config["path"]["database"]["vcontact2"] + "/flag"
-        if config["rule_inclusion"]["all"]["taxonomy"]
-        else [],
-        config["path"]["database"]["INPHARED"] + "/vConTACT2_proteins.faa"
-        if config["rule_inclusion"]["all"]["taxonomy"]
-        else [],
-        config["path"]["database"]["INPHARED"] + "/data_excluding_refseq.tsv"
-        if config["rule_inclusion"]["all"]["taxonomy"]
-        else [],
-        config["path"]["database"]["INPHARED"] + "/vConTACT2_gene_to_genome.csv"
+        # Functional analysis uses VirSorter2 even when geNomad is the
+        # selected primary identifier.
+        VS2_CHECK if config["rule_inclusion"]["all"]["function"] else [],
+        config["path"]["database"]["vcontact3"] + "/flag"
         if config["rule_inclusion"]["all"]["taxonomy"]
         else [],
         config["path"]["database"]["DRAM"] + "/DRAM.config"
@@ -75,7 +66,7 @@ rule SETUP_DB:
     output:
         config["path"]["temp"] + "/finished_DB",
     shell:
-        "touch {output}"
+        "touch {output:q}"
 
 
 rule install_refseq:
@@ -134,19 +125,6 @@ rule verify_refseq:
             --metadata {output.metadata:q} \
             --check {output.check:q} \
             >{log:q} 2>&1
-        """
-
-
-rule vibrant_db:
-    output:
-        db_dir=directory(config["path"]["database"]["vibrant"]),
-        flag=config["path"]["database"]["vibrant"] + "/flag",
-    conda:
-        config["path"]["envs"] + "/vibrant.yaml"
-    shell:
-        """
-        download-db.sh {output.db_dir}
-        touch {output.flag}
         """
 
 
@@ -380,15 +358,6 @@ rule DRAMv_db:
         """
 
 
-rule Vcontact2:
-    output:
-        config["path"]["database"]["vcontact2"] + "/flag",
-    conda:
-        config["path"]["envs"] + "/vcontact2.yaml"
-    shell:
-        "touch {output}"
-
-
 rule vcontact3_db:
     output:
         config["path"]["database"]["vcontact3"] + "/flag",
@@ -400,25 +369,3 @@ rule vcontact3_db:
         db_path=config["path"]["database"]["vcontact3"],
     shell:
         "vcontact3 prepare_databases --get-version {params.version} -s {params.db_path} && touch {output}"
-
-
-rule inphared_db:
-    output:
-        dir=directory(config["path"]["database"]["INPHARED"]),
-        g2g=config["path"]["database"]["INPHARED"] + "/vConTACT2_gene_to_genome.csv",
-        prot=config["path"]["database"]["INPHARED"] + "/vConTACT2_proteins.faa",
-        exclref=config["path"]["database"]["INPHARED"] + "/data_excluding_refseq.tsv",
-        version=config["path"]["database"]["INPHARED"] + "/version.txt",
-    params:
-        version="1May2023",
-    shell:
-        """
-        wget 'https://millardlab-inphared.s3.climb.ac.uk/{params.version}_vConTACT2_gene_to_genome.csv.gz' \
-            -O {output.g2g}.gz -nH
-        wget 'https://millardlab-inphared.s3.climb.ac.uk/{params.version}_vConTACT2_proteins.faa.gz' \
-            -O {output.prot}.gz -nH
-        wget 'https://millardlab-inphared.s3.climb.ac.uk/{params.version}_data_excluding_refseq.tsv.gz' \
-            -O {output.exclref}.gz -nH
-        gunzip {output.dir}/*.gz
-        echo "INPHARED VERSION: {params.version}" >{output.version}
-        """

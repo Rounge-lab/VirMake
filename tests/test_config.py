@@ -114,7 +114,6 @@ class TestTemplates:
             "time",
             "trim_percentage",
             "vcontact3",
-            "vibrant",
             "virsorter2",
         }
         assert params["path"] == {}  # injected by make_params
@@ -198,10 +197,7 @@ class TestMakeParams:
             "database": {
                 "virsorter2": str(db_dir / "virsorter2"),
                 "genomad": str(db_dir / "genomad"),
-                "vibrant": str(db_dir / "vibrant" / "vibrant-1.2.1"),
                 "checkv": str(db_dir / "checkv"),
-                "INPHARED": str(db_dir / "INPHARED"),
-                "vcontact2": str(db_dir / "vcontact2"),
                 "vcontact3": str(db_dir / "vcontact3"),
                 "DRAM": str(db_dir / "DRAM" / "DRAM_data"),
             },
@@ -225,29 +221,39 @@ class TestMakeParams:
             k: v for k, v in template.items() if k not in injected
         }
 
-        def test_database_root_expands_user_path(self, tmp_path, monkeypatch):
-            monkeypatch.chdir(tmp_path)
-            monkeypatch.setenv("HOME", str(tmp_path))
-            monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    def test_database_root_expands_user_path(self, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setenv("HOME", str(tmp_path))
+        monkeypatch.setenv("USERPROFILE", str(tmp_path))
 
-            rundir = tmp_path / "run with spaces"
-            expected_root = tmp_path / "shared databases"
-            params = make_params(rundir, "~/shared databases")
+        rundir = tmp_path / "run with spaces"
+        expected_root = tmp_path / "shared databases"
+        params = make_params(rundir, "~/shared databases")
 
-            assert params["db_root"] == str(expected_root)
-            assert "databases" not in params
-            assert not expected_root.exists()
-            assert not (rundir / "config" / "databases.lock.yaml").exists()
+        assert params["db_root"] == str(expected_root)
+        assert "databases" not in params
+        assert not expected_root.exists()
+        assert not (rundir / "config" / "databases.lock.yaml").exists()
 
-        def test_database_root_relative_path_is_made_absolute(
-            self, tmp_path, monkeypatch
-        ):
-            monkeypatch.chdir(tmp_path)
+    def test_database_root_relative_path_is_made_absolute(self, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
 
-            params = make_params(tmp_path / "run", "shared databases")
+        params = make_params(tmp_path / "run", "shared databases")
 
-            assert params["db_root"] == str(tmp_path / "shared databases")
-            assert not (tmp_path / "shared databases").exists()
+        assert params["db_root"] == str(tmp_path / "shared databases")
+        assert not (tmp_path / "shared databases").exists()
+
+    def test_legacy_database_configuration_is_not_generated(self, tmp_path):
+        params = make_params(tmp_path / "run", tmp_path / "db")
+
+        assert "vibrant" not in params
+        assert set(params["path"]["database"]) == {
+            "virsorter2",
+            "genomad",
+            "checkv",
+            "vcontact3",
+            "DRAM",
+        }
 
 
 class TestProfiles:

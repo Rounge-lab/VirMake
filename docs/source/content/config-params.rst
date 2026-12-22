@@ -48,8 +48,6 @@ Common settings
    * - ``rule_inclusion``
      - Which optional steps run in each workflow target (``all`` and
        ``stats``), such as ``instrain``, ``metaquast`` and ``function``.
-   * - ``vibrant.is_virome``
-     - Whether VIBRANT runs in virome mode.
    * - ``virsorter2.id.*`` / ``virsorter2.for_dramv.*``
      - VirSorter2 cutoffs for identification, and the more permissive
        cutoffs used when preparing sequences for DRAM-v.

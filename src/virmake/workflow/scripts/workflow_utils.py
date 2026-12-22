@@ -124,12 +124,3 @@ def get_min_quality(threshold):
     else:
         print("Quality threshold not defined properly. Using medium.")
         return ["Complete", "High-quality", "Medium-quality"]
-
-def vibrant_virome(is_virome):
-    """
-    Gathers if the input is virome.
-    """
-    if is_virome.lower == "yes":
-        return "-virome"
-    else:
-        return ""

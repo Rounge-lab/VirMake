@@ -9,16 +9,13 @@ keep_assembly: true
 db_root: "" # filled by prep: local or shared installation root
 
 database_validation:
-  policy: permissive # may be chaned to strict
+  policy: permissive # may be changed to strict
 
 assembler: metaSpades # may be changed to megahit
 identifier: genomad # may be changed to virsorter2
 trim_percentage: 0.05
 min_coverage: 75
 min_contig_size: 1000
-
-vibrant:
-  is_virome: "no"
 
 virsorter2:
   id:
