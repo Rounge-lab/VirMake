@@ -14,7 +14,7 @@ header_variant: gradient
 header_color: [primary, accent]
 
 on_missing: notice
-on_unavailable: notice
+on_unavailable: skip
 
 tabs:
   - title: QC
@@ -74,7 +74,9 @@ tabs:
           text: |
             - fastp executed: {{ tools.fastp_executed }}
             - Observed fastp versions: {{ tools.fastp_versions }}
-            - Observed FastQC versions: {{ tools.fastqc_versions }}
+            - Observed FastQC versions:
+
+              {{ tools.fastqc_versions }}
 
             fastp totals cover raw-input samples only. Read counts include
             individual mates, not read pairs. Adapter-trimmed reads are not
@@ -87,7 +89,8 @@ tabs:
             parameters:
               artifact: virmake.qc.fastp-{sample}
               dimension: sample
-              max_visible_rows: 35
+              max_visible_rows: 10
+              round_digits: 2
               caption: >-
                 Before and after measurements for samples processed with
                 fastp. Supplied preprocessed qc reads bypass trimming and do
@@ -106,7 +109,8 @@ tabs:
               parameters:
                 artifact: virmake.qc.fastp-{sample}
                 dimension: sample
-                max_visible_rows: 35
+                max_visible_rows: 10
+                round_digits: 2
 
             - id: core.notice
               title: Note on duplication (%)
@@ -129,7 +133,7 @@ tabs:
             parameters:
               artifact: virmake.qc.fastp-{sample}
               dimension: sample
-              max_visible_rows: 35
+              max_visible_rows: 10
 
           - id: bio.fastp_multi_insert_size
             parameters:
@@ -144,7 +148,7 @@ tabs:
             parameters:
               artifact: virmake.qc.fastqc-{read}
               dimension: read
-              max_visible_rows: 35
+              max_visible_rows: 10
               caption: >-
                 FastQC evaluates trimmed raw reads or supplied preprocessed
                 reads. Each mate is displayed separately for paired-end reads.
@@ -153,7 +157,8 @@ tabs:
             parameters:
               artifact: virmake.qc.fastqc-{read}
               dimension: read
-              max_visible_rows: 35
+              max_visible_rows: 10
+              round_digits: 2
 
           - id: bio.fastqc_multi_per_base_sequence_quality
             parameters:
@@ -207,7 +212,7 @@ tabs:
             parameters:
               artifact: virmake.qc.fastqc-{read}
               dimension: read
-              max_visible_rows: 35
+              max_visible_rows: 10
 
   - title: Assembly
     components:
@@ -261,7 +266,6 @@ tabs:
             - Assemblers used: **{{ summary.assembler_groups }}**
             - MetaQUAST: {{ summary.metaquast_status }}
             - Reference: {{ summary.reference_name }}
-            - Reference database version: {{ summary.reference_database_version }}
             - Minimum contig length: {{ summary.minimum_contig_length }}
 
       - type: card
@@ -270,7 +274,7 @@ tabs:
           - id: bio.quast_assembly_statistics
             parameters:
               artifact: virmake.assembly.metaquast-report
-              max_visible_rows: 35
+              max_visible_rows: 10
               caption: >-
                 MetaQUAST combined-reference report for the generated
                 and supplied assemblies.
@@ -278,27 +282,27 @@ tabs:
           - id: bio.quast_contiguity
             parameters:
               artifact: virmake.assembly.metaquast-report
-              max_visible_rows: 35
+              max_visible_rows: 10
 
           - id: bio.quast_alignment
             parameters:
               artifact: virmake.assembly.metaquast-report
-              max_visible_rows: 35
+              max_visible_rows: 10
 
           - id: bio.quast_misassemblies
             parameters:
               artifact: virmake.assembly.metaquast-report
-              max_visible_rows: 35
+              max_visible_rows: 10
 
           - id: bio.quast_mismatches
             parameters:
               artifact: virmake.assembly.metaquast-report
-              max_visible_rows: 35
+              max_visible_rows: 10
 
           - id: bio.quast_unaligned
             parameters:
               artifact: virmake.assembly.metaquast-report
-              max_visible_rows: 35
+              max_visible_rows: 10
 
       - type: card
         title: Reference summaries
@@ -318,3 +322,95 @@ tabs:
             parameters:
               artifact: virmake.assembly.metaquast-summary-11
               metric: mismatches_per_100_kbp
+
+  - title: Viral identification
+    components:
+      - type: grid
+        split: [1,1,1,1,1]
+        children:
+          - id: core.kpi
+            title: Number of samples assessed
+            parameters:
+              artifact: virmake.identification.provenance
+              key: summary.sample_count
+
+          - id: core.kpi
+            title: Total viral contigs identified
+            parameters:
+              artifact: virmake.identification.provenance
+              key: summary.selected_sequence_count
+
+          - id: core.kpi
+            title: Total dereplicated vOTUs identified
+            parameters:
+              artifact: virmake.identification.provenance
+              variant: gradient
+              color: [primary, surface]
+              key: summary.votu_count
+
+          - id: core.kpi
+            title: Viral identification tool used
+            parameters:
+              artifact: virmake.identification.provenance
+              key: summary.identifier
+
+          - id: core.kpi
+            title: Dereplication tool used
+            parameters:
+              artifact: "virmake.dereplication.galah.dereplication-summary"
+              key: tool.version_output
+
+      - type: card
+        title: Contig QC
+        children:
+          - id: bio.checkv_multi_overview
+            parameters:
+              artifact: "virmake.identification.checkv-quality-{sample}"
+              dimension: sample
+              max_visible_rows: 10
+              round_digits: 0
+
+          - id: bio.checkv_multi_completeness_methods
+            parameters:
+              artifact: "virmake.identification.checkv-quality-{sample}"
+              dimension: sample
+              max_visible_rows: 10
+              round_digits: 0
+
+          - id: bio.checkv_length_by_quality
+            parameters:
+              artifact: "virmake.identification.checkv-quality-{sample}"
+              dimension: sample
+
+          - id: bio.checkv_completeness_contamination
+            parameters:
+              artifact: "virmake.identification.checkv-quality-{sample}"
+              dimension: sample
+              group_by: provirus
+
+          - id: bio.checkv_multi_quality_summary
+            parameters:
+              artifact: "virmake.identification.checkv-quality-{sample}"
+              dimension: sample
+              max_visible_rows: 10
+
+      - type: card
+        title: Dereplication
+        children:
+          - id: core.decorated_table
+            title: vOTU prediction quality
+            parameters:
+              artifact: "virmake.dereplication.galah.cohort-prediction-quality"
+              max_visible_rows: 10
+
+          - id: core.decorated_table
+            title: vOTU mappings
+            parameters:
+              artifact: "virmake.dereplication.galah.votu-id-mapping"
+              max_visible_rows: 10
+
+          - id: core.decorated_table
+            title: Galah clusters
+            parameters:
+              artifact: "virmake.dereplication.galah.clusters"
+              max_visible_rows: 10
