@@ -195,32 +195,108 @@ metrics before interpreting downstream results.
 Viral Identification
 --------------------
 
-Viral sequences are identified from contigs using `VirSorter2
-<https://github.com/jiarong/VirSorter2>`_ or `geNomad
-<https://github.com/apcamargo/genomad/>`_, selected with ``identifier``.  For
-VirSorter2, the cutoffs are configured through ``virsorter2.id.*`` (see
-:doc:`config-params`); databases are located via ``path.database.virsorter2``
-and ``path.database.genomad``.
+Viral sequences are identified from generated or supplied contigs using
+`VirSorter2 <https://github.com/jiarong/VirSorter2>`_ or
+`geNomad <https://github.com/apcamargo/genomad/>`_ (default), selected with
+``identifier`` in :doc:`config-params`.
 
-Identified sequences are quality checked with `CheckV
-<https://bitbucket.org/berkeleylab/CheckV>`_ and filtered to the
-``quality_threshold`` category. The filtered sequences are stored in
-``results/output/virus_identification/{sample}/predicted_viruses.fasta``.
+For VirSorter2, identification cutoffs are configured through
+``virsorter2.id.*``.
+
+To run identification and dereplication:
+
+.. code-block:: console
+
+    virmake run myrun identification --dryrun
+    virmake run myrun identification --cores 8
+
+This also runs any required upstream processing.
+
+Identified sequences are assessed with
+`CheckV <https://bitbucket.org/berkeleylab/CheckV>`_ and selected according
+to the configured ``quality_threshold``.
+
+The main retained results are:
+
+.. code-block:: text
+
+    results/output/identification/viral_contigs/{sample}.fasta
+    results/output/identification/checkv/{sample}_quality_summary.tsv
+    results/output/identification/predictions/{sample}/gathered_quality_tables.tsv
+    results/output/identification/predictions/{sample}/representative_virus_predictions.tsv
+    results/output/identification/predicted_viruses/{sample}.fasta
+
+``viral_contigs`` contains the identifier's viral sequence predictions.
+``predicted_viruses`` contains the selected sequences used for
+dereplication. The prediction tables provide quality assessments and
+selection information.
+
+Tool-specific results are also retained:
+
+* geNomad summary files are stored under
+  ``results/output/identification/genomad/{sample}/summary/``.
+* VirSorter2 scores are stored at
+  ``results/output/identification/virsorter2/{sample}-final-viral-score.tsv``.
 
 ----
 
 Dereplication
 -------------
 
-Viral genomes are clustered into vOTUs with `Galah
-<https://github.com/wwood/galah>`_, using the thresholds in
-``dereplication.ani``, ``dereplication.precluster_ani`` and
-``dereplication.min_aligned_fraction``. Clusters are stored in
-``results/output/dereplication/galah_clusters.tsv``, representative sequences in
-``results/output/dereplication/repr_viral_seqs.fasta``, and
-``results/output/dereplication/old_to_new_ids.tsv`` maps each sequence to its
-representative vOTU. vOTU identifiers are configurable through
-``dereplication.vOTU_prefix`` and related settings.
+Selected viral sequences from all samples are clustered into vOTUs with
+`Galah <https://github.com/wwood/galah>`_ as part of the ``identification``
+stage.
+
+Clustering uses ``dereplication.ani``, ``dereplication.precluster_ani`` and
+``dereplication.min_aligned_fraction`` in :doc:`config-params`.  vOTU names are
+controlled by ``dereplication.vOTU_prefix`` and the related naming settings.
+
+Results are retained at:
+
+.. code-block:: text
+
+    results/output/identification/galah/vOTUs.fasta
+    results/output/identification/galah/clusters.tsv
+    results/output/identification/galah/old_to_new_ids.tsv
+    results/output/identification/galah/prediction_quality.tsv
+    results/output/identification/galah/summary.json
+
+``vOTUs.fasta`` contains one representative sequence per vOTU.
+``clusters.tsv`` links every selected sequence to its representative
+and vOTU. ``old_to_new_ids.tsv`` maps the original representative
+sequence headers to their new vOTU names.
+
+The quality table and summary provide information about the
+dereplicated results.
+
+.. note::
+
+   If no sequences remain after selection, there is nothing to
+   dereplicate. The identification stage can still complete successfully,
+   producing an empty vOTU FASTA and tables containing only their headers.
+   This means that no sequences were retained under the selected
+   identification and filtering settings; it does not establish that
+   the samples contain no viruses.
+
+Provenance and completion
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+``results/output/identification/provenance.json`` records the samples,
+software versions, database checks, analysis settings and whether
+CheckV or dereplication was skipped because there were no sequences
+to process.
+
+VirMake checks the required result tables and provenance record before
+marking identification as complete. Successful verification writes:
+
+.. code-block:: text
+
+    results/output/identification_manifest.json
+
+Missing or invalid required results prevent successful completion.
+Verification checks the expected result formats and required information;
+it does not establish biological correctness. Review the predictions
+and quality assessments before interpreting downstream results.
 
 ----
 
@@ -260,7 +336,7 @@ Functional Annotation
 ---------------------
 
 Before annotation, vOTUs are re-run through VirSorter2 with the
-``--prep-for-dramv`` option and more stringent cutoffs
+``--prep-for-dramv`` option and the configured cutoffs
 (``virsorter2.for_dramv.min_length`` and ``virsorter2.for_dramv.min_score``),
 and checked with CheckV. Annotation is done with `DRAM-v
 <https://github.com/BortonWrightonLabs/DRAM>`_ using its default databases; the

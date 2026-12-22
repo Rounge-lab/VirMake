@@ -578,10 +578,10 @@ paths when editing declarations by hand.
    Put the supplied read paths in ``r1`` and ``r2`` and declare
    ``read_stage`` as ``qc``.
 
-   Sample identifiers must be unique. QC artifact identities are
-   normalized, so identifiers that become identical after normalization
-   can cause verification-spec errors. Avoid names that differ only by
-   case, such as ``SampleA`` and ``samplea``.
+   Sample identifiers must be unique. Use simple, distinct names made
+   from letters, numbers, underscores and hyphens. Avoid names that
+   differ only by case, such as ``SampleA`` and ``samplea``, because
+   result tracking treats these names as equivalent.
 
 Changing ``read_stage`` changes how VirMake handles the files; it does
 not preprocess them. Declare ``qc`` only when the supplied reads have
