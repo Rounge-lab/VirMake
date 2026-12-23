@@ -1,3 +1,111 @@
 schema_version: 1
 database: genomad
-files: null
+files:
+  genomad_db/.ipynb_checkpoints/version-checkpoint.txt:
+    size: 4
+    sha256: e5cd57eee9635f3612a2a913746f7f794cdb573cc3e16f6b7d8e613f92beac83
+  genomad_db/genomad_db:
+    size: 1396775922
+    sha256: e0d2f9541e81ba7bc0b4eb580a431d532c2303875b9cc44cfd8d318f24db4804
+  genomad_db/genomad_db.dbtype:
+    size: 4
+    sha256: 26b25d457597a7b0463f9620f666dd10aa2c4373a505967c7c8d70922a2d6ece
+  genomad_db/genomad_db.index:
+    size: 4984038
+    sha256: 0a34d3ecfe1ee8eccd28b42aad8da18166ef8690a990ae584af777ae840d936a
+  genomad_db/genomad_db.lookup:
+    size: 6042109
+    sha256: 851227b9fa6e7c417cc23decc8c03f8b98a933efdc18728726bac2943f31fad8
+  genomad_db/genomad_db.source:
+    size: 21
+    sha256: caec306469d21fa72d6855dcb32d1b5eb6d941043e06191d8b75e35a952efd90
+  genomad_db/genomad_db_h:
+    size: 4330043
+    sha256: 5c09537ea06cab557af68af1d7f307685e21bf92b6c7d608af3f93eb940e37b9
+  genomad_db/genomad_db_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  genomad_db/genomad_db_h.index:
+    size: 3932553
+    sha256: db9aa18ba40c3cd716cada6124705a674e8142a88b6af0af0a7a44f4b591d0f4
+  genomad_db/genomad_db_mapping:
+    size: 984583
+    sha256: efcc42b638100a3502fc5f9e5886df38ffdabb767ae7d799a4a14d602a64c821
+  genomad_db/genomad_db_taxonomy:
+    size: 2752871
+    sha256: 48c76363f072c968324987e6be5dd728ad8534f54c8fbe5d51e76209c228ccc5
+  genomad_db/genomad_integrase_db:
+    size: 137616
+    sha256: 3c081d0133a38c61e321a96777e901fe2cf9aec476bbe8a2e2cfc90a0e476f62
+  genomad_db/genomad_integrase_db.dbtype:
+    size: 4
+    sha256: 26b25d457597a7b0463f9620f666dd10aa2c4373a505967c7c8d70922a2d6ece
+  genomad_db/genomad_integrase_db.index:
+    size: 220
+    sha256: 19dec028b9d5b30b374f3276688ea574be90bc7183f1f88cf183750485abaeb2
+  genomad_db/genomad_integrase_db.lookup:
+    size: 238
+    sha256: 477cb47566b9fd74f506e6902115e38ddbb47c7ae22563b2bb3dcc7ac5c4c96c
+  genomad_db/genomad_integrase_db.source:
+    size: 24
+    sha256: 84505ea92c2b5c4bc128c0dfaaf02bf405655cb5e38013513e323d94dea06d33
+  genomad_db/genomad_integrase_db_h:
+    size: 184
+    sha256: d7ff1ff8c41943b44fd1b82a30cee3ec4358c5513d1dcae0b9946a8bdd282234
+  genomad_db/genomad_integrase_db_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  genomad_db/genomad_integrase_db_h.index:
+    size: 135
+    sha256: d97694e6ef8db23722f8e0ac0971f6fd60e5e1ac8cdc431e31384236ad54ee60
+  genomad_db/genomad_marker_metadata.tsv:
+    size: 45157629
+    sha256: 4223af2b2038cbb76646c93ad04dd2dc833a30e25c680de1ef8c015515ac4ef0
+  genomad_db/genomad_mini_db:
+    size: 1396775922
+    sha256: e0d2f9541e81ba7bc0b4eb580a431d532c2303875b9cc44cfd8d318f24db4804
+  genomad_db/genomad_mini_db.dbtype:
+    size: 4
+    sha256: 26b25d457597a7b0463f9620f666dd10aa2c4373a505967c7c8d70922a2d6ece
+  genomad_db/genomad_mini_db.index:
+    size: 925297
+    sha256: 1e9c9a0cec43ea26ccdd7bb6b7d895f118d3da3d8fae4620fa4a0038119f4331
+  genomad_db/genomad_mini_db.lookup:
+    size: 6042109
+    sha256: 851227b9fa6e7c417cc23decc8c03f8b98a933efdc18728726bac2943f31fad8
+  genomad_db/genomad_mini_db.source:
+    size: 21
+    sha256: caec306469d21fa72d6855dcb32d1b5eb6d941043e06191d8b75e35a952efd90
+  genomad_db/genomad_mini_db_h:
+    size: 4330043
+    sha256: 5c09537ea06cab557af68af1d7f307685e21bf92b6c7d608af3f93eb940e37b9
+  genomad_db/genomad_mini_db_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  genomad_db/genomad_mini_db_h.index:
+    size: 3932553
+    sha256: db9aa18ba40c3cd716cada6124705a674e8142a88b6af0af0a7a44f4b591d0f4
+  genomad_db/genomad_mini_db_mapping:
+    size: 984583
+    sha256: efcc42b638100a3502fc5f9e5886df38ffdabb767ae7d799a4a14d602a64c821
+  genomad_db/genomad_mini_db_taxonomy:
+    size: 2752871
+    sha256: 48c76363f072c968324987e6be5dd728ad8534f54c8fbe5d51e76209c228ccc5
+  genomad_db/mini_set_ids:
+    size: 274300
+    sha256: 3f5e03ba9b08289cbfe6aef81960310d96aa54e819a58ac1b3864f1f4d0dabb9
+  genomad_db/names.dmp:
+    size: 689784
+    sha256: 6cb13cc388155b4ce0babffcd1e6bb0de425072778085ff9dd7a5dedebf76976
+  genomad_db/nodes.dmp:
+    size: 870066
+    sha256: dd83bdc6ebd44e1c385ea9163856074482816de45a1be4fa4144b14af826014c
+  genomad_db/plasmid_hallmark_annotation.txt:
+    size: 1972
+    sha256: 0550502baabd4f39c1a3d6638dcb431fa8b92af9ba745b5093592c7b3def332c
+  genomad_db/version.txt:
+    size: 4
+    sha256: 2894c5729307b0246d73c17758d6394fe47087f69a25a0f8351810387663dac5
+  genomad_db/virus_hallmark_annotation.txt:
+    size: 12907
+    sha256: 21793a86ef4730e6f3077c9188e71228e56f20c462f4987c11cc8b835eaa09c8

@@ -1,3 +1,2319 @@
 schema_version: 1
 database: vcontact3
-files: null
+files:
+  232.json:
+    size: 43857
+    sha256: 03ae0ab10a6436487b16e70eda5478ef76a3796461a61518748226c1bf690893
+  v232/RefSeq.232.0.3.mmseq:
+    size: 164000977
+    sha256: b65a81981b1b45ea8e4543fd9912cd2cad9c51c895d6ff023b9580e56a319d13
+  v232/RefSeq.232.0.3.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.0.3.mmseq.index:
+    size: 13426976
+    sha256: 37707aea133a23b8e35306e46773e26bdaec1b7a6a7680453af4f93f7122e27f
+  v232/RefSeq.232.0.3.mmseq.lookup:
+    size: 15956230
+    sha256: b1d540157b13333136a3493e19cdef5826dae4ef4cd8e00fb0f77a9faba493b2
+  v232/RefSeq.232.0.3.mmseq.source:
+    size: 20
+    sha256: 555f8539aca9e66be288a954edca33927ce0da65ae9cab7338e9b7d37d0abd28
+  v232/RefSeq.232.0.3.mmseq_0.3_clu.0:
+    size: 895081
+    sha256: 0f9ccbdfac1eb74cc68c43b24b6056d5c7107d35893fc9de9f4c40f7122cbc67
+  v232/RefSeq.232.0.3.mmseq_0.3_clu.1:
+    size: 519896
+    sha256: d51b92592d44ee553ed0979734deed3a939cbaa6b6c500a1239251eb69204c8a
+  v232/RefSeq.232.0.3.mmseq_0.3_clu.2:
+    size: 632806
+    sha256: 599d866f800432aafa461569d5c90f3fe4304bdabff9cdd7d1d777d1569d5a45
+  v232/RefSeq.232.0.3.mmseq_0.3_clu.3:
+    size: 438186
+    sha256: 94072e7730a51f93fb6269022ec8d15eba103df318dbfe3cab5c7080ee8d1031
+  v232/RefSeq.232.0.3.mmseq_0.3_clu.4:
+    size: 551423
+    sha256: 8bfa42fef34e30a571f972898b4170d2ca1d7add5246a840bb9d651ad465f124
+  v232/RefSeq.232.0.3.mmseq_0.3_clu.5:
+    size: 604701
+    sha256: 8641f3fdc4bcad6c17df22a120d4f18907f50704e7dad6ceb9ad9c66352d81b9
+  v232/RefSeq.232.0.3.mmseq_0.3_clu.6:
+    size: 568049
+    sha256: 7b77e9bc116a2307aaf98a5fd7b042e988526e7bcdb8391840822258cb64ad55
+  v232/RefSeq.232.0.3.mmseq_0.3_clu.7:
+    size: 569228
+    sha256: 78669371f3aa901dcd83c1c00ae7337e59a884da2780492c837c38fa08469b8e
+  v232/RefSeq.232.0.3.mmseq_0.3_clu.c2g.parquet:
+    size: 12960634
+    sha256: a1407200a5b397fe35d07dac0c28232943791e1e7226011df30457efc1d5d05c
+  v232/RefSeq.232.0.3.mmseq_0.3_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.0.3.mmseq_0.3_clu.index:
+    size: 2782626
+    sha256: bc7e8551dd08e710a41fa45a39a19b6c5d867dd7664fc40e363405b4a293db72
+  v232/RefSeq.232.0.3.mmseq_0.3_clu.tsv:
+    size: 19971522
+    sha256: 83d056d5876ea1397640871e92ef4baa44f3a764a1b2aeb55bbc31f4133c0150
+  v232/RefSeq.232.0.3.mmseq_h:
+    size: 20060545
+    sha256: faa038be98bd51a3ce3e888e7a606aa760590f4e24024271ab6bc353b1d19ff4
+  v232/RefSeq.232.0.3.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.0.3.mmseq_h.index:
+    size: 12351670
+    sha256: 59c6300507635e116656b0cb73b31755528803b40e96a3f5680fcae5bbf4b431
+  v232/RefSeq.232.0.4.mmseq:
+    size: 164000977
+    sha256: b65a81981b1b45ea8e4543fd9912cd2cad9c51c895d6ff023b9580e56a319d13
+  v232/RefSeq.232.0.4.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.0.4.mmseq.index:
+    size: 13426976
+    sha256: 37707aea133a23b8e35306e46773e26bdaec1b7a6a7680453af4f93f7122e27f
+  v232/RefSeq.232.0.4.mmseq.lookup:
+    size: 15956230
+    sha256: b1d540157b13333136a3493e19cdef5826dae4ef4cd8e00fb0f77a9faba493b2
+  v232/RefSeq.232.0.4.mmseq.source:
+    size: 20
+    sha256: 555f8539aca9e66be288a954edca33927ce0da65ae9cab7338e9b7d37d0abd28
+  v232/RefSeq.232.0.4.mmseq_0.4_clu.0:
+    size: 933161
+    sha256: d274a48d84349aff4830c2e4a7adf3021440d6a46236fc48f0b279fef48fa2b5
+  v232/RefSeq.232.0.4.mmseq_0.4_clu.1:
+    size: 735161
+    sha256: 38cbdf35cb165ca8eccab00f50dda4817ea0d61cbb7e5e483b9df89a878f16bd
+  v232/RefSeq.232.0.4.mmseq_0.4_clu.2:
+    size: 647106
+    sha256: bfa9acd6b7dcb1a2a3ea0e4468f05171233f4821d189f3d4352e71f1033f2dfa
+  v232/RefSeq.232.0.4.mmseq_0.4_clu.3:
+    size: 420699
+    sha256: 3e8b1014a5b535615e5aac77e0c0433d36514ddac19a67bf7e604b88125b21f5
+  v232/RefSeq.232.0.4.mmseq_0.4_clu.4:
+    size: 423583
+    sha256: 02d945fe610af7fd9119eb37b66cc1491d34354f26b96a2ef4ef23a0a121370a
+  v232/RefSeq.232.0.4.mmseq_0.4_clu.5:
+    size: 436235
+    sha256: 8b995c9f802d23d7a3984d92ebef3d70b00a227f4ccaa19fadd34ae76d97aa7e
+  v232/RefSeq.232.0.4.mmseq_0.4_clu.6:
+    size: 545972
+    sha256: 1c74082188cbef1b921a44d4fe55786e8894d255dda5fab85399e314ae1dc291
+  v232/RefSeq.232.0.4.mmseq_0.4_clu.7:
+    size: 660080
+    sha256: b1615e636a8a5f6b74cd44a99bad73ffd99021dac137189de35106d32b61945b
+  v232/RefSeq.232.0.4.mmseq_0.4_clu.c2g.parquet:
+    size: 13113771
+    sha256: 26ecc238243e83352a11ba4b54fc9c1166c26a69e43ec6cc01e0a49174b23361
+  v232/RefSeq.232.0.4.mmseq_0.4_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.0.4.mmseq_0.4_clu.index:
+    size: 3165964
+    sha256: d1efca24373142f43af6ddfed7696bcdd8415c72bad73c69b92ac58a1468f7fc
+  v232/RefSeq.232.0.4.mmseq_0.4_clu.tsv:
+    size: 19975215
+    sha256: e1bdcdb5a93b1706e5b4687cc33037e444ffef7f7c44fc74cc975739ab868b73
+  v232/RefSeq.232.0.4.mmseq_h:
+    size: 20060545
+    sha256: faa038be98bd51a3ce3e888e7a606aa760590f4e24024271ab6bc353b1d19ff4
+  v232/RefSeq.232.0.4.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.0.4.mmseq_h.index:
+    size: 12351670
+    sha256: 59c6300507635e116656b0cb73b31755528803b40e96a3f5680fcae5bbf4b431
+  v232/RefSeq.232.0.5.mmseq:
+    size: 164000977
+    sha256: b65a81981b1b45ea8e4543fd9912cd2cad9c51c895d6ff023b9580e56a319d13
+  v232/RefSeq.232.0.5.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.0.5.mmseq.index:
+    size: 13426976
+    sha256: 37707aea133a23b8e35306e46773e26bdaec1b7a6a7680453af4f93f7122e27f
+  v232/RefSeq.232.0.5.mmseq.lookup:
+    size: 15956230
+    sha256: b1d540157b13333136a3493e19cdef5826dae4ef4cd8e00fb0f77a9faba493b2
+  v232/RefSeq.232.0.5.mmseq.source:
+    size: 20
+    sha256: 555f8539aca9e66be288a954edca33927ce0da65ae9cab7338e9b7d37d0abd28
+  v232/RefSeq.232.0.5.mmseq_0.5_clu.0:
+    size: 1010889
+    sha256: f32739134554583b381e6a48729395b2f09e9e1243b03ccfc141222c6a3ca5ff
+  v232/RefSeq.232.0.5.mmseq_0.5_clu.1:
+    size: 670455
+    sha256: e5b52e454ee90e904fde4468a53f1bb68fde1b7e0f7e455d30f4557f69551870
+  v232/RefSeq.232.0.5.mmseq_0.5_clu.2:
+    size: 521090
+    sha256: f763dc81e1e98acc4b875bb5eeaaa8b47f28519cb8275a70c9855a1220e31b69
+  v232/RefSeq.232.0.5.mmseq_0.5_clu.3:
+    size: 547335
+    sha256: 7afb7b483f35db2a7e4d291637a1832aace672104474480b59f2f067bf699140
+  v232/RefSeq.232.0.5.mmseq_0.5_clu.4:
+    size: 534377
+    sha256: bfdf77d3a04f329f4c120e46cf1a21ddb7f4e4c3769d803694f7a896005f69aa
+  v232/RefSeq.232.0.5.mmseq_0.5_clu.5:
+    size: 513106
+    sha256: cbe29d6b3350513f77d84cbca3886b40e69237e2d68f46f946a961eaa8cce44e
+  v232/RefSeq.232.0.5.mmseq_0.5_clu.6:
+    size: 549593
+    sha256: 1d426a67f3be3e770816c131c3a0eccf1c97a2494462c46e4977c3f6d8b1de2b
+  v232/RefSeq.232.0.5.mmseq_0.5_clu.7:
+    size: 481277
+    sha256: 3dff4724f7942db1b25b59186894ba2e0241c8c300fdb4957c3c6dce9eede935
+  v232/RefSeq.232.0.5.mmseq_0.5_clu.c2g.parquet:
+    size: 13226433
+    sha256: 97f25d2f255dbb4c5d4d7798bdc369c7cfbc24ff90b846924a14fa8cb7bad2fe
+  v232/RefSeq.232.0.5.mmseq_0.5_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.0.5.mmseq_0.5_clu.index:
+    size: 3610571
+    sha256: 57bb236ec0cdbfb7fdf1f736b0185005b4699cb77f3b098d43dab36d0b237968
+  v232/RefSeq.232.0.5.mmseq_0.5_clu.tsv:
+    size: 19970958
+    sha256: 750e1f3fff9cbe0c035f6648e3d3b74ad02078bb99ef65c572fbf9defebfb223
+  v232/RefSeq.232.0.5.mmseq_h:
+    size: 20060545
+    sha256: faa038be98bd51a3ce3e888e7a606aa760590f4e24024271ab6bc353b1d19ff4
+  v232/RefSeq.232.0.5.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.0.5.mmseq_h.index:
+    size: 12351670
+    sha256: 59c6300507635e116656b0cb73b31755528803b40e96a3f5680fcae5bbf4b431
+  v232/RefSeq.232.0.6.mmseq:
+    size: 164000977
+    sha256: b65a81981b1b45ea8e4543fd9912cd2cad9c51c895d6ff023b9580e56a319d13
+  v232/RefSeq.232.0.6.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.0.6.mmseq.index:
+    size: 13426976
+    sha256: 37707aea133a23b8e35306e46773e26bdaec1b7a6a7680453af4f93f7122e27f
+  v232/RefSeq.232.0.6.mmseq.lookup:
+    size: 15956230
+    sha256: b1d540157b13333136a3493e19cdef5826dae4ef4cd8e00fb0f77a9faba493b2
+  v232/RefSeq.232.0.6.mmseq.source:
+    size: 20
+    sha256: 555f8539aca9e66be288a954edca33927ce0da65ae9cab7338e9b7d37d0abd28
+  v232/RefSeq.232.0.6.mmseq_0.6_clu.0:
+    size: 950372
+    sha256: ab4079e693037ad906f2994053e2a176009eaaffe570df90e97680644ff6ec78
+  v232/RefSeq.232.0.6.mmseq_0.6_clu.1:
+    size: 698164
+    sha256: 02021dbb05f96222191b1978d79ecf9bc896e1cfc2934794e0f551d7eefd63ec
+  v232/RefSeq.232.0.6.mmseq_0.6_clu.2:
+    size: 550200
+    sha256: f5919fc42e20153d269b79b60f1365212a4828996a13e008cbcda0f1c836504b
+  v232/RefSeq.232.0.6.mmseq_0.6_clu.3:
+    size: 572156
+    sha256: bdf2b778a2d05abe4c1584cf5bf6f1bea036a00271b022405e4375aa53c58dce
+  v232/RefSeq.232.0.6.mmseq_0.6_clu.4:
+    size: 409483
+    sha256: 9ff5438150fdd898029e906f3d4abc8831d552392ab91d4a61e298d093a3f3e6
+  v232/RefSeq.232.0.6.mmseq_0.6_clu.5:
+    size: 566378
+    sha256: d3dd4383da7ee3fcaa93e6e82e6638f971990758af8e9e6f3319ae7379165484
+  v232/RefSeq.232.0.6.mmseq_0.6_clu.6:
+    size: 566241
+    sha256: cc32cb23c5429e23389560f25abe49d0a75151f861eebb64237846fa7702ef18
+  v232/RefSeq.232.0.6.mmseq_0.6_clu.7:
+    size: 543519
+    sha256: 58fbe68a424b3bf04228dc31bbcceccb274236b6db8f94c5c8271e573c274139
+  v232/RefSeq.232.0.6.mmseq_0.6_clu.c2g.parquet:
+    size: 13341281
+    sha256: b51fefea61a27529bf63fa5d0abaed5ccebecf5a67131218c2ae878ebea3d30d
+  v232/RefSeq.232.0.6.mmseq_0.6_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.0.6.mmseq_0.6_clu.index:
+    size: 4090683
+    sha256: 3e76b97eb37dd8b30fecdee2963583adc36985bb48bf3b4395af1b4fdfa04b4d
+  v232/RefSeq.232.0.6.mmseq_0.6_clu.tsv:
+    size: 19974636
+    sha256: 4461647f55163dac425888b4922076c7b952991e7dd894963c32c729ef82fe41
+  v232/RefSeq.232.0.6.mmseq_h:
+    size: 20060545
+    sha256: faa038be98bd51a3ce3e888e7a606aa760590f4e24024271ab6bc353b1d19ff4
+  v232/RefSeq.232.0.6.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.0.6.mmseq_h.index:
+    size: 12351670
+    sha256: 59c6300507635e116656b0cb73b31755528803b40e96a3f5680fcae5bbf4b431
+  v232/RefSeq.232.0.7.mmseq:
+    size: 164000977
+    sha256: b65a81981b1b45ea8e4543fd9912cd2cad9c51c895d6ff023b9580e56a319d13
+  v232/RefSeq.232.0.7.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.0.7.mmseq.index:
+    size: 13426976
+    sha256: 37707aea133a23b8e35306e46773e26bdaec1b7a6a7680453af4f93f7122e27f
+  v232/RefSeq.232.0.7.mmseq.lookup:
+    size: 15956230
+    sha256: b1d540157b13333136a3493e19cdef5826dae4ef4cd8e00fb0f77a9faba493b2
+  v232/RefSeq.232.0.7.mmseq.source:
+    size: 20
+    sha256: 555f8539aca9e66be288a954edca33927ce0da65ae9cab7338e9b7d37d0abd28
+  v232/RefSeq.232.0.7.mmseq_0.7_clu.0:
+    size: 1053065
+    sha256: 15ac5d727fbb9ed9b0840b7c47317fbe929ce233a4f4a7c75f9d707c208a32da
+  v232/RefSeq.232.0.7.mmseq_0.7_clu.1:
+    size: 736562
+    sha256: f266dc37bcbdc10b38f689059a1eeff3ecb988ec636831b2253529cee30f40c7
+  v232/RefSeq.232.0.7.mmseq_0.7_clu.2:
+    size: 474590
+    sha256: f180d7f51d68a16eb0a2763641a7f93f1b88136c50475c07f53f338d9ed8b5bc
+  v232/RefSeq.232.0.7.mmseq_0.7_clu.3:
+    size: 578126
+    sha256: 903ead09a8f02f0321e06426e631c0c2be4613cce6b074738db9c73e9f8d5a69
+  v232/RefSeq.232.0.7.mmseq_0.7_clu.4:
+    size: 510656
+    sha256: b5078e400bc2be108c47bace68fad40245404e8d121b8ea63e8b9933f8b5c146
+  v232/RefSeq.232.0.7.mmseq_0.7_clu.5:
+    size: 507496
+    sha256: 532b804da16b1f592d7c599c0893f1fa0fe4f517cf16dbaeb994da89d5ecf751
+  v232/RefSeq.232.0.7.mmseq_0.7_clu.6:
+    size: 521954
+    sha256: bf9bc85512b6a1b17ea7e3b122ce582038f7d36c3850b7d6b80e8fcd01d4900c
+  v232/RefSeq.232.0.7.mmseq_0.7_clu.7:
+    size: 502935
+    sha256: 14975a176a8e028798955c02e177697f70d3da8668f7de56ada9c3d8502d9b59
+  v232/RefSeq.232.0.7.mmseq_0.7_clu.c2g.parquet:
+    size: 13417058
+    sha256: ba887efa2800fc4816e41aca09b3229c119a859f2d1513e5aaa111fc827cdf41
+  v232/RefSeq.232.0.7.mmseq_0.7_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.0.7.mmseq_0.7_clu.index:
+    size: 4578825
+    sha256: ba8f52addbe950ba6f40f9ed18511cb0e015f973ad641a9bf6b1744616135158
+  v232/RefSeq.232.0.7.mmseq_0.7_clu.tsv:
+    size: 19975824
+    sha256: 9468cedf7843556af96809962b9d7c1b3a8fc0092144d63a9ca1018a909f5fc4
+  v232/RefSeq.232.0.7.mmseq_h:
+    size: 20060545
+    sha256: faa038be98bd51a3ce3e888e7a606aa760590f4e24024271ab6bc353b1d19ff4
+  v232/RefSeq.232.0.7.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.0.7.mmseq_h.index:
+    size: 12351670
+    sha256: 59c6300507635e116656b0cb73b31755528803b40e96a3f5680fcae5bbf4b431
+  v232/RefSeq.232.archaea.0.3.mmseq:
+    size: 1538500
+    sha256: 0d1a81f5ba0d6384795cc33c2813bae490da39001b822f916fafdc1b3be0d729
+  v232/RefSeq.232.archaea.0.3.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.archaea.0.3.mmseq.index:
+    size: 130450
+    sha256: 4cd2b9172c5a64df555b22c14d3b9abc4ee43a2028cfa393f0d4d0544f1053ff
+  v232/RefSeq.232.archaea.0.3.mmseq.lookup:
+    size: 177313
+    sha256: 6c4fa3e47e89bf5d06d4f3405d9538af3066869ba08dba50c2ab01d917c11e0c
+  v232/RefSeq.232.archaea.0.3.mmseq.source:
+    size: 28
+    sha256: e31f8ee629631512fb4fa98abb95f296791279eee16938070c45e23f138f5092
+  v232/RefSeq.232.archaea.0.3.mmseq_0.3_clu.0:
+    size: 9811
+    sha256: 005378fa318bb28e317894ffbc1028a7ebb80b68f6ec7ae35c47292f1e5329a0
+  v232/RefSeq.232.archaea.0.3.mmseq_0.3_clu.1:
+    size: 9148
+    sha256: 9235b6ec577dce4ef08b1496e98f05384686efc6d26c4cb02c368a14159001d5
+  v232/RefSeq.232.archaea.0.3.mmseq_0.3_clu.2:
+    size: 8133
+    sha256: 56dcb80a1ad6c20df0aaa0c93c2cc4a138cee8e6b5eb7bdaef1f7306e96773f3
+  v232/RefSeq.232.archaea.0.3.mmseq_0.3_clu.3:
+    size: 0
+    sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  v232/RefSeq.232.archaea.0.3.mmseq_0.3_clu.4:
+    size: 521
+    sha256: 7caad5eddee66b8e49b4bc1515eb7d0a9d983d8aa939cd815e9bc833fc4ac97d
+  v232/RefSeq.232.archaea.0.3.mmseq_0.3_clu.5:
+    size: 5980
+    sha256: b8591f762b8341d2ff9078f3944cc47a1ed661a9fdf552d2efa809a5820b0a2d
+  v232/RefSeq.232.archaea.0.3.mmseq_0.3_clu.6:
+    size: 5656
+    sha256: 699f52c2224e6dac9c5f845d76aace65cd06c3a550f497a09865d82db88c92e4
+  v232/RefSeq.232.archaea.0.3.mmseq_0.3_clu.7:
+    size: 5541
+    sha256: 5a40d104e417e90f135fd47243f57288a8cccdb3cf71ffa9cbfc368cf811eadc
+  v232/RefSeq.232.archaea.0.3.mmseq_0.3_clu.c2g.parquet:
+    size: 183890
+    sha256: 7028b3686ae28fa6c33925894ce3d6edcea0e5d8bf861ea10a8ba44ac16f6e43
+  v232/RefSeq.232.archaea.0.3.mmseq_0.3_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.archaea.0.3.mmseq_0.3_clu.index:
+    size: 58675
+    sha256: 22f2fc50af1d17b125f6c87116605f2e49762aebe1bb892a911ac4d2ee52a263
+  v232/RefSeq.232.archaea.0.3.mmseq_0.3_clu.tsv:
+    size: 240939
+    sha256: 36c797eaab3ee19b605db17e57333d20ec064d19a13968402b3bc9ca599fedb8
+  v232/RefSeq.232.archaea.0.3.mmseq_h:
+    size: 227130
+    sha256: 61a8ca88e508fe026b16a55cfc01b11b2b1ff743c765bd66d7a81ff889ae8c7f
+  v232/RefSeq.232.archaea.0.3.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.archaea.0.3.mmseq_h.index:
+    size: 118916
+    sha256: 1ea9cac970e03f26cae96646befb48ed4a8b0fb08dba12874dc3f44a5b833475
+  v232/RefSeq.232.archaea.0.4.mmseq:
+    size: 1538500
+    sha256: 0d1a81f5ba0d6384795cc33c2813bae490da39001b822f916fafdc1b3be0d729
+  v232/RefSeq.232.archaea.0.4.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.archaea.0.4.mmseq.index:
+    size: 130450
+    sha256: 4cd2b9172c5a64df555b22c14d3b9abc4ee43a2028cfa393f0d4d0544f1053ff
+  v232/RefSeq.232.archaea.0.4.mmseq.lookup:
+    size: 177313
+    sha256: 6c4fa3e47e89bf5d06d4f3405d9538af3066869ba08dba50c2ab01d917c11e0c
+  v232/RefSeq.232.archaea.0.4.mmseq.source:
+    size: 28
+    sha256: e31f8ee629631512fb4fa98abb95f296791279eee16938070c45e23f138f5092
+  v232/RefSeq.232.archaea.0.4.mmseq_0.4_clu.0:
+    size: 8477
+    sha256: 09b52c91990f177078bf9e42a178664cd1ed841b2649b3fe71eb67fba0954ed9
+  v232/RefSeq.232.archaea.0.4.mmseq_0.4_clu.1:
+    size: 7832
+    sha256: 5363d21213fcf204feb5f5e99733518e635e23fb4c7e94bd5a892e62e47c4547
+  v232/RefSeq.232.archaea.0.4.mmseq_0.4_clu.2:
+    size: 0
+    sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  v232/RefSeq.232.archaea.0.4.mmseq_0.4_clu.3:
+    size: 0
+    sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  v232/RefSeq.232.archaea.0.4.mmseq_0.4_clu.4:
+    size: 7218
+    sha256: f6a1135d74548c6fd64d448ca00e372921958bb0dda016c8c060d2ae3db78edb
+  v232/RefSeq.232.archaea.0.4.mmseq_0.4_clu.5:
+    size: 7096
+    sha256: c5474c1a2c4ac6912b9252a8a26181d4f4ce0fb420cb58ab6de2d4c07b58e033
+  v232/RefSeq.232.archaea.0.4.mmseq_0.4_clu.6:
+    size: 7356
+    sha256: c48cc87b402ab521d617c484a6e7770ee87819e4e80ab861382ba955914fd7ff
+  v232/RefSeq.232.archaea.0.4.mmseq_0.4_clu.7:
+    size: 7073
+    sha256: 0ba576ce116a543c88d80b07de6251392eea6a31a10ff1756c589c11d7dc3b38
+  v232/RefSeq.232.archaea.0.4.mmseq_0.4_clu.c2g.parquet:
+    size: 186381
+    sha256: 7e80b9317dc1f3be5bb3f52dc3f7d60399621092298228d9e8298da9051a782e
+  v232/RefSeq.232.archaea.0.4.mmseq_0.4_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.archaea.0.4.mmseq_0.4_clu.index:
+    size: 62037
+    sha256: 75a9a8b991529a2da15cd6fdfdc87d23ad8c5dd414ffa17ee13ec27524bdf379
+  v232/RefSeq.232.archaea.0.4.mmseq_0.4_clu.tsv:
+    size: 240966
+    sha256: 0107a9c899cbbf932b5eddcffc1c021cbe858edcfde7b544ff070d3351b37ef2
+  v232/RefSeq.232.archaea.0.4.mmseq_h:
+    size: 227130
+    sha256: 61a8ca88e508fe026b16a55cfc01b11b2b1ff743c765bd66d7a81ff889ae8c7f
+  v232/RefSeq.232.archaea.0.4.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.archaea.0.4.mmseq_h.index:
+    size: 118916
+    sha256: 1ea9cac970e03f26cae96646befb48ed4a8b0fb08dba12874dc3f44a5b833475
+  v232/RefSeq.232.archaea.0.5.mmseq:
+    size: 1538500
+    sha256: 0d1a81f5ba0d6384795cc33c2813bae490da39001b822f916fafdc1b3be0d729
+  v232/RefSeq.232.archaea.0.5.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.archaea.0.5.mmseq.index:
+    size: 130450
+    sha256: 4cd2b9172c5a64df555b22c14d3b9abc4ee43a2028cfa393f0d4d0544f1053ff
+  v232/RefSeq.232.archaea.0.5.mmseq.lookup:
+    size: 177313
+    sha256: 6c4fa3e47e89bf5d06d4f3405d9538af3066869ba08dba50c2ab01d917c11e0c
+  v232/RefSeq.232.archaea.0.5.mmseq.source:
+    size: 28
+    sha256: e31f8ee629631512fb4fa98abb95f296791279eee16938070c45e23f138f5092
+  v232/RefSeq.232.archaea.0.5.mmseq_0.5_clu.0:
+    size: 8984
+    sha256: 4802b4e500da93c5600a875b26fe5172e47356b430b8c17ceb9f63a601e522a6
+  v232/RefSeq.232.archaea.0.5.mmseq_0.5_clu.1:
+    size: 5414
+    sha256: 5196daa106808be62f2e099dc8e21cd9328388a947b12ce580a7ae5b03a70642
+  v232/RefSeq.232.archaea.0.5.mmseq_0.5_clu.2:
+    size: 7236
+    sha256: f21b26e3eacc5976c671bfd0101a5311082bd914072587a5621844209346bca8
+  v232/RefSeq.232.archaea.0.5.mmseq_0.5_clu.3:
+    size: 0
+    sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  v232/RefSeq.232.archaea.0.5.mmseq_0.5_clu.4:
+    size: 8104
+    sha256: 83fbbe7b216d14847129401b591b23c940afc23f98d3ee2b2490a21d9459e736
+  v232/RefSeq.232.archaea.0.5.mmseq_0.5_clu.5:
+    size: 8021
+    sha256: 2a3058eeb66e6ae58bb02fc4278e8f67492b813071adc00780a7183702be4d39
+  v232/RefSeq.232.archaea.0.5.mmseq_0.5_clu.6:
+    size: 0
+    sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  v232/RefSeq.232.archaea.0.5.mmseq_0.5_clu.7:
+    size: 7576
+    sha256: c12f07c41461177f020acc0679dbc1738f188f8ff965d5826133b6631dcee9e9
+  v232/RefSeq.232.archaea.0.5.mmseq_0.5_clu.c2g.parquet:
+    size: 188967
+    sha256: c06ed968b76abb69f922d21b5dca601ecb7d158501549bbc2e1bdcb4edff46fa
+  v232/RefSeq.232.archaea.0.5.mmseq_0.5_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.archaea.0.5.mmseq_0.5_clu.index:
+    size: 65554
+    sha256: 43a6ebe79f2cd59bb10e078ac505fcef586987fbf3bd043fb1587028e2c023aa
+  v232/RefSeq.232.archaea.0.5.mmseq_0.5_clu.tsv:
+    size: 240960
+    sha256: f784aa54bb61c36cc83d7a581aae329df43f626c208a1a682b638fd85bc73e4e
+  v232/RefSeq.232.archaea.0.5.mmseq_h:
+    size: 227130
+    sha256: 61a8ca88e508fe026b16a55cfc01b11b2b1ff743c765bd66d7a81ff889ae8c7f
+  v232/RefSeq.232.archaea.0.5.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.archaea.0.5.mmseq_h.index:
+    size: 118916
+    sha256: 1ea9cac970e03f26cae96646befb48ed4a8b0fb08dba12874dc3f44a5b833475
+  v232/RefSeq.232.archaea.0.6.mmseq:
+    size: 1538500
+    sha256: 0d1a81f5ba0d6384795cc33c2813bae490da39001b822f916fafdc1b3be0d729
+  v232/RefSeq.232.archaea.0.6.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.archaea.0.6.mmseq.index:
+    size: 130450
+    sha256: 4cd2b9172c5a64df555b22c14d3b9abc4ee43a2028cfa393f0d4d0544f1053ff
+  v232/RefSeq.232.archaea.0.6.mmseq.lookup:
+    size: 177313
+    sha256: 6c4fa3e47e89bf5d06d4f3405d9538af3066869ba08dba50c2ab01d917c11e0c
+  v232/RefSeq.232.archaea.0.6.mmseq.source:
+    size: 28
+    sha256: e31f8ee629631512fb4fa98abb95f296791279eee16938070c45e23f138f5092
+  v232/RefSeq.232.archaea.0.6.mmseq_0.6_clu.0:
+    size: 0
+    sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  v232/RefSeq.232.archaea.0.6.mmseq_0.6_clu.1:
+    size: 8476
+    sha256: 5c1297ae33ef50b12447fa2da10b3dafbcef98223ef4a5f6c668e5aaa2786c58
+  v232/RefSeq.232.archaea.0.6.mmseq_0.6_clu.2:
+    size: 6866
+    sha256: 6dc918f37e06e8a3f83e5ff64df4b01426550eefe5d28324a49f869edd59cf31
+  v232/RefSeq.232.archaea.0.6.mmseq_0.6_clu.3:
+    size: 6816
+    sha256: f3047c6e17efb6c1be85449cfbeae1f44e034f747381eb5189b36063852cd8d5
+  v232/RefSeq.232.archaea.0.6.mmseq_0.6_clu.4:
+    size: 8093
+    sha256: c44d23756cc17ba2967e2996aeab870f76ed2f6bdd22b15fe1a9f7ceec2f5d4d
+  v232/RefSeq.232.archaea.0.6.mmseq_0.6_clu.5:
+    size: 0
+    sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  v232/RefSeq.232.archaea.0.6.mmseq_0.6_clu.6:
+    size: 7944
+    sha256: 8d0ef991ff1e2902a543aa60bed1c8c252bca9be1fdff30d59fd5f96b7b5c5b9
+  v232/RefSeq.232.archaea.0.6.mmseq_0.6_clu.7:
+    size: 7435
+    sha256: 1b98ad756888e72b6a0923a2d9ead41c16529fb1fb6e155b4b948af06563886e
+  v232/RefSeq.232.archaea.0.6.mmseq_0.6_clu.c2g.parquet:
+    size: 192030
+    sha256: 31aea2875a7cf831618ee3f2c85ad948ef5b9c962106d8681debebb3ffef8bb2
+  v232/RefSeq.232.archaea.0.6.mmseq_0.6_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.archaea.0.6.mmseq_0.6_clu.index:
+    size: 69223
+    sha256: 2bcf3dbabcc92cd5a203fc57e15cc713fea1d439a38bc39b56fe8dbc14ab50d8
+  v232/RefSeq.232.archaea.0.6.mmseq_0.6_clu.tsv:
+    size: 240885
+    sha256: 6a856da11a01c1a6b6e6fe008770e56497a6bba0af361d113de5c512bae61fe9
+  v232/RefSeq.232.archaea.0.6.mmseq_h:
+    size: 227130
+    sha256: 61a8ca88e508fe026b16a55cfc01b11b2b1ff743c765bd66d7a81ff889ae8c7f
+  v232/RefSeq.232.archaea.0.6.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.archaea.0.6.mmseq_h.index:
+    size: 118916
+    sha256: 1ea9cac970e03f26cae96646befb48ed4a8b0fb08dba12874dc3f44a5b833475
+  v232/RefSeq.232.archaea.0.7.mmseq:
+    size: 1538500
+    sha256: 0d1a81f5ba0d6384795cc33c2813bae490da39001b822f916fafdc1b3be0d729
+  v232/RefSeq.232.archaea.0.7.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.archaea.0.7.mmseq.index:
+    size: 130450
+    sha256: 4cd2b9172c5a64df555b22c14d3b9abc4ee43a2028cfa393f0d4d0544f1053ff
+  v232/RefSeq.232.archaea.0.7.mmseq.lookup:
+    size: 177313
+    sha256: 6c4fa3e47e89bf5d06d4f3405d9538af3066869ba08dba50c2ab01d917c11e0c
+  v232/RefSeq.232.archaea.0.7.mmseq.source:
+    size: 28
+    sha256: e31f8ee629631512fb4fa98abb95f296791279eee16938070c45e23f138f5092
+  v232/RefSeq.232.archaea.0.7.mmseq_0.7_clu.0:
+    size: 6022
+    sha256: 427dda09c5273abe1f956b1af3d7469a40460387999b7eff2334541593fbe682
+  v232/RefSeq.232.archaea.0.7.mmseq_0.7_clu.1:
+    size: 1851
+    sha256: b2dac5b04f91aa4f31f082ccf37c1f3a003c73bb434e278c8b5e796460551ae5
+  v232/RefSeq.232.archaea.0.7.mmseq_0.7_clu.2:
+    size: 7158
+    sha256: 12bfa00350668c58d9a20d4f49d4509488c3f0ae27d17c7f3034d4ea88ff7603
+  v232/RefSeq.232.archaea.0.7.mmseq_0.7_clu.3:
+    size: 4449
+    sha256: 20c99dd5a49ac9e4a0b1e26cc0fe149115e2f5c19445590119d3dd2d13d0f9bb
+  v232/RefSeq.232.archaea.0.7.mmseq_0.7_clu.4:
+    size: 7077
+    sha256: 8c23314e51fb98c2bafb13eac81a698273670dad9eaa3f45c7abdb6428eb9150
+  v232/RefSeq.232.archaea.0.7.mmseq_0.7_clu.5:
+    size: 5327
+    sha256: 71f20bd5e3ba859c07af96c9e1e8c3f42fb08e64a3affab2f1af455580b07455
+  v232/RefSeq.232.archaea.0.7.mmseq_0.7_clu.6:
+    size: 7300
+    sha256: 63c4d84e76714878efe1ec3735c7469fbd46058ff9b69bb47bb111e5d8d1c146
+  v232/RefSeq.232.archaea.0.7.mmseq_0.7_clu.7:
+    size: 6761
+    sha256: 3ec3a5bddc8814f836aa75edc9956417cacbf75a0f841f4d63572b9f968f7906
+  v232/RefSeq.232.archaea.0.7.mmseq_0.7_clu.c2g.parquet:
+    size: 195151
+    sha256: 7db7fe69811432a4b4b53b89c5a3b2b9cb07e83069e099b4f6b69848c34dc04c
+  v232/RefSeq.232.archaea.0.7.mmseq_0.7_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.archaea.0.7.mmseq_0.7_clu.index:
+    size: 73130
+    sha256: 4e2103db101b9be3295a5a068cabe885f9d0868c089167ec613a5b5211b6c335
+  v232/RefSeq.232.archaea.0.7.mmseq_0.7_clu.tsv:
+    size: 240864
+    sha256: d6739b967cf88bb6deb940eb025b1b2193575288ac2651b34838f78731d079db
+  v232/RefSeq.232.archaea.0.7.mmseq_h:
+    size: 227130
+    sha256: 61a8ca88e508fe026b16a55cfc01b11b2b1ff743c765bd66d7a81ff889ae8c7f
+  v232/RefSeq.232.archaea.0.7.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.archaea.0.7.mmseq_h.index:
+    size: 118916
+    sha256: 1ea9cac970e03f26cae96646befb48ed4a8b0fb08dba12874dc3f44a5b833475
+  v232/RefSeq.232.archaea.faa.gz:
+    size: 868478
+    sha256: 4ff4102499bf7eb7f66ecd71ca958efb2d294b690bff7099b5fc6c9ed3415036
+  v232/RefSeq.232.archaea.fna.gz:
+    size: 1334507
+    sha256: 1b7cf185103130dbb1847b4ee421f0f2248169fb2d7882193b590c10af924a54
+  v232/RefSeq.232.archaea.g2g.parquet:
+    size: 55991
+    sha256: 533e0b39120231ce0cc1031a5b1e2074804b65d6019908d66542b88d0c70c25c
+  v232/RefSeq.232.archaea.genome_report.parquet:
+    size: 34797
+    sha256: 4e1efc2914a45d8fdf8ef243ec8059452b4768d19bf6cc902f08239a1610d780
+  v232/RefSeq.232.archaea_Adnaviria_0.3.parquet:
+    size: 3026
+    sha256: be780a5f7001c4f83008e3aa8df6c5536db3c84b938fad1e805f539f3b6b7a23
+  v232/RefSeq.232.archaea_Adnaviria_0.4.parquet:
+    size: 2991
+    sha256: 5096437dab91ab60b797cd340f6e08060b157d32c7fe4ac35cfd9df56d7007c0
+  v232/RefSeq.232.archaea_Adnaviria_0.5.parquet:
+    size: 2992
+    sha256: eca9c4acc605cea34bb611ff3f2ffe509e738534be21691165c4f59b83568134
+  v232/RefSeq.232.archaea_Adnaviria_0.6.parquet:
+    size: 2993
+    sha256: b835b35549fee2c3246e30a4f6417446e1a26439b7e488d636ea0828ca2308b3
+  v232/RefSeq.232.archaea_Adnaviria_0.7.parquet:
+    size: 2956
+    sha256: dbb9d61c4b1787ff747593e32a3132cbd306451f2a09c70e691161d3bc6bc08f
+  v232/RefSeq.232.archaea_Duplodnaviria_0.3.parquet:
+    size: 3152
+    sha256: 37779175a46a615e57cf2cdaeadf6106fa4ab4eb876710a3969fdd7004c1a519
+  v232/RefSeq.232.archaea_Duplodnaviria_0.4.parquet:
+    size: 3073
+    sha256: 646ec8a36dc60cbde86793c5bd89b84a08e3e735aa26095ebc0ee2cb0f74a824
+  v232/RefSeq.232.archaea_Duplodnaviria_0.5.parquet:
+    size: 3040
+    sha256: 95e43438a829e9124fd824383f3b8d5cd2cf1549d5faaac4b002935b7ee50c60
+  v232/RefSeq.232.archaea_Duplodnaviria_0.6.parquet:
+    size: 3018
+    sha256: 6bc5c60e8518edc25747d766296e8359074fee35adc3edac41ad2cf4fd2f75a2
+  v232/RefSeq.232.archaea_Duplodnaviria_0.7.parquet:
+    size: 2909
+    sha256: 2c4bdb29e5331c5bb0fc2dc4fb5a37bb548c61c9957c31c98f87b37bc273ac63
+  v232/RefSeq.232.archaea_Monodnaviria_0.3.parquet:
+    size: 2873
+    sha256: 99d77877e1f574a3122b4a1bb518bf4d3c3bfdaf3eb38fa5565f7545e39ed678
+  v232/RefSeq.232.archaea_Monodnaviria_0.4.parquet:
+    size: 2848
+    sha256: a60bfe0298016dce87ec93f109bb44a6aacf1c1df75eaaaf9a8779db9e3def24
+  v232/RefSeq.232.archaea_Monodnaviria_0.5.parquet:
+    size: 2837
+    sha256: c1fcf9144c41cada23995d8e630944b8282cb56cb0b85251a3dacb5f6cf83445
+  v232/RefSeq.232.archaea_Monodnaviria_0.6.parquet:
+    size: 2798
+    sha256: e7394829d005f664453f77000fa71c9f23b444b72263c379bd7e6bec6ee64374
+  v232/RefSeq.232.archaea_Monodnaviria_0.7.parquet:
+    size: 2757
+    sha256: 720c0bad1c42f9e3cc0b6139b39211605a1f3829868968bc744e5b64cb3f8539
+  v232/RefSeq.232.archaea_Singelaviria_0.3.parquet:
+    size: 2777
+    sha256: 41941b42a7bd006592bcdf9d84915cfdfeebf33722aefeb20c1b081212ed8432
+  v232/RefSeq.232.archaea_Singelaviria_0.4.parquet:
+    size: 2765
+    sha256: a0939a3fb67222bac554ae3bd96453cd8c7ed4a379e43077dc8d4dc5b169f2c5
+  v232/RefSeq.232.archaea_Singelaviria_0.5.parquet:
+    size: 2765
+    sha256: 1f9397bd5cef25d334799d074300a1ba1238219f94eb02a6abd77ae7b482acb2
+  v232/RefSeq.232.archaea_Singelaviria_0.6.parquet:
+    size: 2765
+    sha256: 2b91ea1d2de089398d3a3cb1292d861d8d11c9b75324397f19bf467c27b6634f
+  v232/RefSeq.232.archaea_Singelaviria_0.7.parquet:
+    size: 2765
+    sha256: 4ed2079148e0a603ad0e2d882593d01789dbe8acff5d4039f66bb950258ae73b
+  v232/RefSeq.232.bacteria.0.3.mmseq:
+    size: 113165585
+    sha256: 60ae4f73704c2391556aa6874edb41ffb38a91ae0cae76bba60e866e90d0dd27
+  v232/RefSeq.232.bacteria.0.3.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.bacteria.0.3.mmseq.index:
+    size: 10583220
+    sha256: 117182006c53bbd8b70bec60dd646088f6da70469f2cad994f36d2045af73f86
+  v232/RefSeq.232.bacteria.0.3.mmseq.lookup:
+    size: 12863116
+    sha256: 0c2adc3a29590d0d04ba61905abd1ead4e8c87145a0c02224715cecc1aa516d1
+  v232/RefSeq.232.bacteria.0.3.mmseq.source:
+    size: 29
+    sha256: 4a9284a98d6132f709d90c423201dc82983f674b2624d17a7afe0982fd9dfba1
+  v232/RefSeq.232.bacteria.0.3.mmseq_0.3_clu.0:
+    size: 814474
+    sha256: af788a4eaf7e8a06c4af30f8563d9c3ec76081deda356e2b888da93ce747b5c9
+  v232/RefSeq.232.bacteria.0.3.mmseq_0.3_clu.1:
+    size: 520318
+    sha256: e1c8947c66c524eecbbacc4d6f37b43f5f9ce732b756d6b65ed35eb3b7541e57
+  v232/RefSeq.232.bacteria.0.3.mmseq_0.3_clu.2:
+    size: 488186
+    sha256: e32cbe333117eccda53e9c533c8022122f671b434c308f097c04506eb3c2e127
+  v232/RefSeq.232.bacteria.0.3.mmseq_0.3_clu.3:
+    size: 450592
+    sha256: cde6845024bf796799cc6c22a78cb11bc872e1b0a6a6251d76bfb48a878fa13d
+  v232/RefSeq.232.bacteria.0.3.mmseq_0.3_clu.4:
+    size: 414780
+    sha256: 64062a2aa583a180ceb9d20881822e59161c31cbb3f93d67dab0fbc5215b9b32
+  v232/RefSeq.232.bacteria.0.3.mmseq_0.3_clu.5:
+    size: 386902
+    sha256: f3090d7cbdb0e474e57d5db4def37140b505afa666e59b936d0d8c07c39cf3b9
+  v232/RefSeq.232.bacteria.0.3.mmseq_0.3_clu.6:
+    size: 282576
+    sha256: eff78b44465d60cd2eb4ac8e8da144783e8743ef69f4b43fd9765657ec79fa16
+  v232/RefSeq.232.bacteria.0.3.mmseq_0.3_clu.7:
+    size: 448414
+    sha256: 320dd0d09027896c21d1e877491af85503b765e9ba76ea99656e28dea75fcf8f
+  v232/RefSeq.232.bacteria.0.3.mmseq_0.3_clu.c2g.parquet:
+    size: 9968175
+    sha256: eb4a9018892e23cd12a9553a62c26dcd196f11df7b459df9c15d0436f57c1c48
+  v232/RefSeq.232.bacteria.0.3.mmseq_0.3_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.bacteria.0.3.mmseq_0.3_clu.index:
+    size: 1955492
+    sha256: 0b75c98494be10e778af66fbe2ad1a3e0499bdf8fa5fb5becd0b8f96fdb38c1d
+  v232/RefSeq.232.bacteria.0.3.mmseq_0.3_clu.tsv:
+    size: 16165299
+    sha256: 3f88936295052516670b82fc47e0be7f41d61ee796b6abb6a5adf5c8ef9f6bf4
+  v232/RefSeq.232.bacteria.0.3.mmseq_h:
+    size: 15081247
+    sha256: 418dc688337e4c251156cfd968772373381f8042f7a0656fb104b7734b10ae17
+  v232/RefSeq.232.bacteria.0.3.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.bacteria.0.3.mmseq_h.index:
+    size: 9810835
+    sha256: af30e960884cdcb51aceec7bf4e769799e2fc8ce6d3cc1b01cbfd3639de96bfd
+  v232/RefSeq.232.bacteria.0.4.mmseq:
+    size: 113165585
+    sha256: 60ae4f73704c2391556aa6874edb41ffb38a91ae0cae76bba60e866e90d0dd27
+  v232/RefSeq.232.bacteria.0.4.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.bacteria.0.4.mmseq.index:
+    size: 10583220
+    sha256: 117182006c53bbd8b70bec60dd646088f6da70469f2cad994f36d2045af73f86
+  v232/RefSeq.232.bacteria.0.4.mmseq.lookup:
+    size: 12863116
+    sha256: 0c2adc3a29590d0d04ba61905abd1ead4e8c87145a0c02224715cecc1aa516d1
+  v232/RefSeq.232.bacteria.0.4.mmseq.source:
+    size: 29
+    sha256: 4a9284a98d6132f709d90c423201dc82983f674b2624d17a7afe0982fd9dfba1
+  v232/RefSeq.232.bacteria.0.4.mmseq_0.4_clu.0:
+    size: 790498
+    sha256: 4209cf86557dd403ae846f53c27153eb22fb1aeeb9a5bfa446597c7747e55c92
+  v232/RefSeq.232.bacteria.0.4.mmseq_0.4_clu.1:
+    size: 573776
+    sha256: 9075b1a3da96acf4d325322989e62327ac812dbb9fe734eb92301cbfa73bf86e
+  v232/RefSeq.232.bacteria.0.4.mmseq_0.4_clu.2:
+    size: 458584
+    sha256: 7181edb7a0a2efdc0d1a28a566187ef8e435494a270935b6501985f30bbc6dc2
+  v232/RefSeq.232.bacteria.0.4.mmseq_0.4_clu.3:
+    size: 448776
+    sha256: 5270bc21fdba80ccb64d8c265d88a722c06bd2a99f232b056e22921fddacf51e
+  v232/RefSeq.232.bacteria.0.4.mmseq_0.4_clu.4:
+    size: 348490
+    sha256: 3f185661dfe69fffa337fe9d091a39067aecd47328f2d2168919b9057335beaa
+  v232/RefSeq.232.bacteria.0.4.mmseq_0.4_clu.5:
+    size: 352430
+    sha256: 49d3fe469e3896bc0be4f8e793a2c61f692d894e172b3605893b61fdd1a3546e
+  v232/RefSeq.232.bacteria.0.4.mmseq_0.4_clu.6:
+    size: 390863
+    sha256: c29c22119287b21515b075cbf6b31816b0fae2dd22cd88575942635c6e62f443
+  v232/RefSeq.232.bacteria.0.4.mmseq_0.4_clu.7:
+    size: 457379
+    sha256: 933aa59fb727a24646ff4e8f0007e3ae53893c994f12a3038f0b3fb46015e96d
+  v232/RefSeq.232.bacteria.0.4.mmseq_0.4_clu.c2g.parquet:
+    size: 10180468
+    sha256: 7a1b720d0cdfcd709f3221577062242dc770031f01e45c7158b568cd94f1c40c
+  v232/RefSeq.232.bacteria.0.4.mmseq_0.4_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.bacteria.0.4.mmseq_0.4_clu.index:
+    size: 2202332
+    sha256: fcc32c1d91059d5065452ed2676fdf648948d5eec1efa80b58cb7472bdab8874
+  v232/RefSeq.232.bacteria.0.4.mmseq_0.4_clu.tsv:
+    size: 16168044
+    sha256: 375388b4768994322c4aeafb428238f32b44d0b90aeda0f99bda525d393bf41f
+  v232/RefSeq.232.bacteria.0.4.mmseq_h:
+    size: 15081247
+    sha256: 418dc688337e4c251156cfd968772373381f8042f7a0656fb104b7734b10ae17
+  v232/RefSeq.232.bacteria.0.4.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.bacteria.0.4.mmseq_h.index:
+    size: 9810835
+    sha256: af30e960884cdcb51aceec7bf4e769799e2fc8ce6d3cc1b01cbfd3639de96bfd
+  v232/RefSeq.232.bacteria.0.5.mmseq:
+    size: 113165585
+    sha256: 60ae4f73704c2391556aa6874edb41ffb38a91ae0cae76bba60e866e90d0dd27
+  v232/RefSeq.232.bacteria.0.5.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.bacteria.0.5.mmseq.index:
+    size: 10583220
+    sha256: 117182006c53bbd8b70bec60dd646088f6da70469f2cad994f36d2045af73f86
+  v232/RefSeq.232.bacteria.0.5.mmseq.lookup:
+    size: 12863116
+    sha256: 0c2adc3a29590d0d04ba61905abd1ead4e8c87145a0c02224715cecc1aa516d1
+  v232/RefSeq.232.bacteria.0.5.mmseq.source:
+    size: 29
+    sha256: 4a9284a98d6132f709d90c423201dc82983f674b2624d17a7afe0982fd9dfba1
+  v232/RefSeq.232.bacteria.0.5.mmseq_0.5_clu.0:
+    size: 882715
+    sha256: ebc16b226ef70f13253b2f5bf8a4f42871ae5dde3ac1d64eaa6b9f3381ef3bcf
+  v232/RefSeq.232.bacteria.0.5.mmseq_0.5_clu.1:
+    size: 419284
+    sha256: 9138559a2b71e9ddffa385382043caff9752db66f202c025dec8032baaf99fe6
+  v232/RefSeq.232.bacteria.0.5.mmseq_0.5_clu.2:
+    size: 482628
+    sha256: 3cdb1931aa21b72b65083e229befedaa9a5fc15dda2b459e99ce469dd2431afe
+  v232/RefSeq.232.bacteria.0.5.mmseq_0.5_clu.3:
+    size: 301114
+    sha256: 9258d558550d4cd95ee77fc3f3fd3a51711de717bf650d81d7edb97eddee4687
+  v232/RefSeq.232.bacteria.0.5.mmseq_0.5_clu.4:
+    size: 442169
+    sha256: 89890e5c757c80b8afda0d0d391117d6649deed885f281d68cecfb90c9be2b12
+  v232/RefSeq.232.bacteria.0.5.mmseq_0.5_clu.5:
+    size: 430200
+    sha256: 51d1d1ca3807640aadfa057816dd22cbd4b7ab9e24941b299f1fb39cab0fa2ad
+  v232/RefSeq.232.bacteria.0.5.mmseq_0.5_clu.6:
+    size: 434334
+    sha256: bfda6be32684c11d0ea2f7bdd059f55b4eaf4c97d090f9a870958dfae203ac81
+  v232/RefSeq.232.bacteria.0.5.mmseq_0.5_clu.7:
+    size: 445054
+    sha256: b807f99334cb9bf5c4da8e71eb5dac8830cecb15d8133fb907e6aa95f1880a10
+  v232/RefSeq.232.bacteria.0.5.mmseq_0.5_clu.c2g.parquet:
+    size: 10325895
+    sha256: cba5b6397a37c8fa08d0e89ff5e1832c166d7c2e41763cfde97e081f5fe67907
+  v232/RefSeq.232.bacteria.0.5.mmseq_0.5_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.bacteria.0.5.mmseq_0.5_clu.index:
+    size: 2485438
+    sha256: ba481fbdea89e761f925abcc8c719c2dd39436603ccabdb4ec8827d5387477c0
+  v232/RefSeq.232.bacteria.0.5.mmseq_0.5_clu.tsv:
+    size: 16166439
+    sha256: 10f7fc8815bbba37fb3f591065792172d5e703fb6db1c1dec298958e8ad7a2ec
+  v232/RefSeq.232.bacteria.0.5.mmseq_h:
+    size: 15081247
+    sha256: 418dc688337e4c251156cfd968772373381f8042f7a0656fb104b7734b10ae17
+  v232/RefSeq.232.bacteria.0.5.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.bacteria.0.5.mmseq_h.index:
+    size: 9810835
+    sha256: af30e960884cdcb51aceec7bf4e769799e2fc8ce6d3cc1b01cbfd3639de96bfd
+  v232/RefSeq.232.bacteria.0.6.mmseq:
+    size: 113165585
+    sha256: 60ae4f73704c2391556aa6874edb41ffb38a91ae0cae76bba60e866e90d0dd27
+  v232/RefSeq.232.bacteria.0.6.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.bacteria.0.6.mmseq.index:
+    size: 10583220
+    sha256: 117182006c53bbd8b70bec60dd646088f6da70469f2cad994f36d2045af73f86
+  v232/RefSeq.232.bacteria.0.6.mmseq.lookup:
+    size: 12863116
+    sha256: 0c2adc3a29590d0d04ba61905abd1ead4e8c87145a0c02224715cecc1aa516d1
+  v232/RefSeq.232.bacteria.0.6.mmseq.source:
+    size: 29
+    sha256: 4a9284a98d6132f709d90c423201dc82983f674b2624d17a7afe0982fd9dfba1
+  v232/RefSeq.232.bacteria.0.6.mmseq_0.6_clu.0:
+    size: 982916
+    sha256: 51c1d463cdc8dd51771ea6b24f7f0cd477466a9884c07158be42515770bac869
+  v232/RefSeq.232.bacteria.0.6.mmseq_0.6_clu.1:
+    size: 631854
+    sha256: 02ff3d9e5946749d1908ab2b3fce3b616f4aa262029f8fcac02692abae6f823d
+  v232/RefSeq.232.bacteria.0.6.mmseq_0.6_clu.2:
+    size: 398782
+    sha256: ef7aded0269f35e8c7442436649a859d4d624eb0bdd15ff8fe7c936331074d18
+  v232/RefSeq.232.bacteria.0.6.mmseq_0.6_clu.3:
+    size: 388085
+    sha256: 3dd68732f0e98c1211a13ca1e137eaaf1db453df78209af594faca1b03ff7547
+  v232/RefSeq.232.bacteria.0.6.mmseq_0.6_clu.4:
+    size: 448160
+    sha256: fdfabd28004dc5a42d7a562fdc70e58ed2263545d982a1bc3680371dc575e3ab
+  v232/RefSeq.232.bacteria.0.6.mmseq_0.6_clu.5:
+    size: 297574
+    sha256: d0e0cb890a43d0d53e9ac5ca8271f83b78e29380b6e07924012b902b02b26fe6
+  v232/RefSeq.232.bacteria.0.6.mmseq_0.6_clu.6:
+    size: 426551
+    sha256: e48e4c4433f200b73b2be84412b6e7d5feaea6fa0ebf878387c466a104d9b6c3
+  v232/RefSeq.232.bacteria.0.6.mmseq_0.6_clu.7:
+    size: 281629
+    sha256: d923713a87fdc27c7c4f13a0e347ec2b1550c2fcb9cdabd5e430968b6efe9a58
+  v232/RefSeq.232.bacteria.0.6.mmseq_0.6_clu.c2g.parquet:
+    size: 10428980
+    sha256: a24240633e53b34c2f3f302df948c69f2f57206c2db75181d87be6b7c45c1fbf
+  v232/RefSeq.232.bacteria.0.6.mmseq_0.6_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.bacteria.0.6.mmseq_0.6_clu.index:
+    size: 2791807
+    sha256: 3012aac84fb3ce06015f6b569f8461fd34ede05a1ac5b0c2dc9343adbc4e42cf
+  v232/RefSeq.232.bacteria.0.6.mmseq_0.6_clu.tsv:
+    size: 16167273
+    sha256: 19f8b7e30e0a02e158d938b458d25021c4edc8f49ff070f12ccee9c82307f995
+  v232/RefSeq.232.bacteria.0.6.mmseq_h:
+    size: 15081247
+    sha256: 418dc688337e4c251156cfd968772373381f8042f7a0656fb104b7734b10ae17
+  v232/RefSeq.232.bacteria.0.6.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.bacteria.0.6.mmseq_h.index:
+    size: 9810835
+    sha256: af30e960884cdcb51aceec7bf4e769799e2fc8ce6d3cc1b01cbfd3639de96bfd
+  v232/RefSeq.232.bacteria.0.7.mmseq:
+    size: 113165585
+    sha256: 60ae4f73704c2391556aa6874edb41ffb38a91ae0cae76bba60e866e90d0dd27
+  v232/RefSeq.232.bacteria.0.7.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.bacteria.0.7.mmseq.index:
+    size: 10583220
+    sha256: 117182006c53bbd8b70bec60dd646088f6da70469f2cad994f36d2045af73f86
+  v232/RefSeq.232.bacteria.0.7.mmseq.lookup:
+    size: 12863116
+    sha256: 0c2adc3a29590d0d04ba61905abd1ead4e8c87145a0c02224715cecc1aa516d1
+  v232/RefSeq.232.bacteria.0.7.mmseq.source:
+    size: 29
+    sha256: 4a9284a98d6132f709d90c423201dc82983f674b2624d17a7afe0982fd9dfba1
+  v232/RefSeq.232.bacteria.0.7.mmseq_0.7_clu.0:
+    size: 1056541
+    sha256: 85ba0e4844802fbd5c2d76d6c03bae37393ed2ca533dbe1a36bb85108ec8a542
+  v232/RefSeq.232.bacteria.0.7.mmseq_0.7_clu.1:
+    size: 467384
+    sha256: e5773a208cf3b32d796761348e7e880f117161a67fc2e1f7516e84f5fa3c69a6
+  v232/RefSeq.232.bacteria.0.7.mmseq_0.7_clu.2:
+    size: 387793
+    sha256: 9352e508c4663bd98f9af7821f3dacc3028975722547109a657fdf5d3c7514b8
+  v232/RefSeq.232.bacteria.0.7.mmseq_0.7_clu.3:
+    size: 339822
+    sha256: 42095970eafb62e41e1fe69340f0cc6afe8b9cada757c1acb817a16ef7b3406c
+  v232/RefSeq.232.bacteria.0.7.mmseq_0.7_clu.4:
+    size: 343246
+    sha256: e46b6222cc7b8b2f8ce2b32f30a0f39ad83b891c494a0be1eaba0109e2bd1c92
+  v232/RefSeq.232.bacteria.0.7.mmseq_0.7_clu.5:
+    size: 408120
+    sha256: 0951c89e1c17d4e15c69c41e9c732fe4363f99a01b93d786b891178b0f7291da
+  v232/RefSeq.232.bacteria.0.7.mmseq_0.7_clu.6:
+    size: 436176
+    sha256: 00238ae4a800af874d98d7580841cd7081ff547d46371a4f2e12c6e973ca3693
+  v232/RefSeq.232.bacteria.0.7.mmseq_0.7_clu.7:
+    size: 434923
+    sha256: 92161edaf55b2eec7e63fc27363cb888a5e9b35d82dd0200d91de04701d91722
+  v232/RefSeq.232.bacteria.0.7.mmseq_0.7_clu.c2g.parquet:
+    size: 10520526
+    sha256: 5c4ac12cba84af6d55dc38af6cd6df1ae28f714d4c54f593e16ae03e416a5786
+  v232/RefSeq.232.bacteria.0.7.mmseq_0.7_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.bacteria.0.7.mmseq_0.7_clu.index:
+    size: 3104681
+    sha256: 34f3dba5784c8c1c8cd0f6161834a87860059a3c1f4203ee77c0ed3b4c47be1b
+  v232/RefSeq.232.bacteria.0.7.mmseq_0.7_clu.tsv:
+    size: 16168059
+    sha256: da9e2a86e181357355a9041d2c0481b3cf5add5c95297fcd59cf94be7538ae5a
+  v232/RefSeq.232.bacteria.0.7.mmseq_h:
+    size: 15081247
+    sha256: 418dc688337e4c251156cfd968772373381f8042f7a0656fb104b7734b10ae17
+  v232/RefSeq.232.bacteria.0.7.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.bacteria.0.7.mmseq_h.index:
+    size: 9810835
+    sha256: af30e960884cdcb51aceec7bf4e769799e2fc8ce6d3cc1b01cbfd3639de96bfd
+  v232/RefSeq.232.bacteria.faa.gz:
+    size: 64884557
+    sha256: f0cce25ba0704fadc65da343d38e510f6744c076564a58be5288ffe3f35bda73
+  v232/RefSeq.232.bacteria.fna.gz:
+    size: 92894739
+    sha256: f8b93561b42c86ea29cff81be7266d525349b5faa5b10227cb393b3b2c87d29f
+  v232/RefSeq.232.bacteria.g2g.parquet:
+    size: 2659721
+    sha256: 756214d4bf2ff62121a4cf212aaa2a3ae6e2c61400053013bea772b3fa7a5138
+  v232/RefSeq.232.bacteria.genome_report.parquet:
+    size: 1182499
+    sha256: 602cfb4090add3e50d5b72fe47af7491c13936079bb5ec97fee3639c3f151066
+  v232/RefSeq.232.bacteria_Duplodnaviria_0.3.parquet:
+    size: 69119
+    sha256: bb1f714882992f9f08aa946f29733adf44baf7adea72be16f5edfea33a7ccc10
+  v232/RefSeq.232.bacteria_Duplodnaviria_0.4.parquet:
+    size: 67437
+    sha256: 22886d48e9f652a3836c4a9d8b67311987c6ff4fd4f9e39a1c46f58aad6e04d0
+  v232/RefSeq.232.bacteria_Duplodnaviria_0.5.parquet:
+    size: 72083
+    sha256: b13fe54dd4ecb024d96f2bbea5663f8356a0910dab4c86ae957ac59dc77399bb
+  v232/RefSeq.232.bacteria_Duplodnaviria_0.6.parquet:
+    size: 66307
+    sha256: 0a2103bf1e245c2a1fa2d31f27ed3476245a2e7566eb4b43a1ee89ffcd70745e
+  v232/RefSeq.232.bacteria_Duplodnaviria_0.7.parquet:
+    size: 60573
+    sha256: 2ad6d7bc603385e951ee362c9351b57cda2ee44ecba4943e28f8b13e87e8bf84
+  v232/RefSeq.232.bacteria_Monodnaviria_0.3.parquet:
+    size: 3615
+    sha256: 643a42dffeaef01291e3e48d8715d32b24c97bdf3292b23192bdc0f473b3c3c3
+  v232/RefSeq.232.bacteria_Monodnaviria_0.4.parquet:
+    size: 3704
+    sha256: 61661c594b7f8fc30817ca088a3b6d8f84006c9bb245a96cd4f1a753f9add729
+  v232/RefSeq.232.bacteria_Monodnaviria_0.5.parquet:
+    size: 3580
+    sha256: 6a468243799adef0547b45b110088bd02ae03b6e0811341cfd92120c20568a32
+  v232/RefSeq.232.bacteria_Monodnaviria_0.6.parquet:
+    size: 3587
+    sha256: 56b95734e221c6a926fd977bbb2784fd0bdc9d2ab52277f775c87166b7f28b26
+  v232/RefSeq.232.bacteria_Monodnaviria_0.7.parquet:
+    size: 3581
+    sha256: c7373f7e1ac633bb1f6466f65fed3d9ec91a144a02802818cd0fc0c562225c80
+  v232/RefSeq.232.bacteria_Riboviria_0.3.parquet:
+    size: 3583
+    sha256: 7f2c5906d9a6cfb5aa1a1106c293dbd826307d657c811353a25a21ea3fcfa523
+  v232/RefSeq.232.bacteria_Riboviria_0.4.parquet:
+    size: 3584
+    sha256: ca89d5c10db4e93d49b9b3cca15853ff1d360cb54453383ed05e60a8138fce59
+  v232/RefSeq.232.bacteria_Riboviria_0.5.parquet:
+    size: 3574
+    sha256: 19e484c99ecc4fe6a6666e20b1701cc059eb2845108fa6083370af3cb0fd0280
+  v232/RefSeq.232.bacteria_Riboviria_0.6.parquet:
+    size: 3414
+    sha256: ba3bda6cecfcf0e16cde88fc801bed8bd6a233fa7cc39bd124e4700c16e7c7a9
+  v232/RefSeq.232.bacteria_Riboviria_0.7.parquet:
+    size: 2756
+    sha256: a2d73e0aa4085b8658b3b1cd1c675ca5e6191501bace4ca9e94cd2d2f9089b49
+  v232/RefSeq.232.bacteria_Varidnaviria_0.3.parquet:
+    size: 2891
+    sha256: 1b97fee06bdd09d9e6b31eb989f34fee300757c5a9d8912c23f77bc767bb92b0
+  v232/RefSeq.232.bacteria_Varidnaviria_0.4.parquet:
+    size: 2899
+    sha256: 8f7d4d751d7a8db4907f24532336ec679e661e66bf0e93c0bffa16428c77b0ec
+  v232/RefSeq.232.bacteria_Varidnaviria_0.5.parquet:
+    size: 2858
+    sha256: d08daf113103e1f9bd31e483a8d384e9fe93375b16384aa2da32fa6d61882939
+  v232/RefSeq.232.bacteria_Varidnaviria_0.6.parquet:
+    size: 2854
+    sha256: 2ea18ef5e80c3e1d473aed7d12a691d1a0fdbb33898183120181d17fc9aec20a
+  v232/RefSeq.232.bacteria_Varidnaviria_0.7.parquet:
+    size: 2855
+    sha256: eaa9136bd03ce3ac046a04ea5fc2865c0a5afd5ebf5429e8c36d1212cbf05ccc
+  v232/RefSeq.232.eukaryotes.0.3.mmseq:
+    size: 49296892
+    sha256: 6902f41e7790b7e970790e9284a46d5b6e435e49d38b5efdb179e6da1bfbade3
+  v232/RefSeq.232.eukaryotes.0.3.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.eukaryotes.0.3.mmseq.index:
+    size: 2331358
+    sha256: 23586f2843847c7904a1bd45b1adadcc065b70552906343cc6051dac81632fcd
+  v232/RefSeq.232.eukaryotes.0.3.mmseq.lookup:
+    size: 2787037
+    sha256: 881de4e9e87576f0702960318e616a270dd3aa4545ece862c6a3d06d189b9a59
+  v232/RefSeq.232.eukaryotes.0.3.mmseq.source:
+    size: 31
+    sha256: a26c2e7d635ae98180dae26e76c6d6d15795a092f18975ede2e73aedf3dc648d
+  v232/RefSeq.232.eukaryotes.0.3.mmseq_0.3_clu.0:
+    size: 108714
+    sha256: b2770cd14bf89d7f14c3e1a9104ca85745e9190b8588adea7e87f640c33b88da
+  v232/RefSeq.232.eukaryotes.0.3.mmseq_0.3_clu.1:
+    size: 123707
+    sha256: e0375c1b08173ff83e580a7c03c3e4157fb483a5295a37c2fbd19cdb0a598b90
+  v232/RefSeq.232.eukaryotes.0.3.mmseq_0.3_clu.2:
+    size: 115026
+    sha256: f7aa053e2c34c0f2978fbeabf39b87226931002deb732bcc2d368cbe8780875e
+  v232/RefSeq.232.eukaryotes.0.3.mmseq_0.3_clu.3:
+    size: 122291
+    sha256: 72df4ad0459166f47dfa38aae5fe4a306797e8ff3f4f82d295e0dfdbe8714fb3
+  v232/RefSeq.232.eukaryotes.0.3.mmseq_0.3_clu.4:
+    size: 114556
+    sha256: d16752ab9a71715d7d035b9169145edcf542951c08cfdb59ab16b9c5fdb07a39
+  v232/RefSeq.232.eukaryotes.0.3.mmseq_0.3_clu.5:
+    size: 3553
+    sha256: 48ffd3fed1a23ed79661fa7d63b071f7629e148912404d6df5a6adeda2063c43
+  v232/RefSeq.232.eukaryotes.0.3.mmseq_0.3_clu.6:
+    size: 136569
+    sha256: 9e3a070cda746cfd68cbac8e6fd6c07aa76e4571752213b7388e729afcc1b8fd
+  v232/RefSeq.232.eukaryotes.0.3.mmseq_0.3_clu.7:
+    size: 75475
+    sha256: 74ff4f41b3258c26c9bc4d64edfe37af36d3836e332cd4b0632f88d0a3865e62
+  v232/RefSeq.232.eukaryotes.0.3.mmseq_0.3_clu.c2g.parquet:
+    size: 2482071
+    sha256: 7b62e97f8d66f55e1161a4310e5d941bf5ee2e734f912e2a8e24c6dfd9bc1007
+  v232/RefSeq.232.eukaryotes.0.3.mmseq_0.3_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.eukaryotes.0.3.mmseq_0.3_clu.index:
+    size: 673088
+    sha256: 47d9fa2bbb52071ffb9e1cd032149a4212a904800ca4d32870e85516e7896c78
+  v232/RefSeq.232.eukaryotes.0.3.mmseq_0.3_clu.tsv:
+    size: 3567804
+    sha256: 600dd66543ca4e94c921510b8a9f100461a0a6f40d1541d5fa60251705ad5249
+  v232/RefSeq.232.eukaryotes.0.3.mmseq_h:
+    size: 4752168
+    sha256: b3aee73c6e8a49cc5eb4fd4596e6c91d589cca71bdd9b7d7500cdcc3715dc63a
+  v232/RefSeq.232.eukaryotes.0.3.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.eukaryotes.0.3.mmseq_h.index:
+    size: 2092503
+    sha256: 216b3eff67d3d02bbfb28f5b11e02463b597e0d0e3768375b60c4ff7a9d49b13
+  v232/RefSeq.232.eukaryotes.0.4.mmseq:
+    size: 49296892
+    sha256: 6902f41e7790b7e970790e9284a46d5b6e435e49d38b5efdb179e6da1bfbade3
+  v232/RefSeq.232.eukaryotes.0.4.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.eukaryotes.0.4.mmseq.index:
+    size: 2331358
+    sha256: 23586f2843847c7904a1bd45b1adadcc065b70552906343cc6051dac81632fcd
+  v232/RefSeq.232.eukaryotes.0.4.mmseq.lookup:
+    size: 2787037
+    sha256: 881de4e9e87576f0702960318e616a270dd3aa4545ece862c6a3d06d189b9a59
+  v232/RefSeq.232.eukaryotes.0.4.mmseq.source:
+    size: 31
+    sha256: a26c2e7d635ae98180dae26e76c6d6d15795a092f18975ede2e73aedf3dc648d
+  v232/RefSeq.232.eukaryotes.0.4.mmseq_0.4_clu.0:
+    size: 137820
+    sha256: 939898a2888b3f69fc5e3b69628f04d3cc211fb9551d6163a8332f1bf2e97dcf
+  v232/RefSeq.232.eukaryotes.0.4.mmseq_0.4_clu.1:
+    size: 8053
+    sha256: ed26d80007cc76079d248545429207ac68910bb10013baf61e9ea749257c246b
+  v232/RefSeq.232.eukaryotes.0.4.mmseq_0.4_clu.2:
+    size: 137566
+    sha256: 26f46f9cba997595f5c8752c50d80c405e2b8a9cf4c9e8e997a6e29d9a818018
+  v232/RefSeq.232.eukaryotes.0.4.mmseq_0.4_clu.3:
+    size: 119928
+    sha256: 2bdcc807cea25a81e2faa2ef8bc89018c4c45ee3531e3822043b503ac086d2bd
+  v232/RefSeq.232.eukaryotes.0.4.mmseq_0.4_clu.4:
+    size: 122474
+    sha256: 1c813706fd0aa352637b3b71f01e56cff54785478312cbf634c49c333bbdedc5
+  v232/RefSeq.232.eukaryotes.0.4.mmseq_0.4_clu.5:
+    size: 125962
+    sha256: 32b32caeb922d20111202ab0be205d24398c63fe1f5cbb1ac269cede8de772b7
+  v232/RefSeq.232.eukaryotes.0.4.mmseq_0.4_clu.6:
+    size: 12923
+    sha256: e466d25eb4eb8cba6beb3d52042a1bfeb5d8e4440ac042203bb3bd434ec3935a
+  v232/RefSeq.232.eukaryotes.0.4.mmseq_0.4_clu.7:
+    size: 142938
+    sha256: d2802ec0145a8df0bd7fa8f82cb3c92af051da1aa9ecf68309e456e1e031dddb
+  v232/RefSeq.232.eukaryotes.0.4.mmseq_0.4_clu.c2g.parquet:
+    size: 2572335
+    sha256: cb09b07910a6c4bf18bc4de697e967cf34fd6c642973854f25ef14580b7aa393
+  v232/RefSeq.232.eukaryotes.0.4.mmseq_0.4_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.eukaryotes.0.4.mmseq_0.4_clu.index:
+    size: 790907
+    sha256: eb90b8c7d935f4609796cb8728100e1e903bca2d1bf2ac83972d05b7e6032b84
+  v232/RefSeq.232.eukaryotes.0.4.mmseq_0.4_clu.tsv:
+    size: 3565152
+    sha256: 76a2f0d6843c03e56cdb8e4f42f0b1fc12ab43e96159f5e6689ef28737d620ae
+  v232/RefSeq.232.eukaryotes.0.4.mmseq_h:
+    size: 4752168
+    sha256: b3aee73c6e8a49cc5eb4fd4596e6c91d589cca71bdd9b7d7500cdcc3715dc63a
+  v232/RefSeq.232.eukaryotes.0.4.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.eukaryotes.0.4.mmseq_h.index:
+    size: 2092503
+    sha256: 216b3eff67d3d02bbfb28f5b11e02463b597e0d0e3768375b60c4ff7a9d49b13
+  v232/RefSeq.232.eukaryotes.0.5.mmseq:
+    size: 49296892
+    sha256: 6902f41e7790b7e970790e9284a46d5b6e435e49d38b5efdb179e6da1bfbade3
+  v232/RefSeq.232.eukaryotes.0.5.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.eukaryotes.0.5.mmseq.index:
+    size: 2331358
+    sha256: 23586f2843847c7904a1bd45b1adadcc065b70552906343cc6051dac81632fcd
+  v232/RefSeq.232.eukaryotes.0.5.mmseq.lookup:
+    size: 2787037
+    sha256: 881de4e9e87576f0702960318e616a270dd3aa4545ece862c6a3d06d189b9a59
+  v232/RefSeq.232.eukaryotes.0.5.mmseq.source:
+    size: 31
+    sha256: a26c2e7d635ae98180dae26e76c6d6d15795a092f18975ede2e73aedf3dc648d
+  v232/RefSeq.232.eukaryotes.0.5.mmseq_0.5_clu.0:
+    size: 113513
+    sha256: 14e7c73ddd7c1d26b636f62d7676e3c85a218d3cf4372f1d7e88cbd8bc7c61ac
+  v232/RefSeq.232.eukaryotes.0.5.mmseq_0.5_clu.1:
+    size: 128443
+    sha256: 52c240beef3000a6c73e362ce95030e9f92762868fe3d893d017aea8988a8d9f
+  v232/RefSeq.232.eukaryotes.0.5.mmseq_0.5_clu.2:
+    size: 112645
+    sha256: d6422db06138693e94f28c4999a775c1168e6552002e1e3c52a8f9adf065589d
+  v232/RefSeq.232.eukaryotes.0.5.mmseq_0.5_clu.3:
+    size: 37247
+    sha256: 2f3f8b46c523a31ef92cc71ae36b18bbadd4da1c52c1734d27ec95beb39820b6
+  v232/RefSeq.232.eukaryotes.0.5.mmseq_0.5_clu.4:
+    size: 128922
+    sha256: 3dd2eb16e81e3906ba439d8a97bf714665ce85f94be80a7f9e4a83d8755444ba
+  v232/RefSeq.232.eukaryotes.0.5.mmseq_0.5_clu.5:
+    size: 37638
+    sha256: c4ccad8c0a988d1d43250c75052e7b0e206b138bdcbad0ae7e97a9e6fbad6c86
+  v232/RefSeq.232.eukaryotes.0.5.mmseq_0.5_clu.6:
+    size: 126170
+    sha256: 40867738099c8d71756f1e8824f3db274e1de68636e716859d2fe973aef17176
+  v232/RefSeq.232.eukaryotes.0.5.mmseq_0.5_clu.7:
+    size: 132070
+    sha256: 62ccaf6bd04ff5fec66d73ee7dc519cef8376981cb5844fd4c82a34be864b841
+  v232/RefSeq.232.eukaryotes.0.5.mmseq_0.5_clu.c2g.parquet:
+    size: 2681337
+    sha256: ba4ebe5239579eedb178bcd7e250b4c407a61d0a3ba8512984d747f5d40baf8b
+  v232/RefSeq.232.eukaryotes.0.5.mmseq_0.5_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.eukaryotes.0.5.mmseq_0.5_clu.index:
+    size: 926408
+    sha256: 0288dd0962c0fca2245d858a6a8ac715d87de386fe2083b3236f349503bc8826
+  v232/RefSeq.232.eukaryotes.0.5.mmseq_0.5_clu.tsv:
+    size: 3566154
+    sha256: 9d154432863f70ed3c1ff8aa5bb0f726f5700b59ab6a20fb92256b4ec1f687df
+  v232/RefSeq.232.eukaryotes.0.5.mmseq_h:
+    size: 4752168
+    sha256: b3aee73c6e8a49cc5eb4fd4596e6c91d589cca71bdd9b7d7500cdcc3715dc63a
+  v232/RefSeq.232.eukaryotes.0.5.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.eukaryotes.0.5.mmseq_h.index:
+    size: 2092503
+    sha256: 216b3eff67d3d02bbfb28f5b11e02463b597e0d0e3768375b60c4ff7a9d49b13
+  v232/RefSeq.232.eukaryotes.0.6.mmseq:
+    size: 49296892
+    sha256: 6902f41e7790b7e970790e9284a46d5b6e435e49d38b5efdb179e6da1bfbade3
+  v232/RefSeq.232.eukaryotes.0.6.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.eukaryotes.0.6.mmseq.index:
+    size: 2331358
+    sha256: 23586f2843847c7904a1bd45b1adadcc065b70552906343cc6051dac81632fcd
+  v232/RefSeq.232.eukaryotes.0.6.mmseq.lookup:
+    size: 2787037
+    sha256: 881de4e9e87576f0702960318e616a270dd3aa4545ece862c6a3d06d189b9a59
+  v232/RefSeq.232.eukaryotes.0.6.mmseq.source:
+    size: 31
+    sha256: a26c2e7d635ae98180dae26e76c6d6d15795a092f18975ede2e73aedf3dc648d
+  v232/RefSeq.232.eukaryotes.0.6.mmseq_0.6_clu.0:
+    size: 87620
+    sha256: b2d66483b25df8556ca7805e0b2734f038118a20b9015b91a7b7382a3876b2e8
+  v232/RefSeq.232.eukaryotes.0.6.mmseq_0.6_clu.1:
+    size: 124755
+    sha256: 646ac0db46153315fa4a4ab358c97ca63c8f8d4775e2fd56765b6f54141c4d29
+  v232/RefSeq.232.eukaryotes.0.6.mmseq_0.6_clu.2:
+    size: 42889
+    sha256: ae8d765a2852e0cb55b70e1e4d8a27194e339d9e67e2837cde83ffa3bbbaad3f
+  v232/RefSeq.232.eukaryotes.0.6.mmseq_0.6_clu.3:
+    size: 113905
+    sha256: ea623338253a02af7f8e2904a623adc90b84803dd6e1cb99be124a0c06e0e699
+  v232/RefSeq.232.eukaryotes.0.6.mmseq_0.6_clu.4:
+    size: 112574
+    sha256: 76639f333615914f67282b440e0520dc5466b073892bf63707b4fa934451fcd0
+  v232/RefSeq.232.eukaryotes.0.6.mmseq_0.6_clu.5:
+    size: 115115
+    sha256: e3dfa69f4bafdf80632b9784d7df2c2cf7fdb73a1f67a0a409eb794dd0d8556c
+  v232/RefSeq.232.eukaryotes.0.6.mmseq_0.6_clu.6:
+    size: 121867
+    sha256: 9385703bcc23120ed80eddf045ee4e69acc4eddbfcb572b32f2e537c28ef1fe5
+  v232/RefSeq.232.eukaryotes.0.6.mmseq_0.6_clu.7:
+    size: 108019
+    sha256: 74fad78b7491064c1b0c15c0d7b190b2ed7c68fd703d5795cee9bee908b2011e
+  v232/RefSeq.232.eukaryotes.0.6.mmseq_0.6_clu.c2g.parquet:
+    size: 2799777
+    sha256: dcbff4cbf7fca08d28af461b81be97ca3ca429032195e5bf6691113355072d80
+  v232/RefSeq.232.eukaryotes.0.6.mmseq_0.6_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.eukaryotes.0.6.mmseq_0.6_clu.index:
+    size: 1078589
+    sha256: d38cd2601d81c55300011d1d154d4f64fc3d72bba62e667b51ba8bf83c53a574
+  v232/RefSeq.232.eukaryotes.0.6.mmseq_0.6_clu.tsv:
+    size: 3567075
+    sha256: a6115f9a09d98d1f730fb6a44b6a9528df3954571b27568f28737f78624dd5cb
+  v232/RefSeq.232.eukaryotes.0.6.mmseq_h:
+    size: 4752168
+    sha256: b3aee73c6e8a49cc5eb4fd4596e6c91d589cca71bdd9b7d7500cdcc3715dc63a
+  v232/RefSeq.232.eukaryotes.0.6.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.eukaryotes.0.6.mmseq_h.index:
+    size: 2092503
+    sha256: 216b3eff67d3d02bbfb28f5b11e02463b597e0d0e3768375b60c4ff7a9d49b13
+  v232/RefSeq.232.eukaryotes.0.7.mmseq:
+    size: 49296892
+    sha256: 6902f41e7790b7e970790e9284a46d5b6e435e49d38b5efdb179e6da1bfbade3
+  v232/RefSeq.232.eukaryotes.0.7.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.eukaryotes.0.7.mmseq.index:
+    size: 2331358
+    sha256: 23586f2843847c7904a1bd45b1adadcc065b70552906343cc6051dac81632fcd
+  v232/RefSeq.232.eukaryotes.0.7.mmseq.lookup:
+    size: 2787037
+    sha256: 881de4e9e87576f0702960318e616a270dd3aa4545ece862c6a3d06d189b9a59
+  v232/RefSeq.232.eukaryotes.0.7.mmseq.source:
+    size: 31
+    sha256: a26c2e7d635ae98180dae26e76c6d6d15795a092f18975ede2e73aedf3dc648d
+  v232/RefSeq.232.eukaryotes.0.7.mmseq_0.7_clu.0:
+    size: 163972
+    sha256: e26042194a4ea547bef9b962f3d13b46e36b430136e796144609b55d8283cf37
+  v232/RefSeq.232.eukaryotes.0.7.mmseq_0.7_clu.1:
+    size: 7211
+    sha256: ecd382f84f78c1a0d6d19851324cbb6f4e5abf1b9faf28480efde2b6276dee9f
+  v232/RefSeq.232.eukaryotes.0.7.mmseq_0.7_clu.2:
+    size: 36196
+    sha256: 6f3878eef7336325a2f7ce12383ca6816b477ae466eb85d67d3f80040598b56c
+  v232/RefSeq.232.eukaryotes.0.7.mmseq_0.7_clu.3:
+    size: 148108
+    sha256: bc401d82454505c5383c7547e2cc7f0b5ef0ed565ac1d714edcfac6e0898906c
+  v232/RefSeq.232.eukaryotes.0.7.mmseq_0.7_clu.4:
+    size: 110912
+    sha256: ca7e5f216c7a7fc42cbfd3e0e306e5cd10a06e027f37c5387ed008770577d87e
+  v232/RefSeq.232.eukaryotes.0.7.mmseq_0.7_clu.5:
+    size: 93333
+    sha256: 6bc72edb47db1a7824384c7098514548c0952f9d0ac7a609d0810a20b7fd5264
+  v232/RefSeq.232.eukaryotes.0.7.mmseq_0.7_clu.6:
+    size: 121344
+    sha256: b05f032cf2b6a8001e6a6a7bf132f9015e40466295f5c1faa4e5c08b4fea3dab
+  v232/RefSeq.232.eukaryotes.0.7.mmseq_0.7_clu.7:
+    size: 155744
+    sha256: 6745c3fc659652f33463786cc7254dd51cf068b0d27d252c3d2ffc16e969a569
+  v232/RefSeq.232.eukaryotes.0.7.mmseq_0.7_clu.c2g.parquet:
+    size: 2908253
+    sha256: 0fee850c3c1e351c5a00e9252c32f73862301962d1f73b8534e56eef3dba77eb
+  v232/RefSeq.232.eukaryotes.0.7.mmseq_0.7_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.eukaryotes.0.7.mmseq_0.7_clu.index:
+    size: 1229692
+    sha256: 61269ef666720e218df71b1fbe28c30cfd69e3fb3ee2908aab6402d2817c6490
+  v232/RefSeq.232.eukaryotes.0.7.mmseq_0.7_clu.tsv:
+    size: 3566865
+    sha256: 7301187459a35b225d8fb1342a9491bcb122deb330ecb100c48df19f07ad4181
+  v232/RefSeq.232.eukaryotes.0.7.mmseq_h:
+    size: 4752168
+    sha256: b3aee73c6e8a49cc5eb4fd4596e6c91d589cca71bdd9b7d7500cdcc3715dc63a
+  v232/RefSeq.232.eukaryotes.0.7.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.eukaryotes.0.7.mmseq_h.index:
+    size: 2092503
+    sha256: 216b3eff67d3d02bbfb28f5b11e02463b597e0d0e3768375b60c4ff7a9d49b13
+  v232/RefSeq.232.eukaryotes.faa.gz:
+    size: 28615290
+    sha256: 35073371b36528afaf2f11ad784de0ddfd89a9b24a001509b08c600b50835e1a
+  v232/RefSeq.232.eukaryotes.fna.gz:
+    size: 34279340
+    sha256: 8e3148e8ea3c2f32caee2c01bec4b75d4bbdbda1f5fb5c691746365e283c38b1
+  v232/RefSeq.232.eukaryotes.g2g.parquet:
+    size: 855934
+    sha256: dff33406f9358d95010bf75965c018af5c3595410e7b13e3a4dee67f781b75ef
+  v232/RefSeq.232.eukaryotes.genome_report.parquet:
+    size: 1739144
+    sha256: 2c04bec15611eb6379944d77dfc178a0135801e801b746023fe02d05b679cef6
+  v232/RefSeq.232.eukaryotes_Duplodnaviria_0.3.parquet:
+    size: 4039
+    sha256: 1143c4843e37ace0a1e78ad859b6bf93e03f60bc6db042da2fd03590526d60a2
+  v232/RefSeq.232.eukaryotes_Duplodnaviria_0.4.parquet:
+    size: 3982
+    sha256: df58d6d7701f92cc607de25ccd1e6ce40320635457c44646ddfcc4a778ee1dc5
+  v232/RefSeq.232.eukaryotes_Duplodnaviria_0.5.parquet:
+    size: 4112
+    sha256: f98148a28b552b95e6f5815319f3844f948076a483ecb49134786c3ddbef0210
+  v232/RefSeq.232.eukaryotes_Duplodnaviria_0.6.parquet:
+    size: 4098
+    sha256: 360fe72eebb2e18898b1fb75dbd646e192781854782678ccf1f770914f1fa00f
+  v232/RefSeq.232.eukaryotes_Duplodnaviria_0.7.parquet:
+    size: 3841
+    sha256: 60b608da3184156d19587e40bf3cb2a502c7d405aec395ce56bed325bbd00a03
+  v232/RefSeq.232.eukaryotes_Monodnaviria_0.3.parquet:
+    size: 25213
+    sha256: 5af5048121b1fd223ece2718db5fd735f002c4fc42edb461a951a4dbf9a08390
+  v232/RefSeq.232.eukaryotes_Monodnaviria_0.4.parquet:
+    size: 25963
+    sha256: cbfbe83428602b918cf79484239a418f60193d7f86374c82db55514ae26c5657
+  v232/RefSeq.232.eukaryotes_Monodnaviria_0.5.parquet:
+    size: 24948
+    sha256: 98ee7afeec28b83c6be5adddd7b48098c33ff5d00cfac32bc21a709d4b70ea41
+  v232/RefSeq.232.eukaryotes_Monodnaviria_0.6.parquet:
+    size: 22552
+    sha256: d11c7901600e87e708d100301b7ddd5a1261af09ef8c2fe6d8c5953d76643617
+  v232/RefSeq.232.eukaryotes_Monodnaviria_0.7.parquet:
+    size: 19652
+    sha256: afe8a9a1ffed8543c0d52769176e0268e97bcef9f3c4a0de45ceabfdff808330
+  v232/RefSeq.232.eukaryotes_Riboviria_0.3.parquet:
+    size: 78756
+    sha256: aba2a70b677cae7cfa95674b1d00e567a08033915c33ec125ac0b4749b5560c2
+  v232/RefSeq.232.eukaryotes_Riboviria_0.4.parquet:
+    size: 69526
+    sha256: 362a2f7813a62d441f63b0f14cf4fef6d01881b142fa7df5c30e0597a6beb3d0
+  v232/RefSeq.232.eukaryotes_Riboviria_0.5.parquet:
+    size: 60061
+    sha256: de13a18ec0022e9909e0e1f958fe75b5d802d369d3fd369a1038af9d42d8f730
+  v232/RefSeq.232.eukaryotes_Riboviria_0.6.parquet:
+    size: 44596
+    sha256: f81b48b436b36b18667fde2ee67ae76c26fbca492dc2968dfd3c725143680cd8
+  v232/RefSeq.232.eukaryotes_Riboviria_0.7.parquet:
+    size: 31913
+    sha256: 565cf6bad4654249c295a21250d71d2a58a802dbd81b090c7b42b23f7713474a
+  v232/RefSeq.232.eukaryotes_Ribozyviria_0.3.parquet:
+    size: 2794
+    sha256: 78cdd54cbeb1b71b247e737bc37559e2b0a59aac20d45350d372e5c6fbffcb04
+  v232/RefSeq.232.eukaryotes_Ribozyviria_0.4.parquet:
+    size: 2794
+    sha256: 2253b3abe579c7c2b714b510ae9b9525ab3f941550f6f071763dac1ccab8b765
+  v232/RefSeq.232.eukaryotes_Ribozyviria_0.5.parquet:
+    size: 2794
+    sha256: ea9d026bc308b15949f570ee088124349c6480ccb67795a24608198b123d6dd7
+  v232/RefSeq.232.eukaryotes_Ribozyviria_0.6.parquet:
+    size: 2754
+    sha256: ae678e29cde3fe0c9d34f31ff7875179b4b3e22869c724bdcb17b62ce703625a
+  v232/RefSeq.232.eukaryotes_Ribozyviria_0.7.parquet:
+    size: 2754
+    sha256: bfedbf5050b6ecd46d266d6c367caba53145fc5e972a39f8d68a4a43340684de
+  v232/RefSeq.232.eukaryotes_Varidnaviria_0.3.parquet:
+    size: 4961
+    sha256: 629520a6180a0f9fef002dc6bb4c8fe4d0d75a85d05688d055bb6f8975f50852
+  v232/RefSeq.232.eukaryotes_Varidnaviria_0.4.parquet:
+    size: 5114
+    sha256: e85fbe240e02f246d82d219441f4a15db9a907f63e1c84829aa8423bd31e9775
+  v232/RefSeq.232.eukaryotes_Varidnaviria_0.5.parquet:
+    size: 5079
+    sha256: fbcad941daa0211c1b48c0b37c4785d7a2824811d2361931c2ae7b49b58ff49b
+  v232/RefSeq.232.eukaryotes_Varidnaviria_0.6.parquet:
+    size: 5178
+    sha256: 6cf3aa714eb3eb60c4350c2be5d560d8ec4841be6e3d0fb183b3d73ce9c87655
+  v232/RefSeq.232.eukaryotes_Varidnaviria_0.7.parquet:
+    size: 4952
+    sha256: cdebb39ebe001ab39c51225e6851aaaa27c5e8c2663a07fef52e958fcc0dabfe
+  v232/RefSeq.232.faa.gz:
+    size: 94426151
+    sha256: 39042a11b48385c775c1072793c8fa8915b9df76018facb95beac611426da30d
+  v232/RefSeq.232.fna.gz:
+    size: 128659480
+    sha256: df093b1dd7e86b9a98ff0951cc4e092bfad71971ec0d7a4c52cb0f043e32fd63
+  v232/RefSeq.232.g2g.parquet:
+    size: 3429938
+    sha256: 1f8372edf49c6d7f5e886de7ff32789d6f30c52b599ec548f767d09a8e361d79
+  v232/RefSeq.232.genome_report.parquet:
+    size: 2872926
+    sha256: c726041bc16f92e2f43f95d4194d3734086c019b21cf7f79b000f3b3340e1cce
+  v232/RefSeq.232.prokaryotes.0.3.mmseq:
+    size: 114704085
+    sha256: a53157b186240d4c4259d9040a4bfc71e9248c22add9b06681db0dcad40f64ea
+  v232/RefSeq.232.prokaryotes.0.3.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.prokaryotes.0.3.mmseq.index:
+    size: 10753137
+    sha256: 5998f6c851e433e8e4d9564b1d09c431285792d539cbe3eee0f1810666d2d2ed
+  v232/RefSeq.232.prokaryotes.0.3.mmseq.lookup:
+    size: 13058083
+    sha256: 263a187e9bd0542a6c8d88cbc59f6d17f90e4d4206b4b7592c96eece1942c2fd
+  v232/RefSeq.232.prokaryotes.0.3.mmseq.source:
+    size: 32
+    sha256: 30676af0a93808a41477e402ec0c8076beb3a785150b8cbe5a3d45bcdca00b39
+  v232/RefSeq.232.prokaryotes.0.3.mmseq_0.3_clu.0:
+    size: 840058
+    sha256: 00ea73ffe9c879bd8efe4bfb45652f2cfb5e673a898b813ccde3c01e5ef87eb0
+  v232/RefSeq.232.prokaryotes.0.3.mmseq_0.3_clu.1:
+    size: 458248
+    sha256: c3fb53b4eca2bb5a1a46b5da2962dc690683f044f08880695bebef25c7cc902b
+  v232/RefSeq.232.prokaryotes.0.3.mmseq_0.3_clu.2:
+    size: 490493
+    sha256: f746c79c25583dfb85a8eeb0bd4efa3511003641a0f6aa9e47306906f2f14741
+  v232/RefSeq.232.prokaryotes.0.3.mmseq_0.3_clu.3:
+    size: 499241
+    sha256: a6ae54723a8fb7f6bb81f372c08f94bd2525056581478108bd71b8b30ef11c0c
+  v232/RefSeq.232.prokaryotes.0.3.mmseq_0.3_clu.4:
+    size: 493657
+    sha256: 12c07c55dfff775132e2e63607d280edf3fd79c024e0a70dabd1043b20052a88
+  v232/RefSeq.232.prokaryotes.0.3.mmseq_0.3_clu.5:
+    size: 348137
+    sha256: aadf5e66a76cbd86b2e7b96b154578e790c958fb0d95fe97d7287b214607810f
+  v232/RefSeq.232.prokaryotes.0.3.mmseq_0.3_clu.6:
+    size: 347364
+    sha256: bd2a6b589bff3979c2ecc0480a9edf2449886f3b15821796ff3560fcc97755a6
+  v232/RefSeq.232.prokaryotes.0.3.mmseq_0.3_clu.7:
+    size: 391429
+    sha256: 0027761a1a73c9b4954f0b3874d35a62b5f16f680f740850bc272218078703f0
+  v232/RefSeq.232.prokaryotes.0.3.mmseq_0.3_clu.c2g.parquet:
+    size: 10202455
+    sha256: 0b7f90d02a4f72c77603177262c2875134c099eecc3eb14924247f6363ecc04a
+  v232/RefSeq.232.prokaryotes.0.3.mmseq_0.3_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.prokaryotes.0.3.mmseq_0.3_clu.index:
+    size: 2031620
+    sha256: 5d8c1a95256ee5090c45cea4a70a1c3aacd3a512f69cee4f1418ed1cc42b8128
+  v232/RefSeq.232.prokaryotes.0.3.mmseq_0.3_clu.tsv:
+    size: 16404714
+    sha256: 138c8182470ec7911d58ded3c679d42f4432f7bd532511bbcb9bf454ca7b7198
+  v232/RefSeq.232.prokaryotes.0.3.mmseq_h:
+    size: 15308377
+    sha256: 6f106df2c12dd72823a1eed4c4758c43e3b1d3438df35ed0ceb410e4af6e7a72
+  v232/RefSeq.232.prokaryotes.0.3.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.prokaryotes.0.3.mmseq_h.index:
+    size: 9967930
+    sha256: 3c2cb7dec78a2680d6c8a739b9a1dd7997db99d3cb91acb6b43632c5313aedb9
+  v232/RefSeq.232.prokaryotes.0.4.mmseq:
+    size: 114704085
+    sha256: a53157b186240d4c4259d9040a4bfc71e9248c22add9b06681db0dcad40f64ea
+  v232/RefSeq.232.prokaryotes.0.4.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.prokaryotes.0.4.mmseq.index:
+    size: 10753137
+    sha256: 5998f6c851e433e8e4d9564b1d09c431285792d539cbe3eee0f1810666d2d2ed
+  v232/RefSeq.232.prokaryotes.0.4.mmseq.lookup:
+    size: 13058083
+    sha256: 263a187e9bd0542a6c8d88cbc59f6d17f90e4d4206b4b7592c96eece1942c2fd
+  v232/RefSeq.232.prokaryotes.0.4.mmseq.source:
+    size: 32
+    sha256: 30676af0a93808a41477e402ec0c8076beb3a785150b8cbe5a3d45bcdca00b39
+  v232/RefSeq.232.prokaryotes.0.4.mmseq_0.4_clu.0:
+    size: 838184
+    sha256: b037d641024d2bd1e14e0e6a0d0a245d5acb6a61b1a1da96746aac26b7b863d1
+  v232/RefSeq.232.prokaryotes.0.4.mmseq_0.4_clu.1:
+    size: 576099
+    sha256: 152cac84e537797d5140ad0637fba28da82f9bfc749d16e50cdc63cb1dc23856
+  v232/RefSeq.232.prokaryotes.0.4.mmseq_0.4_clu.2:
+    size: 359341
+    sha256: 41cf5099f3ac24bcb20a3d19ac5535333585131959a75db5a5dbced19622dffb
+  v232/RefSeq.232.prokaryotes.0.4.mmseq_0.4_clu.3:
+    size: 474432
+    sha256: e9f5ee90647de225410cdadfe10e34663eb49741550cf31032e498d8a4551066
+  v232/RefSeq.232.prokaryotes.0.4.mmseq_0.4_clu.4:
+    size: 468776
+    sha256: 657694904a77d2847e34c6fe9ac399acd16f2af3c2a458aaccb75b27a4c64cbd
+  v232/RefSeq.232.prokaryotes.0.4.mmseq_0.4_clu.5:
+    size: 468026
+    sha256: 1698489cdd0469a7cc2b12a41777e35a7129b669db3d76129ae06778697399ac
+  v232/RefSeq.232.prokaryotes.0.4.mmseq_0.4_clu.6:
+    size: 410020
+    sha256: 8853e9904330e655c87c2f599693352bcb181fe877477b3df3d6a658e672cf81
+  v232/RefSeq.232.prokaryotes.0.4.mmseq_0.4_clu.7:
+    size: 288565
+    sha256: 612328a32f082b51f618895e52259106f30440e01764dcbe34a309a8a96e4ed0
+  v232/RefSeq.232.prokaryotes.0.4.mmseq_0.4_clu.c2g.parquet:
+    size: 10367916
+    sha256: cb5c9ac37713c228ec05d368e4f5fde5fc1a0b767974bda1323270788450376e
+  v232/RefSeq.232.prokaryotes.0.4.mmseq_0.4_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.prokaryotes.0.4.mmseq_0.4_clu.index:
+    size: 2282891
+    sha256: ebbe30782583b660714e6ce5d80be0dd346edc5796d2457ab989979e56faf0b2
+  v232/RefSeq.232.prokaryotes.0.4.mmseq_0.4_clu.tsv:
+    size: 16406253
+    sha256: c4f928c33cba55a5b354bd49efee7f62721a9ee0ed4066b9279490b5d5d7cf05
+  v232/RefSeq.232.prokaryotes.0.4.mmseq_h:
+    size: 15308377
+    sha256: 6f106df2c12dd72823a1eed4c4758c43e3b1d3438df35ed0ceb410e4af6e7a72
+  v232/RefSeq.232.prokaryotes.0.4.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.prokaryotes.0.4.mmseq_h.index:
+    size: 9967930
+    sha256: 3c2cb7dec78a2680d6c8a739b9a1dd7997db99d3cb91acb6b43632c5313aedb9
+  v232/RefSeq.232.prokaryotes.0.5.mmseq:
+    size: 114704085
+    sha256: a53157b186240d4c4259d9040a4bfc71e9248c22add9b06681db0dcad40f64ea
+  v232/RefSeq.232.prokaryotes.0.5.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.prokaryotes.0.5.mmseq.index:
+    size: 10753137
+    sha256: 5998f6c851e433e8e4d9564b1d09c431285792d539cbe3eee0f1810666d2d2ed
+  v232/RefSeq.232.prokaryotes.0.5.mmseq.lookup:
+    size: 13058083
+    sha256: 263a187e9bd0542a6c8d88cbc59f6d17f90e4d4206b4b7592c96eece1942c2fd
+  v232/RefSeq.232.prokaryotes.0.5.mmseq.source:
+    size: 32
+    sha256: 30676af0a93808a41477e402ec0c8076beb3a785150b8cbe5a3d45bcdca00b39
+  v232/RefSeq.232.prokaryotes.0.5.mmseq_0.5_clu.0:
+    size: 902356
+    sha256: 47b830bfe5f1469da90adc96f91cd2297aa9d291ad6c80f6a4c7d2b75ddb4307
+  v232/RefSeq.232.prokaryotes.0.5.mmseq_0.5_clu.1:
+    size: 454136
+    sha256: 893122a8a64fc210a0cbc9d32dd47f02903d023035712c59cd464a7f994960a6
+  v232/RefSeq.232.prokaryotes.0.5.mmseq_0.5_clu.2:
+    size: 393501
+    sha256: 00f5a3882ff089214fa95dcad0c346d10592dd7b61555a881662d38762a9a352
+  v232/RefSeq.232.prokaryotes.0.5.mmseq_0.5_clu.3:
+    size: 396696
+    sha256: 20b7ab4280a1b8771dd6014eeef71ce200f6fae945d04153ffe6d4ec0a15b9f9
+  v232/RefSeq.232.prokaryotes.0.5.mmseq_0.5_clu.4:
+    size: 418372
+    sha256: eb21a67fceaa9648e08c72b7c1ede009013f765c39df7eabd04c95f6947899c0
+  v232/RefSeq.232.prokaryotes.0.5.mmseq_0.5_clu.5:
+    size: 452051
+    sha256: 22bda0028519c7ef70d154d0a88645bb560d23745397a2c3a63ca20590ca0c7e
+  v232/RefSeq.232.prokaryotes.0.5.mmseq_0.5_clu.6:
+    size: 435996
+    sha256: 4a4cef0e6a073ac739f93237db81e3233b9b4f6663d97c7371c332f15d9796c9
+  v232/RefSeq.232.prokaryotes.0.5.mmseq_0.5_clu.7:
+    size: 447415
+    sha256: 366936e0f8bea99c246eb9c05fe61ff118106467d803cf2f1aa30ea98418a4a5
+  v232/RefSeq.232.prokaryotes.0.5.mmseq_0.5_clu.c2g.parquet:
+    size: 10521409
+    sha256: b40a01a23ae844fa28ca7b487144b242a2b6c31361f3c9dd30f2f222e41b4cc0
+  v232/RefSeq.232.prokaryotes.0.5.mmseq_0.5_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.prokaryotes.0.5.mmseq_0.5_clu.index:
+    size: 2573056
+    sha256: 67f3b49ce146c45131859ab66b83f65a2276b8dc408a5940874072b4c0888eee
+  v232/RefSeq.232.prokaryotes.0.5.mmseq_0.5_clu.tsv:
+    size: 16406853
+    sha256: 14c47a88c983eed786e65539f97e36551f89be52dad41c6bcfdda60f4f612a05
+  v232/RefSeq.232.prokaryotes.0.5.mmseq_h:
+    size: 15308377
+    sha256: 6f106df2c12dd72823a1eed4c4758c43e3b1d3438df35ed0ceb410e4af6e7a72
+  v232/RefSeq.232.prokaryotes.0.5.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.prokaryotes.0.5.mmseq_h.index:
+    size: 9967930
+    sha256: 3c2cb7dec78a2680d6c8a739b9a1dd7997db99d3cb91acb6b43632c5313aedb9
+  v232/RefSeq.232.prokaryotes.0.6.mmseq:
+    size: 114704085
+    sha256: a53157b186240d4c4259d9040a4bfc71e9248c22add9b06681db0dcad40f64ea
+  v232/RefSeq.232.prokaryotes.0.6.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.prokaryotes.0.6.mmseq.index:
+    size: 10753137
+    sha256: 5998f6c851e433e8e4d9564b1d09c431285792d539cbe3eee0f1810666d2d2ed
+  v232/RefSeq.232.prokaryotes.0.6.mmseq.lookup:
+    size: 13058083
+    sha256: 263a187e9bd0542a6c8d88cbc59f6d17f90e4d4206b4b7592c96eece1942c2fd
+  v232/RefSeq.232.prokaryotes.0.6.mmseq.source:
+    size: 32
+    sha256: 30676af0a93808a41477e402ec0c8076beb3a785150b8cbe5a3d45bcdca00b39
+  v232/RefSeq.232.prokaryotes.0.6.mmseq_0.6_clu.0:
+    size: 940060
+    sha256: 9c44df8163ed462e1cb2b1d4792c6318823107293286ce76954a99b979a72f6b
+  v232/RefSeq.232.prokaryotes.0.6.mmseq_0.6_clu.1:
+    size: 443398
+    sha256: a553b1aae4303a405b7d295e6325e50d0b302079717cc16cdd31b6c37a01519c
+  v232/RefSeq.232.prokaryotes.0.6.mmseq_0.6_clu.2:
+    size: 457934
+    sha256: 7e191d1624d9da9bb91a1d762c11c973ace0f383dc2099474c1b412ef473b089
+  v232/RefSeq.232.prokaryotes.0.6.mmseq_0.6_clu.3:
+    size: 429799
+    sha256: bae14b972f2a9f45d9fdb921f97765d4fc769353a7371c65c2e001d9a7fb11ac
+  v232/RefSeq.232.prokaryotes.0.6.mmseq_0.6_clu.4:
+    size: 417907
+    sha256: 014770824780c2d26cc1ceece2a0cfbde511139956fcf2d9dd118b57598068c1
+  v232/RefSeq.232.prokaryotes.0.6.mmseq_0.6_clu.5:
+    size: 405106
+    sha256: 74cbdb60c8cee24335ac435761b135142a7f5a4334c347869895b1edc10d47bd
+  v232/RefSeq.232.prokaryotes.0.6.mmseq_0.6_clu.6:
+    size: 405757
+    sha256: ddb44e2826992b0d75513d636833e99117da234ff7f4782ce3c9a50dfaa6108e
+  v232/RefSeq.232.prokaryotes.0.6.mmseq_0.6_clu.7:
+    size: 418851
+    sha256: dbc705a4d573d91f373e2e2b6f98bd00cfe91d42e2e4b3a8e884fea6ed8a22f5
+  v232/RefSeq.232.prokaryotes.0.6.mmseq_0.6_clu.c2g.parquet:
+    size: 10633866
+    sha256: 7a35d8a072163e1e2312d0cf8ff5e185c81837176ec107d34da70d5a65189e10
+  v232/RefSeq.232.prokaryotes.0.6.mmseq_0.6_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.prokaryotes.0.6.mmseq_0.6_clu.index:
+    size: 2883447
+    sha256: 0c0d4c932691e908a31309477fc5f05f7cf64033c5a14e8b46f79fdb43d72103
+  v232/RefSeq.232.prokaryotes.0.6.mmseq_0.6_clu.tsv:
+    size: 16408461
+    sha256: f75b13d8ecc1ee77e4b663b8e1d132d384e69987cde3b01b92d04331c30bb563
+  v232/RefSeq.232.prokaryotes.0.6.mmseq_h:
+    size: 15308377
+    sha256: 6f106df2c12dd72823a1eed4c4758c43e3b1d3438df35ed0ceb410e4af6e7a72
+  v232/RefSeq.232.prokaryotes.0.6.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.prokaryotes.0.6.mmseq_h.index:
+    size: 9967930
+    sha256: 3c2cb7dec78a2680d6c8a739b9a1dd7997db99d3cb91acb6b43632c5313aedb9
+  v232/RefSeq.232.prokaryotes.0.7.mmseq:
+    size: 114704085
+    sha256: a53157b186240d4c4259d9040a4bfc71e9248c22add9b06681db0dcad40f64ea
+  v232/RefSeq.232.prokaryotes.0.7.mmseq.dbtype:
+    size: 4
+    sha256: df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119
+  v232/RefSeq.232.prokaryotes.0.7.mmseq.index:
+    size: 10753137
+    sha256: 5998f6c851e433e8e4d9564b1d09c431285792d539cbe3eee0f1810666d2d2ed
+  v232/RefSeq.232.prokaryotes.0.7.mmseq.lookup:
+    size: 13058083
+    sha256: 263a187e9bd0542a6c8d88cbc59f6d17f90e4d4206b4b7592c96eece1942c2fd
+  v232/RefSeq.232.prokaryotes.0.7.mmseq.source:
+    size: 32
+    sha256: 30676af0a93808a41477e402ec0c8076beb3a785150b8cbe5a3d45bcdca00b39
+  v232/RefSeq.232.prokaryotes.0.7.mmseq_0.7_clu.0:
+    size: 993437
+    sha256: c0cf8079b1e97b46100104a752fb5fb04e6fd8cb93447eada99df9dbe60a82f2
+  v232/RefSeq.232.prokaryotes.0.7.mmseq_0.7_clu.1:
+    size: 513616
+    sha256: fc4313296cbdae7f2dc028e5445b40ff9bb0e0a09925ecc28a63224c5f058f4f
+  v232/RefSeq.232.prokaryotes.0.7.mmseq_0.7_clu.2:
+    size: 420763
+    sha256: 52f103b38a7e4cd8dfdeeaa58d0baa37ddff102135588ad0f5a1d50367024e9e
+  v232/RefSeq.232.prokaryotes.0.7.mmseq_0.7_clu.3:
+    size: 364885
+    sha256: 6bca850a8623dd60896b7fc0913b8fdcae5a53d9de97bb4d99c60ac852b141d6
+  v232/RefSeq.232.prokaryotes.0.7.mmseq_0.7_clu.4:
+    size: 354944
+    sha256: f02a7f2d7919932d1beebf27bbc2849720840c4e67e02ac85072dd244ec92d28
+  v232/RefSeq.232.prokaryotes.0.7.mmseq_0.7_clu.5:
+    size: 371644
+    sha256: 13ce2ff83abfe00a4ce1e0282ad336719633c38be44f8afcc6208a15b43c7c58
+  v232/RefSeq.232.prokaryotes.0.7.mmseq_0.7_clu.6:
+    size: 465731
+    sha256: 9713e6a94956219adaf826bb7d014738f06fb684f7315aaacc17d7f528b0f1c2
+  v232/RefSeq.232.prokaryotes.0.7.mmseq_0.7_clu.7:
+    size: 452527
+    sha256: 408cd753957ed523642c6114c20827fb6e31f3eed6be3b65845a24a0b345bfa6
+  v232/RefSeq.232.prokaryotes.0.7.mmseq_0.7_clu.c2g.parquet:
+    size: 10702416
+    sha256: 52a458d83e02dddebd8eb5b57025bdc84d4624ab4fec84ceff5987d6211ec17a
+  v232/RefSeq.232.prokaryotes.0.7.mmseq_0.7_clu.dbtype:
+    size: 4
+    sha256: 7aa8ca4a02506da9133d8f889678b76f716ce45d02e22fdb7b70a15e56a0eff8
+  v232/RefSeq.232.prokaryotes.0.7.mmseq_0.7_clu.index:
+    size: 3200306
+    sha256: 720e7b4dc6138f390b01dbc86348131ea37d156f36cec4b49bf57ce1b90e2d98
+  v232/RefSeq.232.prokaryotes.0.7.mmseq_0.7_clu.tsv:
+    size: 16409607
+    sha256: 230258bf1922d011c4e7365e6a56c2cbd72d03e626648f424a5c7c98eeeb7330
+  v232/RefSeq.232.prokaryotes.0.7.mmseq_h:
+    size: 15308377
+    sha256: 6f106df2c12dd72823a1eed4c4758c43e3b1d3438df35ed0ceb410e4af6e7a72
+  v232/RefSeq.232.prokaryotes.0.7.mmseq_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/RefSeq.232.prokaryotes.0.7.mmseq_h.index:
+    size: 9967930
+    sha256: 3c2cb7dec78a2680d6c8a739b9a1dd7997db99d3cb91acb6b43632c5313aedb9
+  v232/RefSeq.232.prokaryotes.faa.gz:
+    size: 65774758
+    sha256: 975b7f02251dad132aefab0017b44c5e4c9ef9505743449945d98b2cbe2c401c
+  v232/RefSeq.232.prokaryotes.fna.gz:
+    size: 94231235
+    sha256: f8b587aced16615435ea79c1a2f52811f31e799e25395df6ea31f3de3a669d49
+  v232/RefSeq.232.prokaryotes.g2g.parquet:
+    size: 2698500
+    sha256: d5df7fe361ec59f449031a4cfa1fe12897d5e7c38e40767dafc817e0ec3bfeae
+  v232/RefSeq.232.prokaryotes.genome_report.parquet:
+    size: 1212199
+    sha256: d05fc08611a9f04b9f909777be577dcc095a9ad12867a773e93166ab3a7a6013
+  v232/RefSeq.232.prokaryotes_Adnaviria_0.3.parquet:
+    size: 3032
+    sha256: 0cc76c1240681461342d53a12186b9eb9a7afde002c315051608fe445efc6967
+  v232/RefSeq.232.prokaryotes_Adnaviria_0.4.parquet:
+    size: 2994
+    sha256: a4999cc2bf76159a00061ec38f7a8e7a6fa8e6d143ed5e86402684138d0a7870
+  v232/RefSeq.232.prokaryotes_Adnaviria_0.5.parquet:
+    size: 2997
+    sha256: f9ab77e43860133322a0fc44c0e486348362eb05a43489081474dee193b56ac1
+  v232/RefSeq.232.prokaryotes_Adnaviria_0.6.parquet:
+    size: 2998
+    sha256: 758ffb9b640d8aaee547cbc8e9e5a01687b730ada08393e10f625f4755ea9f2c
+  v232/RefSeq.232.prokaryotes_Adnaviria_0.7.parquet:
+    size: 2959
+    sha256: 5a30fa1e42e252dd5270244baa0372049d5194ca8688272b522c8bc4d1d6fb96
+  v232/RefSeq.232.prokaryotes_Adnaviria_archaea_0.3.parquet:
+    size: 3032
+    sha256: 0cc76c1240681461342d53a12186b9eb9a7afde002c315051608fe445efc6967
+  v232/RefSeq.232.prokaryotes_Adnaviria_archaea_0.4.parquet:
+    size: 2994
+    sha256: a4999cc2bf76159a00061ec38f7a8e7a6fa8e6d143ed5e86402684138d0a7870
+  v232/RefSeq.232.prokaryotes_Adnaviria_archaea_0.5.parquet:
+    size: 2997
+    sha256: f9ab77e43860133322a0fc44c0e486348362eb05a43489081474dee193b56ac1
+  v232/RefSeq.232.prokaryotes_Adnaviria_archaea_0.6.parquet:
+    size: 2998
+    sha256: 758ffb9b640d8aaee547cbc8e9e5a01687b730ada08393e10f625f4755ea9f2c
+  v232/RefSeq.232.prokaryotes_Adnaviria_archaea_0.7.parquet:
+    size: 2959
+    sha256: 5a30fa1e42e252dd5270244baa0372049d5194ca8688272b522c8bc4d1d6fb96
+  v232/RefSeq.232.prokaryotes_Duplodnaviria_0.3.parquet:
+    size: 67311
+    sha256: 2a3d748458c9267dbcb58764337c757b9acf25d7892fa15b58b1ea31a0dcd984
+  v232/RefSeq.232.prokaryotes_Duplodnaviria_0.4.parquet:
+    size: 68542
+    sha256: 621669df8db1c029d5162d9ff1b43f8c8724cc4665170b1332385aee97d08245
+  v232/RefSeq.232.prokaryotes_Duplodnaviria_0.5.parquet:
+    size: 74364
+    sha256: 99da405a3d5e450d3d3f94c91971a55a0c2c9dd74e6e5f8b80277f747e1e94c6
+  v232/RefSeq.232.prokaryotes_Duplodnaviria_0.6.parquet:
+    size: 67081
+    sha256: 9e097fec4ec2a8bf264d1f490661b4bd6cb68574c817b9b9fd47067f81f89134
+  v232/RefSeq.232.prokaryotes_Duplodnaviria_0.7.parquet:
+    size: 60895
+    sha256: 268dea9df1c1a0bc6352ba2740e9712b8924e59055b91367b79bd814cef1ff9a
+  v232/RefSeq.232.prokaryotes_Duplodnaviria_archaea_0.3.parquet:
+    size: 3135
+    sha256: 5e812905c0ca85c63a824f09515146e4ebd331545629e10928952623bf2e4b4b
+  v232/RefSeq.232.prokaryotes_Duplodnaviria_archaea_0.4.parquet:
+    size: 3082
+    sha256: fcfbde6fe408ed83c4e45021d6f7cb2a9703c8fb0838bc9157ea4b9fc2852ea2
+  v232/RefSeq.232.prokaryotes_Duplodnaviria_archaea_0.5.parquet:
+    size: 3051
+    sha256: 5dd319b3bc89a2085c6ce60a2d551eb9259672acde4a9117fe6bf71be893534f
+  v232/RefSeq.232.prokaryotes_Duplodnaviria_archaea_0.6.parquet:
+    size: 3013
+    sha256: 62682294fb5d42fb9072b3e6859d5d1c26f4328d982516b1251c9edb4a0ea162
+  v232/RefSeq.232.prokaryotes_Duplodnaviria_archaea_0.7.parquet:
+    size: 2912
+    sha256: 4c95842bc5db8a9890045bc6275b1f72dbe260d3ee3615509ad43d0611e842e0
+  v232/RefSeq.232.prokaryotes_Duplodnaviria_bacteria_0.3.parquet:
+    size: 66602
+    sha256: bc9c7c58f4ac275a82336183c7747b4fe22a47cb8c2e6d8b8163af2e0a86fdce
+  v232/RefSeq.232.prokaryotes_Duplodnaviria_bacteria_0.4.parquet:
+    size: 68013
+    sha256: 6a299eb14791c6e0d893688e28fa13ebc83a284c76d6945148bc82ba1ddd2b68
+  v232/RefSeq.232.prokaryotes_Duplodnaviria_bacteria_0.5.parquet:
+    size: 73262
+    sha256: 86b50bfdeabbaab5530fc2d52a537a4fd363b41518aab5973ef02e498fd133a7
+  v232/RefSeq.232.prokaryotes_Duplodnaviria_bacteria_0.6.parquet:
+    size: 66794
+    sha256: 66936b444f07102f5eacfb5d4c7520048b80b533a0c0eb263f263cbc11e5b152
+  v232/RefSeq.232.prokaryotes_Duplodnaviria_bacteria_0.7.parquet:
+    size: 60868
+    sha256: 2b5839f94eeaab667e793b230c82c71d078be519dd939a0cdb0fef73022f42d2
+  v232/RefSeq.232.prokaryotes_Monodnaviria_0.3.parquet:
+    size: 3796
+    sha256: 1828c8394055422a43826d2020366fb8fd111114e67691f80052ba3e2dfb1717
+  v232/RefSeq.232.prokaryotes_Monodnaviria_0.4.parquet:
+    size: 3771
+    sha256: ae139bb1eb5404cea268d8542f162b5e3628bf1fca692d802db4d2f11ea0ee8d
+  v232/RefSeq.232.prokaryotes_Monodnaviria_0.5.parquet:
+    size: 3710
+    sha256: 539f16c4f328918b7984dd93ad02a25aa82c23fd74fe0016ce4f5c9548cef8ef
+  v232/RefSeq.232.prokaryotes_Monodnaviria_0.6.parquet:
+    size: 3663
+    sha256: 6a1d3b7750e3c5e37575cd20b974ac5db440236fb85d421050d73166d818f6a3
+  v232/RefSeq.232.prokaryotes_Monodnaviria_0.7.parquet:
+    size: 3612
+    sha256: 2b02876360b3f0ebd4ded67ca89f78d3e6d9a1ef60d1dfaf0f1c1cf051d4b16f
+  v232/RefSeq.232.prokaryotes_Monodnaviria_archaea_0.3.parquet:
+    size: 2887
+    sha256: f85e39f376626460a49e3a7b008e8853947208b34c42d2609bd45df04f261bf6
+  v232/RefSeq.232.prokaryotes_Monodnaviria_archaea_0.4.parquet:
+    size: 2853
+    sha256: f57c0e2b550b295597ed1268ba0b53e19f38440b690cad73e3ad92d1e83b67ce
+  v232/RefSeq.232.prokaryotes_Monodnaviria_archaea_0.5.parquet:
+    size: 2840
+    sha256: cfbc0ce1e12aed4650173b33ce5555c52fe251e83691aa564a32d9cea37f5a3a
+  v232/RefSeq.232.prokaryotes_Monodnaviria_archaea_0.6.parquet:
+    size: 2801
+    sha256: 4d78d6e25e26250e7417818d631d295384214c2b4897223551a6521d4d7a0282
+  v232/RefSeq.232.prokaryotes_Monodnaviria_archaea_0.7.parquet:
+    size: 2757
+    sha256: ec97060571f143d52390c92b83aa4487da525afb90f8d36fa9c26c4d6de97fb8
+  v232/RefSeq.232.prokaryotes_Monodnaviria_bacteria_0.3.parquet:
+    size: 3615
+    sha256: c1c9b92de06a9e3e782faaabef111f8fe79f97eff4991fb073f609fd6ca486ef
+  v232/RefSeq.232.prokaryotes_Monodnaviria_bacteria_0.4.parquet:
+    size: 3668
+    sha256: b8b8299234b02b978b24deb008b45d9ce0ce1b8672f352a124177578e81f2626
+  v232/RefSeq.232.prokaryotes_Monodnaviria_bacteria_0.5.parquet:
+    size: 3615
+    sha256: a9afd7d184798a535e81422b5d095356ff68fc9336994d75c5912c7cdedd3e78
+  v232/RefSeq.232.prokaryotes_Monodnaviria_bacteria_0.6.parquet:
+    size: 3585
+    sha256: 2957a33dd26e05c6b22854ecaa15920a132a35bca28f808a90f4d49fba5042fa
+  v232/RefSeq.232.prokaryotes_Monodnaviria_bacteria_0.7.parquet:
+    size: 3571
+    sha256: 84e93c78e167cf384b31d3d6648e26b26ff3c6ad95baa54a8e4c23a29f7d947d
+  v232/RefSeq.232.prokaryotes_Riboviria_0.3.parquet:
+    size: 3585
+    sha256: cf63e31a485debc669e5a77a33511b34b3201f6cf79a4771a7b2fc49fd6acf97
+  v232/RefSeq.232.prokaryotes_Riboviria_0.4.parquet:
+    size: 3585
+    sha256: b31ee261bf381b5def6e079cb4aca85ef823ed696c209d38a5fd75ec6d76005c
+  v232/RefSeq.232.prokaryotes_Riboviria_0.5.parquet:
+    size: 3572
+    sha256: 146aaa0767670ee558651ae5a1bbb158d97597fd287a2dd79f9120aee0274df4
+  v232/RefSeq.232.prokaryotes_Riboviria_0.6.parquet:
+    size: 3414
+    sha256: 7feae09d8fd2015c593bed97c109b549fc98e44cc68f94160f6ef521011ccf90
+  v232/RefSeq.232.prokaryotes_Riboviria_0.7.parquet:
+    size: 2756
+    sha256: 39058384977fbf8d1bddfb0ea86b3df846e64db5b941967312ddfdd8529bca08
+  v232/RefSeq.232.prokaryotes_Riboviria_bacteria_0.3.parquet:
+    size: 3585
+    sha256: cf63e31a485debc669e5a77a33511b34b3201f6cf79a4771a7b2fc49fd6acf97
+  v232/RefSeq.232.prokaryotes_Riboviria_bacteria_0.4.parquet:
+    size: 3585
+    sha256: b31ee261bf381b5def6e079cb4aca85ef823ed696c209d38a5fd75ec6d76005c
+  v232/RefSeq.232.prokaryotes_Riboviria_bacteria_0.5.parquet:
+    size: 3572
+    sha256: 146aaa0767670ee558651ae5a1bbb158d97597fd287a2dd79f9120aee0274df4
+  v232/RefSeq.232.prokaryotes_Riboviria_bacteria_0.6.parquet:
+    size: 3414
+    sha256: 7feae09d8fd2015c593bed97c109b549fc98e44cc68f94160f6ef521011ccf90
+  v232/RefSeq.232.prokaryotes_Riboviria_bacteria_0.7.parquet:
+    size: 2756
+    sha256: 39058384977fbf8d1bddfb0ea86b3df846e64db5b941967312ddfdd8529bca08
+  v232/RefSeq.232.prokaryotes_Singelaviria_0.3.parquet:
+    size: 2777
+    sha256: f88e41c7c9ab6ee534643eaadeb467ce9a34e15fd6b86726ee53e5fa09786480
+  v232/RefSeq.232.prokaryotes_Singelaviria_0.4.parquet:
+    size: 2765
+    sha256: 6a5d124a55409a1e0ae8ad813c9b4d80971c20f55aff5f0c3729a9b2d630dc25
+  v232/RefSeq.232.prokaryotes_Singelaviria_0.5.parquet:
+    size: 2765
+    sha256: 1362c32512c46e88fd43066af9f5fb897a23cd49f042669d7579a87457330bff
+  v232/RefSeq.232.prokaryotes_Singelaviria_0.6.parquet:
+    size: 2765
+    sha256: 20a38426825357fbb842867f4f8170aca0ad6164a28fe4af570cea9eadaf8d2b
+  v232/RefSeq.232.prokaryotes_Singelaviria_0.7.parquet:
+    size: 2765
+    sha256: 4ec4f51d8fe46fcc40320e91ff8dcad585431910f9fb4a087fa4f0cac5fbb17d
+  v232/RefSeq.232.prokaryotes_Singelaviria_archaea_0.3.parquet:
+    size: 2777
+    sha256: f88e41c7c9ab6ee534643eaadeb467ce9a34e15fd6b86726ee53e5fa09786480
+  v232/RefSeq.232.prokaryotes_Singelaviria_archaea_0.4.parquet:
+    size: 2765
+    sha256: 6a5d124a55409a1e0ae8ad813c9b4d80971c20f55aff5f0c3729a9b2d630dc25
+  v232/RefSeq.232.prokaryotes_Singelaviria_archaea_0.5.parquet:
+    size: 2765
+    sha256: 1362c32512c46e88fd43066af9f5fb897a23cd49f042669d7579a87457330bff
+  v232/RefSeq.232.prokaryotes_Singelaviria_archaea_0.6.parquet:
+    size: 2765
+    sha256: 20a38426825357fbb842867f4f8170aca0ad6164a28fe4af570cea9eadaf8d2b
+  v232/RefSeq.232.prokaryotes_Singelaviria_archaea_0.7.parquet:
+    size: 2765
+    sha256: 4ec4f51d8fe46fcc40320e91ff8dcad585431910f9fb4a087fa4f0cac5fbb17d
+  v232/RefSeq.232.prokaryotes_Varidnaviria_0.3.parquet:
+    size: 2891
+    sha256: c06dad15c1a3ebd4414d87a8c02d98f04d8b8d87165e68d053dc5132d773221e
+  v232/RefSeq.232.prokaryotes_Varidnaviria_0.4.parquet:
+    size: 2898
+    sha256: 5e8ca3763ec3287094f18eebb0f0962460fad5b9556a900db409b203f33fdd53
+  v232/RefSeq.232.prokaryotes_Varidnaviria_0.5.parquet:
+    size: 2856
+    sha256: 0a080a3cd6752171c2eabde7182fd19693582baf73db474aea78020f6a2cb8e3
+  v232/RefSeq.232.prokaryotes_Varidnaviria_0.6.parquet:
+    size: 2853
+    sha256: 8b3279fad6d003f0f20d8f9e70ef5774de100c14726a4510380d1b6f8b25c593
+  v232/RefSeq.232.prokaryotes_Varidnaviria_0.7.parquet:
+    size: 2853
+    sha256: 95a6635eaf7052467b876d4b64198a0a950b37dbecdfd6846259831ba8eebee9
+  v232/RefSeq.232.prokaryotes_Varidnaviria_bacteria_0.3.parquet:
+    size: 2891
+    sha256: c06dad15c1a3ebd4414d87a8c02d98f04d8b8d87165e68d053dc5132d773221e
+  v232/RefSeq.232.prokaryotes_Varidnaviria_bacteria_0.4.parquet:
+    size: 2898
+    sha256: 5e8ca3763ec3287094f18eebb0f0962460fad5b9556a900db409b203f33fdd53
+  v232/RefSeq.232.prokaryotes_Varidnaviria_bacteria_0.5.parquet:
+    size: 2856
+    sha256: 0a080a3cd6752171c2eabde7182fd19693582baf73db474aea78020f6a2cb8e3
+  v232/RefSeq.232.prokaryotes_Varidnaviria_bacteria_0.6.parquet:
+    size: 2853
+    sha256: 8b3279fad6d003f0f20d8f9e70ef5774de100c14726a4510380d1b6f8b25c593
+  v232/RefSeq.232.prokaryotes_Varidnaviria_bacteria_0.7.parquet:
+    size: 2853
+    sha256: 95a6635eaf7052467b876d4b64198a0a950b37dbecdfd6846259831ba8eebee9
+  v232/RefSeq.232_Adnaviria_0.3.parquet:
+    size: 3046
+    sha256: aebec7362b64553fa38bb192a9694d957a3e8757d86d812a8d0352967a8b58ab
+  v232/RefSeq.232_Adnaviria_0.4.parquet:
+    size: 2994
+    sha256: 32a3479f7d83c63aec1ac6a91f82ce636b062ad2e0f78273242fc8265fe03dd9
+  v232/RefSeq.232_Adnaviria_0.5.parquet:
+    size: 2998
+    sha256: 13bac12faef72ae7df4e68c085a36e7d9ee9feaeede95aa821edf0b80ab5db10
+  v232/RefSeq.232_Adnaviria_0.6.parquet:
+    size: 2989
+    sha256: 08bfc0040dc036ad91a7e2fd4ca6b796facfaea6788a9ddb93f7eb5f34e88ddc
+  v232/RefSeq.232_Adnaviria_0.7.parquet:
+    size: 2960
+    sha256: cc51fbc428baee2a86338e5b8871e180860981a9a265935ef19539b47d9568f2
+  v232/RefSeq.232_Adnaviria_archaea_0.3.parquet:
+    size: 3046
+    sha256: aebec7362b64553fa38bb192a9694d957a3e8757d86d812a8d0352967a8b58ab
+  v232/RefSeq.232_Adnaviria_archaea_0.4.parquet:
+    size: 2994
+    sha256: 32a3479f7d83c63aec1ac6a91f82ce636b062ad2e0f78273242fc8265fe03dd9
+  v232/RefSeq.232_Adnaviria_archaea_0.5.parquet:
+    size: 2998
+    sha256: 13bac12faef72ae7df4e68c085a36e7d9ee9feaeede95aa821edf0b80ab5db10
+  v232/RefSeq.232_Adnaviria_archaea_0.6.parquet:
+    size: 2989
+    sha256: 08bfc0040dc036ad91a7e2fd4ca6b796facfaea6788a9ddb93f7eb5f34e88ddc
+  v232/RefSeq.232_Adnaviria_archaea_0.7.parquet:
+    size: 2960
+    sha256: cc51fbc428baee2a86338e5b8871e180860981a9a265935ef19539b47d9568f2
+  v232/RefSeq.232_Duplodnaviria_0.3.parquet:
+    size: 68413
+    sha256: a7ec3770e1c247a94a1eb81c3d546027b858c59123a48c1808b312c04f6dc5df
+  v232/RefSeq.232_Duplodnaviria_0.4.parquet:
+    size: 70193
+    sha256: 4771eab74e72fc2d5eeb6cf6d78110ebacf088535773915b6e593e8203654cff
+  v232/RefSeq.232_Duplodnaviria_0.5.parquet:
+    size: 75297
+    sha256: e84503fdec4662025c5c74a3961bdf6489092a901ab06dde115a88241fe8ed6b
+  v232/RefSeq.232_Duplodnaviria_0.6.parquet:
+    size: 70827
+    sha256: 078e81b1a735336e0c800dc8c6d74ac77921fb38a017545dc17ec02cba06250a
+  v232/RefSeq.232_Duplodnaviria_0.7.parquet:
+    size: 61819
+    sha256: 8a397b735ec69da6df1e8ed0950102210e46561256f271ea501dca1bdba65204
+  v232/RefSeq.232_Duplodnaviria_archaea_0.3.parquet:
+    size: 3135
+    sha256: 1c2e76ec321cf10488e1cd3f17aa7c0b1311dc09de1819340cb111f6079e4fc4
+  v232/RefSeq.232_Duplodnaviria_archaea_0.4.parquet:
+    size: 3082
+    sha256: b5bdc7aa1adc089f0c4ccd5c9c66b2f3a12f77d3330e232eba886b3b7d443fe8
+  v232/RefSeq.232_Duplodnaviria_archaea_0.5.parquet:
+    size: 3054
+    sha256: 3035a8f0270e05902f8c65ada0f225f80fcfbe2b42d47fe45d1fe290b1b18b3b
+  v232/RefSeq.232_Duplodnaviria_archaea_0.6.parquet:
+    size: 2997
+    sha256: e35c826a59c3c57fb73287dd953e3f123fa0b5c110fd9b7f3ad09dc732ac67ee
+  v232/RefSeq.232_Duplodnaviria_archaea_0.7.parquet:
+    size: 2916
+    sha256: b0a418b81848c0aec84e4c9308d83966e488dfcdf72280752f37ed2f516000fd
+  v232/RefSeq.232_Duplodnaviria_bacteria_0.3.parquet:
+    size: 65733
+    sha256: e2659d572b53432b981c2c9296fd64584a968187483f38fa16a2f89fd0f348bc
+  v232/RefSeq.232_Duplodnaviria_bacteria_0.4.parquet:
+    size: 67527
+    sha256: ec3b595240fdc50854a4527638ed4ab66cdef77c06e5ff6dc81b89e17d4e601b
+  v232/RefSeq.232_Duplodnaviria_bacteria_0.5.parquet:
+    size: 72475
+    sha256: 6b759b8a8d0da06b4db426c096a89144c0da5f54e96b9055e77102b43d4be567
+  v232/RefSeq.232_Duplodnaviria_bacteria_0.6.parquet:
+    size: 66837
+    sha256: 8f18ca978428a5185c6594ebc83be1a1f9f6c353882093bf4a9a07670f60a849
+  v232/RefSeq.232_Duplodnaviria_bacteria_0.7.parquet:
+    size: 61029
+    sha256: 19fa80362b04dcf9ae425b5736a050685240bdf57bebc10b7e3e5a84e482aa39
+  v232/RefSeq.232_Duplodnaviria_eukaryotes_0.3.parquet:
+    size: 4057
+    sha256: 682f637aa67991b172a94c1a454f049e080675daebc393043f73c4780a82a41f
+  v232/RefSeq.232_Duplodnaviria_eukaryotes_0.4.parquet:
+    size: 4002
+    sha256: a1befcc07b9e7d38f876117e4ec78227b390b39ca827c0a90c93ac448fcf158b
+  v232/RefSeq.232_Duplodnaviria_eukaryotes_0.5.parquet:
+    size: 4021
+    sha256: 5d02cde3fb122de27682d8039d75ba723914145944c77e69c6ad9d62dcb42ba8
+  v232/RefSeq.232_Duplodnaviria_eukaryotes_0.6.parquet:
+    size: 4071
+    sha256: 0ec70d003ee4943f5ef0b7acf37531b7ea1e51b5592c76d1fbf044552f6aebd8
+  v232/RefSeq.232_Duplodnaviria_eukaryotes_0.7.parquet:
+    size: 3885
+    sha256: 5cac30bf8b63ebf54e954f0db9f7b22562490518abf82784f1b04d0d7be3f934
+  v232/RefSeq.232_Monodnaviria_0.3.parquet:
+    size: 26941
+    sha256: e18ee85075f9a8e01fed68e25eeff8472cd0e102a736c3380209e3d19756d8bb
+  v232/RefSeq.232_Monodnaviria_0.4.parquet:
+    size: 27341
+    sha256: e9357a19e596c2567e33d4ca7091dbbee94f7a65bd12ed9132912bfaee722ac3
+  v232/RefSeq.232_Monodnaviria_0.5.parquet:
+    size: 25706
+    sha256: d66aa6ea478886d47f151ca7b98f8e637c1b628cbcaa3325b5a327e306962a3f
+  v232/RefSeq.232_Monodnaviria_0.6.parquet:
+    size: 23601
+    sha256: 6a4324587b2b2b54e436e8efdc83dd83c4ad3520d812c3ae9004d9b936441e29
+  v232/RefSeq.232_Monodnaviria_0.7.parquet:
+    size: 20193
+    sha256: bf04d9b3f132202bc60cca4e32f8f70883d49ff60777212bf424c63431e9d90d
+  v232/RefSeq.232_Monodnaviria_archaea_0.3.parquet:
+    size: 2853
+    sha256: 1d94825d4d059aff39f3c19da339d8c3b014ba57a6cb27f0439b386fb287623b
+  v232/RefSeq.232_Monodnaviria_archaea_0.4.parquet:
+    size: 2829
+    sha256: 236b5f6956f6d3b0ee01e59d27564f4fa5db097b59b1042cc1b97f1e40e43693
+  v232/RefSeq.232_Monodnaviria_archaea_0.5.parquet:
+    size: 2841
+    sha256: aa3d4dd5661c3fbe9883fb68016599cd3e733b9679d8585e6969c1302fb2c8e1
+  v232/RefSeq.232_Monodnaviria_archaea_0.6.parquet:
+    size: 2801
+    sha256: 162de96529bf16eda52fc57c3b4692d7455dc7d073c3668eca16ed942ca9affa
+  v232/RefSeq.232_Monodnaviria_archaea_0.7.parquet:
+    size: 2757
+    sha256: 121018ae40cac0afd503a69cac029c7ded17bd132df85787171d0fbc99aacf46
+  v232/RefSeq.232_Monodnaviria_bacteria_0.3.parquet:
+    size: 3610
+    sha256: 582402f9e10660d1bf6b622d05cf58b6b2faa937825d714a2dfac6d9e3053ba7
+  v232/RefSeq.232_Monodnaviria_bacteria_0.4.parquet:
+    size: 3650
+    sha256: 91d4d5052068e08f74a7f6dde0e4f9f1b2da3b8753760eb9f9b520292b9c317a
+  v232/RefSeq.232_Monodnaviria_bacteria_0.5.parquet:
+    size: 3589
+    sha256: daea65c030c4881957c6dc791f15dd856fa6f57219554b509b74417a72c72362
+  v232/RefSeq.232_Monodnaviria_bacteria_0.6.parquet:
+    size: 3591
+    sha256: 29437805c36d9c849bf6465ef2b22ef8aef8de14122a879c98d24ff2417aa845
+  v232/RefSeq.232_Monodnaviria_bacteria_0.7.parquet:
+    size: 3577
+    sha256: 35b593f23af636c8e9131d4f22d3af32157d85feabb1b4f91235243e5567bd3b
+  v232/RefSeq.232_Monodnaviria_eukaryotes_0.3.parquet:
+    size: 26005
+    sha256: 40ce9248ce3cb40e29419606134c9d825692ab25c39da4a02802e191a87168ab
+  v232/RefSeq.232_Monodnaviria_eukaryotes_0.4.parquet:
+    size: 26431
+    sha256: 7d295e8f7141b5ed18d1db42246e3975e80b57e1b78cbd5af7337a60b99baa85
+  v232/RefSeq.232_Monodnaviria_eukaryotes_0.5.parquet:
+    size: 24716
+    sha256: d31b25ee6009498828a0da254ce7157dd68adcd62b1d19d81e0ef16187d6f5d8
+  v232/RefSeq.232_Monodnaviria_eukaryotes_0.6.parquet:
+    size: 22596
+    sha256: d8c4eebc1d5b6834b030b08dd9ed8a43dfd7f89a7276d31e8661905c8ae76a61
+  v232/RefSeq.232_Monodnaviria_eukaryotes_0.7.parquet:
+    size: 19349
+    sha256: 48f74daf458e44ef72496fb957ad1d8b075fbbcd3cbdc360eb34255485e34e8e
+  v232/RefSeq.232_Riboviria_0.3.parquet:
+    size: 79428
+    sha256: b9110a3bb9735080b303443539576559bf9988ba34f610a9cf45715aa516e87f
+  v232/RefSeq.232_Riboviria_0.4.parquet:
+    size: 69571
+    sha256: 5978152379667cff78f07111fc214605d825224d4a7f3a23de52d9d3774c35aa
+  v232/RefSeq.232_Riboviria_0.5.parquet:
+    size: 60669
+    sha256: 718f69877cf9f76c4060d122cf17c234e4121d6ce535269c8aa40c7e4aa5383a
+  v232/RefSeq.232_Riboviria_0.6.parquet:
+    size: 44623
+    sha256: c0999ad1fb530d00cd0e460f03e61c6dc925f25dea6557c2203c2a7ad433cac4
+  v232/RefSeq.232_Riboviria_0.7.parquet:
+    size: 31662
+    sha256: d14878124fbb9e5d6fdfe8ef70b028caffc58484c0a446a01182ce97d406535b
+  v232/RefSeq.232_Riboviria_bacteria_0.3.parquet:
+    size: 3586
+    sha256: 1d33b36cb5a0f6ffae0e356bb048930e0688a51470a8af237c234305b104d50c
+  v232/RefSeq.232_Riboviria_bacteria_0.4.parquet:
+    size: 3586
+    sha256: 5e7ed6ba012dfe3ac49cac41e0048f154458986746e55c59ba3613b6c53f87f6
+  v232/RefSeq.232_Riboviria_bacteria_0.5.parquet:
+    size: 3571
+    sha256: cc8b3822b59b18bf1d67f3ab1196c9822797d1f1eefabf199a17ce5034dc5c97
+  v232/RefSeq.232_Riboviria_bacteria_0.6.parquet:
+    size: 3414
+    sha256: 3ae01b24f12a1f18517a6201efbe5837e7b327508f3fe8c64040c44eb1eae5b2
+  v232/RefSeq.232_Riboviria_bacteria_0.7.parquet:
+    size: 2756
+    sha256: ac08dfffd14836c2f4942b104f91a5c6200617ca53f7cc55cd2167857dbfa253
+  v232/RefSeq.232_Riboviria_eukaryotes_0.3.parquet:
+    size: 78429
+    sha256: 19c71e144c9b3ced7e69bd5e204c56cc1b4d64a1fdf53fd72c7055be1cda014c
+  v232/RefSeq.232_Riboviria_eukaryotes_0.4.parquet:
+    size: 69233
+    sha256: 8163e89e26483256286f879588f316e874a7ed3ad87d68bb27310e581db427f8
+  v232/RefSeq.232_Riboviria_eukaryotes_0.5.parquet:
+    size: 60294
+    sha256: a9128a6d1b558a2f7730179b1eb2f4141dcd91208dc2c414602d1cc65c2a9a9f
+  v232/RefSeq.232_Riboviria_eukaryotes_0.6.parquet:
+    size: 44443
+    sha256: 19f6bf0770b18bb4a3528014f4613bc69cc84738ba1ea1e60e454ea01bbdcdfa
+  v232/RefSeq.232_Riboviria_eukaryotes_0.7.parquet:
+    size: 31621
+    sha256: 108a7054676b45fc0b178b88c8a1f2e24480f1f3262faa0018e6dd8e5ba6d8b1
+  v232/RefSeq.232_Ribozyviria_0.3.parquet:
+    size: 2794
+    sha256: b5f2be8d959268a509c1e399135c7f95a3146a6791e7b1c6344c9c3206e48e4d
+  v232/RefSeq.232_Ribozyviria_0.4.parquet:
+    size: 2794
+    sha256: 231f01b2099301e2abc9e8a1d8f3e5fa877a0e13f40969d6cbe8d83a026da018
+  v232/RefSeq.232_Ribozyviria_0.5.parquet:
+    size: 2794
+    sha256: 8d6a9b621de2d2ca8842ce50f5ac262589e147a70402f0ab4c6d24e4e75a8bc9
+  v232/RefSeq.232_Ribozyviria_0.6.parquet:
+    size: 2754
+    sha256: 5c664ca0d50cf06130a94000268299dface86bf6f45f55f1aa2cb4b2090363dc
+  v232/RefSeq.232_Ribozyviria_0.7.parquet:
+    size: 2754
+    sha256: 7cba030ae020139c5001a9d41e0a9876ca9f39ec13851461fa781d2925bdb93a
+  v232/RefSeq.232_Ribozyviria_eukaryotes_0.3.parquet:
+    size: 2794
+    sha256: b5f2be8d959268a509c1e399135c7f95a3146a6791e7b1c6344c9c3206e48e4d
+  v232/RefSeq.232_Ribozyviria_eukaryotes_0.4.parquet:
+    size: 2794
+    sha256: 231f01b2099301e2abc9e8a1d8f3e5fa877a0e13f40969d6cbe8d83a026da018
+  v232/RefSeq.232_Ribozyviria_eukaryotes_0.5.parquet:
+    size: 2794
+    sha256: 8d6a9b621de2d2ca8842ce50f5ac262589e147a70402f0ab4c6d24e4e75a8bc9
+  v232/RefSeq.232_Ribozyviria_eukaryotes_0.6.parquet:
+    size: 2754
+    sha256: 5c664ca0d50cf06130a94000268299dface86bf6f45f55f1aa2cb4b2090363dc
+  v232/RefSeq.232_Ribozyviria_eukaryotes_0.7.parquet:
+    size: 2754
+    sha256: 7cba030ae020139c5001a9d41e0a9876ca9f39ec13851461fa781d2925bdb93a
+  v232/RefSeq.232_Singelaviria_0.3.parquet:
+    size: 2805
+    sha256: 385ffd239fa7d19cc6704ee750db40f097a393985b6ebb072d9fbedcca7aef49
+  v232/RefSeq.232_Singelaviria_0.4.parquet:
+    size: 2801
+    sha256: 4c63c30b23cf00aa4427efadf842e8c1d2dc6c8058ffe56fa57b1c32ce9fd01c
+  v232/RefSeq.232_Singelaviria_0.5.parquet:
+    size: 2802
+    sha256: ddc7c46f45820a7258760dd31609247b990dd820d4b1dc861f7070a02cddae8f
+  v232/RefSeq.232_Singelaviria_0.6.parquet:
+    size: 2802
+    sha256: 237ffe0c2b6c82647299e299c773e1a126d58a9ec82ba64eb8955079436146e8
+  v232/RefSeq.232_Singelaviria_0.7.parquet:
+    size: 2802
+    sha256: 3bb0674b6527555881bab1b7f59cf479a9a34282ebaaea02eae739e5aff73daa
+  v232/RefSeq.232_Singelaviria_archaea_0.3.parquet:
+    size: 2785
+    sha256: 73629d04eba607f75614b82bd6fc8cfa0bfd0282345e218eb32346bf2ca38441
+  v232/RefSeq.232_Singelaviria_archaea_0.4.parquet:
+    size: 2765
+    sha256: 909a6e079fe909de0eaa33318278596892b201cf28ca265008d15667d0b5000e
+  v232/RefSeq.232_Singelaviria_archaea_0.5.parquet:
+    size: 2765
+    sha256: 23a04e80635c3b1d9b4b69b522f1244b071807ff900f250c8ce5a34134bd86e8
+  v232/RefSeq.232_Singelaviria_archaea_0.6.parquet:
+    size: 2765
+    sha256: c156a263370f4401537e8275ebd4c92c32874d3a72ea922298a5b2fa2ac73aca
+  v232/RefSeq.232_Singelaviria_archaea_0.7.parquet:
+    size: 2765
+    sha256: 57686c5611280ca1e6f1e4e0eafc64979439c75f5df57f5edeb46eaa4506b81d
+  v232/RefSeq.232_Varidnaviria_0.3.parquet:
+    size: 5427
+    sha256: a0f749a19c4f999adace45fb613fe6970be9ec62314f80d6a3c430b9dc50bef2
+  v232/RefSeq.232_Varidnaviria_0.4.parquet:
+    size: 5472
+    sha256: ac0f505ee5ccde0f7587896b7abbc63ff027a99f30af860de02fa03332e1b5d4
+  v232/RefSeq.232_Varidnaviria_0.5.parquet:
+    size: 5315
+    sha256: bc5839ab20a6b44d0c154a64f647f584b51f97faa9bbd7e47e7819c9a6416eb2
+  v232/RefSeq.232_Varidnaviria_0.6.parquet:
+    size: 5345
+    sha256: b8c9af64be45614f5d840bfb96aa88158585b4ce8ad0847f1baf548189eec0d4
+  v232/RefSeq.232_Varidnaviria_0.7.parquet:
+    size: 5030
+    sha256: 8687a284a0e27c5bb694d7ba455924dd4075b01948731618d8128b89768aced5
+  v232/RefSeq.232_Varidnaviria_bacteria_0.3.parquet:
+    size: 2890
+    sha256: aee03003d97215dfd271960ef75db70886ccabd8b780bec12260840e3a36e7a9
+  v232/RefSeq.232_Varidnaviria_bacteria_0.4.parquet:
+    size: 2900
+    sha256: 14d5b5e496eeaadc17ac239f8ff236b08d6fe1bec74a4b1596030cc1b1792c26
+  v232/RefSeq.232_Varidnaviria_bacteria_0.5.parquet:
+    size: 2858
+    sha256: 9e00ac76bd506e31677370b3e5a50e3aa5beb38c12b59c7a9ae3a3d71edfa0e1
+  v232/RefSeq.232_Varidnaviria_bacteria_0.6.parquet:
+    size: 2853
+    sha256: 32c270c3094d545f39bdf0274c2a2133c6f82af36a3aaf69dd6fb9a799388b79
+  v232/RefSeq.232_Varidnaviria_bacteria_0.7.parquet:
+    size: 2853
+    sha256: 5bdb8a231b0f6e17ab9de854dc606e649e0140ff0ea53a7d804902f587977306
+  v232/RefSeq.232_Varidnaviria_eukaryotes_0.3.parquet:
+    size: 4887
+    sha256: 319382cabb3145f61755f8c742828865c645c900ff483e5b92bc3fb8b7f2c3a1
+  v232/RefSeq.232_Varidnaviria_eukaryotes_0.4.parquet:
+    size: 5184
+    sha256: c6446a000a996cad15b0b26040a69f02ecc37a58e9ddd56bda60f72d12a86d93
+  v232/RefSeq.232_Varidnaviria_eukaryotes_0.5.parquet:
+    size: 5129
+    sha256: b671e0e2082ac19c2def49c4a1f0899d7125fbe38f07fc08ad8438aaac68f90c
+  v232/RefSeq.232_Varidnaviria_eukaryotes_0.6.parquet:
+    size: 5209
+    sha256: 6fd9f6cb3b70735e4490d5c0309f41e7a5fdc871a5675d0789c44ae9eac91d6d
+  v232/RefSeq.232_Varidnaviria_eukaryotes_0.7.parquet:
+    size: 4890
+    sha256: f053b284d61fb0a2ac8c297426b6b97be4cb89809b0e4b8eae547ecd0a1747f9
+  v232/VOGDB:
+    size: 252075164
+    sha256: 061167e1e84d3ea03cfbc60c703e66c9e7888fae23c0e81f530ad0bcce96611f
+  v232/VOGDB.dbtype:
+    size: 4
+    sha256: 26b25d457597a7b0463f9620f666dd10aa2c4373a505967c7c8d70922a2d6ece
+  v232/VOGDB.idx:
+    size: 10001907712
+    sha256: a20e695855d258c2511e48803adb423e6d32e595cd33bc10c48a7d37072f9062
+  v232/VOGDB.idx.dbtype:
+    size: 4
+    sha256: 9f076b7eb7fdc0311cd3208cdbbebbf8014dd3a05e35191c96947b358a362b40
+  v232/VOGDB.idx.index:
+    size: 344
+    sha256: 6e331b67251c173b0eebc8d926e26cb114254d51f56ca062944b29fb58996307
+  v232/VOGDB.index:
+    size: 988915
+    sha256: cbc9261219f2f4d8ecc376731596e2cdda696567d7efbd03b44ae145cd40c96e
+  v232/VOGDB.lookup:
+    size: 1006109
+    sha256: de7d924dd89f38b96650fff14a2f344b40cd851357f2a96148e0d2abab895bd4
+  v232/VOGDB.source:
+    size: 22
+    sha256: 7f56018cc7b568b85023944c1e86cae7d62833427ed0e23e4e08e5adfbb05ee7
+  v232/VOGDB_h:
+    size: 678146
+    sha256: 486d87b5cc2d38345be72e4b1cda8c4238aa9343a4ff19fc5acecf4b1a339a4f
+  v232/VOGDB_h.dbtype:
+    size: 4
+    sha256: 42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650
+  v232/VOGDB_h.index:
+    size: 755975
+    sha256: 2cd9089d93a4b601ad5e95f8e39777963b02824f0990f716678f6ec8d20f9572
+  v232/genome_232_full_report.parquet:
+    size: 4972551
+    sha256: d4d1d720c834df0cabafcea26880825746d70976f59595aec16fac78abf534e7
+  v232/refseq_232_genome_reports_viruses.txt:
+    size: 14357812
+    sha256: 8231c96616b49906d4af77072dcdfd62056b85788c99e6c98f32e901a2bc2d38
+  v232/virushostdb_232-268.0.tsv:
+    size: 16846132
+    sha256: d1da583796a9ff0f8c34d84172fdfd1712e9be4f7103e6e50b7c5496493889f2
+  v232/vog232_host_domain.parquet:
+    size: 333758
+    sha256: c9a56f67a1e90f4f4b9c00b9f3d978bb033ab6ff7c39311471bc249bf687ed63
+  v232/vog232_lca_ranks.parquet:
+    size: 672422
+    sha256: 24fda96e8848aad086cbbfa300e437f6db2de54d1c083ab0420217e8ce335cf1

@@ -27,6 +27,7 @@ extensions = [
     'sphinx.ext.autosummary',
     'sphinx.ext.intersphinx',
     'sphinx_copybutton',
+    'sphinx_design',
     'sphinx_toolbox.confval',
 ]
 
@@ -65,6 +66,7 @@ html_context = {
 }
 
 html_css_files = [
+    "sphinx-design.css"
 ]
 
 html_js_files = [
