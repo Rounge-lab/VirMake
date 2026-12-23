@@ -44,7 +44,7 @@ DATABASE_TARGETS = {
     "genomad": "verify_genomad",
     "checkv": "verify_checkv",
     "vcontact3": "verify_vcontact3",
-    "dram": "DRAMv_db",
+    "dram": "verify_dram",
 }
 DATABASE_CHECK_FILES = {
     "refseq-viral-fasta": "refseq-viral-fasta.json",
@@ -52,6 +52,7 @@ DATABASE_CHECK_FILES = {
     "genomad": "genomad.json",
     "checkv": "checkv.json",
     "vcontact3": "vcontact3.json",
+    "dram": "dram.json",
 }
 
 
@@ -516,7 +517,7 @@ def _clean_db_setup_records(
         raise click.UsageError(
             "Verification cleanup is not supported for: "
             + ", ".join(sorted(unsupported))
-            + ". DRAM currently supports setup only."
+            + "."
         )
 
     directory = _db_check_directory(rundir)

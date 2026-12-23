@@ -1,3 +1,7 @@
+DRAM_CHECK = config["path"]["output"] + "/database_checks/dram.json"
+DRAM_CONFIG = config["path"]["output"] + "/database_setup/dram.config"
+
+
 # FUNCTIONAL ANALYSIS
 rule FUNCTION:
     input:
@@ -29,7 +33,8 @@ rule dramv_annotate:
             + "/identification/virsorter2_for_dram"
             + "/final-viral-combined-for-dramv.fa"
         ),
-        DRAM_config=config["path"]["database"]["DRAM"] + "/DRAM.config",
+        database_check=DRAM_CHECK,
+        DRAM_config=DRAM_CONFIG,
     output:
         dir=directory(config["path"]["output"] + "/DRAMv/annotations/"),
         annotations=config["path"]["output"] + "/DRAMv/annotations/annotations.tsv",
@@ -46,15 +51,17 @@ rule dramv_annotate:
     params:
         min_contig_size=config["min_contig_size"],
     shell:
-        """
-        DRAM-setup.py import_config --config_loc {input.DRAM_config}
-        rm -rdf {output.dir}
-        DRAM-v.py annotate -i {input.vs_seqs} \
-            -v {input.vs_annotations} \
-            --output_dir {output.dir} \
+        r"""
+        rm -rf {output.dir:q}
+
+        DRAM-v.py annotate \
+            -i {input.vs_seqs:q} \
+            -v {input.vs_annotations:q} \
+            --output_dir {output.dir:q} \
             --threads {threads} \
             --min_contig_size {params.min_contig_size} \
-            &>{log}
+            --config_loc {input.DRAM_config:q} \
+            >{log:q} 2>&1
         """
 
 
@@ -63,7 +70,9 @@ rule dramv_distill:
     Performs the distillation of functional annotation
     """
     input:
-        rules.dramv_annotate.output.annotations,
+        annotations=rules.dramv_annotate.output.annotations,
+        database_check=DRAM_CHECK,
+        DRAM_config=DRAM_CONFIG,
     output:
         dir=directory(config["path"]["output"] + "/DRAMv/distilled/"),
         amg_summary=config["path"]["output"] + "/DRAMv/distilled/amg_summary.tsv",
@@ -79,9 +88,12 @@ rule dramv_distill:
         mem_mb=config["memory"]["tiny"],
         runtime=config["time"]["tiny"],
     shell:
-        """
-        rm -rd {output.dir}
-        DRAM-v.py distill -i {input} \
-            --output_dir {output.dir} \
-            &>{log}
+        r"""
+        rm -rf {output.dir:q}
+
+        DRAM-v.py distill \
+            -i {input.annotations:q} \
+            --output_dir {output.dir:q} \
+            --config_loc {input.DRAM_config:q} \
+            >{log:q} 2>&1
         """
