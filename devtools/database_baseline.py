@@ -9,7 +9,13 @@ from pathlib import Path
 
 import yaml
 
-DATABASES = ("refseq-viral-fasta", "virsorter2", "genomad", "checkv")
+DATABASES = (
+    "refseq-viral-fasta",
+    "virsorter2",
+    "genomad",
+    "checkv",
+    "vcontact3",
+)
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 EXPECTATIONS = REPOSITORY / "src" / "virmake" / "resources" / "databases" / "expected"

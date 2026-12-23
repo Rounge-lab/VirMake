@@ -1,3 +1,10 @@
+from pathlib import Path
+
+VCONTACT3_ROOT = Path(config["db_root"]).expanduser().resolve() / "vcontact3"
+VCONTACT3_CHECK = config["path"]["output"] + "/database_checks/vcontact3.json"
+VCONTACT3_METADATA = config["path"]["output"] + "/database_setup/vcontact3.json"
+
+
 # TAXONOMIC ANALYSIS
 
 
@@ -20,7 +27,8 @@ rule vcontact3:
     # Performs Taxonomic annotation with vConTACT3
     input:
         genomes=config["path"]["output"] + "/identification/galah/vOTUs.fasta",
-        db_flag=config["path"]["database"]["vcontact3"] + "/flag",
+        database_check=VCONTACT3_CHECK,
+        database_metadata=VCONTACT3_METADATA,
     output:
         final_assignments=config["path"]["output"]
         + "/vcontact3/exports/final_assignments.csv",
@@ -41,25 +49,31 @@ rule vcontact3:
         runtime=config["time"]["big"],
     params:
         db_domain="prokaryotes",
-        db_path=config["path"]["database"]["vcontact3"],
+        db_path=str(VCONTACT3_ROOT / "data"),
         output_path=config["path"]["output"] + "/vcontact3",
         vOTU_prefix=config["dereplication"]["vOTU_prefix"],
         vOTU_suffix=config["dereplication"]["vOTU_suffix"],
     shell:
-        """
-        db_version=$(basename {params.db_path}/*.json .json)
+        r"""
+        db_version=$(
+            python -c \
+                'import json, sys; print(json.load(open(sys.argv[1]))["resolved_release"])' \
+                {input.database_metadata:q}
+        )
 
         vcontact3 run \
-            --nucleotide {input.genomes} \
-            --output {params.output_path} \
+            --nucleotide {input.genomes:q} \
+            --output {params.output_path:q} \
             --threads {threads} \
-            --db-path {params.db_path} \
-            --db-domain {params.db_domain} \
+            --db-path {params.db_path:q} \
+            --db-domain {params.db_domain:q} \
             --db-version "$db_version" \
             --no-progress \
             --force-overwrite \
             --verbose \
-            &>{log}
+            >{log:q} 2>&1
 
-        awk -F',' 'NR==1 || $1 ~ /^{params.vOTU_prefix}.*{params.vOTU_suffix}$/' {output.final_assignments} >{output.vOTU_assignments}
+        awk -F',' \
+            'NR==1 || $1 ~ /^{params.vOTU_prefix}.*{params.vOTU_suffix}$/' \
+            {output.final_assignments:q} >{output.vOTU_assignments:q}
         """

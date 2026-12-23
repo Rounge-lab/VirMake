@@ -40,6 +40,12 @@ CHECKV_EXPECTATION = paths.database_expectations_dir() / "checkv.yaml"
 CHECKV_PROVENANCE = str(DB_ROOT / "checkv" / "checkv.json")
 CHECKV_CHECK = str(DB_CHECK_DIR / "checkv.json")
 
+# vConTACT3
+VCONTACT3_EXPECTATION = paths.database_expectations_dir() / "vcontact3.yaml"
+VCONTACT3_PROVENANCE = str(DB_ROOT / "vcontact3" / "vcontact3.json")
+VCONTACT3_CHECK = str(DB_CHECK_DIR / "vcontact3.json")
+VCONTACT3_METADATA = config["path"]["output"] + "/database_setup/vcontact3.json"
+
 # IDENTIFIERS
 IDENTIFIER_DATABASE_CHECKS = {
     "virsorter2": VS2_CHECK,
@@ -57,9 +63,7 @@ rule SETUP_DB:
         # Functional analysis uses VirSorter2 even when geNomad is the
         # selected primary identifier.
         VS2_CHECK if config["rule_inclusion"]["all"]["function"] else [],
-        config["path"]["database"]["vcontact3"] + "/flag"
-        if config["rule_inclusion"]["all"]["taxonomy"]
-        else [],
+        VCONTACT3_CHECK if config["rule_inclusion"]["all"]["taxonomy"] else [],
         config["path"]["database"]["DRAM"] + "/DRAM.config"
         if config["rule_inclusion"]["all"]["function"]
         else [],
@@ -358,14 +362,88 @@ rule DRAMv_db:
         """
 
 
-rule vcontact3_db:
+rule install_vcontact3:
     output:
-        config["path"]["database"]["vcontact3"] + "/flag",
+        provenance=VCONTACT3_PROVENANCE,
+    log:
+        config["path"]["log"] + "/vcontact3_install.log",
     conda:
         config["path"]["envs"] + "/vcontact3.yaml"
     threads: 1
+    resources:
+        mem_mb=config["memory"]["small"],
+        runtime=config["time"]["big"],
     params:
-        version=config["vcontact3"]["db_version"],
-        db_path=config["path"]["database"]["vcontact3"],
+        helper=config["path"]["scripts"] + "/vcontact3_database.py",
+        root=str(DB_ROOT),
+        staging_data=str(DB_ROOT / "staging" / "vcontact3" / "data"),
+        expectation=str(VCONTACT3_EXPECTATION),
+        policy=DB_POLICY,
+        release=str(config["vcontact3"]["db_version"]),
     shell:
-        "vcontact3 prepare_databases --get-version {params.version} -s {params.db_path} && touch {output}"
+        r"""
+        (
+            action=$(python {params.helper:q} prepare \
+                --root {params.root:q} \
+                --expectation {params.expectation:q} \
+                --policy {params.policy:q} \
+                --release {params.release:q})
+
+            case "$action" in
+                reuse)
+                    ;;
+                build)
+                    tool_version=$(vcontact3 --version)
+
+                    vcontact3 prepare_databases \
+                        --get-version {params.release:q} \
+                        --set-location {params.staging_data:q}
+
+                    python {params.helper:q} record \
+                        --root {params.root:q} \
+                        --expectation {params.expectation:q} \
+                        --policy {params.policy:q} \
+                        --release {params.release:q} \
+                        --tool-version "$tool_version"
+                    ;;
+                *)
+                    echo "ERROR: unexpected installation action: $action" >&2
+                    exit 1
+                    ;;
+            esac
+        ) >{log:q} 2>&1
+        """
+
+
+rule verify_vcontact3:
+    input:
+        provenance=VCONTACT3_PROVENANCE,
+        expectation=str(VCONTACT3_EXPECTATION),
+        helper=config["path"]["scripts"] + "/vcontact3_database.py",
+        common_helper=config["path"]["scripts"] + "/tool_database.py",
+    output:
+        check=VCONTACT3_CHECK,
+        metadata=VCONTACT3_METADATA,
+    log:
+        config["path"]["log"] + "/vcontact3_db.log",
+    conda:
+        config["path"]["envs"] + "/vcontact3.yaml"
+    threads: 1
+    resources:
+        mem_mb=config["memory"]["small"],
+        runtime=config["time"]["big"],
+    params:
+        root=str(DB_ROOT),
+        policy=DB_POLICY,
+        release=str(config["vcontact3"]["db_version"]),
+    shell:
+        r"""
+        python {input.helper:q} verify \
+            --root {params.root:q} \
+            --expectation {input.expectation:q} \
+            --policy {params.policy:q} \
+            --release {params.release:q} \
+            --metadata {output.metadata:q} \
+            --check {output.check:q} \
+            >{log:q} 2>&1
+        """

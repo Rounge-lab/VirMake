@@ -7,10 +7,9 @@ import os
 import shutil
 import subprocess
 import sys
-from datetime import datetime, timezone
-from pathlib import Path
-
 import yaml
+from datetime import datetime, timezone
+from pathlib import Path, PurePosixPath
 
 
 NAME = "virsorter2"
@@ -126,6 +125,145 @@ def check_runtime_environments(data):
                 raise ValueError(f"Broken runtime environment symlink: {path}")
 
 
+def vcontact3_metadata(data, requested_release="latest"):
+    """Validate native metadata and resolve the installed release.
+
+    This checks ordinary file references and MMseqs family structure.
+    It is not a substitute for a native database usability smoke test.
+    """
+    candidates = [
+        path
+        for path in data.glob("*.json")
+        if path.stem.isdecimal()
+        and path.is_file()
+        and not path.is_symlink()
+    ]
+
+    if len(candidates) != 1:
+        raise ValueError(
+            "Expected exactly one native numeric release JSON; "
+            f"found {len(candidates)}."
+        )
+
+    metadata_path = candidates[0]
+    release = metadata_path.stem
+    requested = str(requested_release)
+
+    if requested != "latest" and requested != release:
+        raise ValueError(
+            f"Requested vConTACT3 release {requested}, but installation "
+            f"contains {release}. Explicitly rebuild to change releases."
+        )
+
+    document = json.loads(metadata_path.read_text(encoding="utf-8"))
+
+    if (
+        not isinstance(document, dict)
+        or set(document) != {release}
+        or not isinstance(document[release], dict)
+    ):
+        raise ValueError("Invalid vConTACT3 release metadata.")
+
+    native = document[release]
+    refseq = native.get("RefSeq")
+    vogdb = native.get("VOGDB")
+
+    if not isinstance(refseq, dict) or not isinstance(vogdb, dict):
+        raise ValueError("Native metadata lacks RefSeq or VOGDB.")
+
+    domains = refseq.get("domains")
+    if (
+        not isinstance(domains, dict)
+        or not isinstance(domains.get("prokaryotes"), dict)
+    ):
+        raise ValueError("Native metadata lacks the prokaryotes domain.")
+
+    prokaryotes = domains["prokaryotes"]
+    for key in ("Genomes Report", "gene2genome", "proteins", "nucleotides"):
+        if not isinstance(prokaryotes.get(key), str):
+            raise ValueError(f"Missing prokaryotes metadata field: {key}")
+
+    identities = prokaryotes.get("identities")
+    if not isinstance(identities, dict) or not identities:
+        raise ValueError("Missing prokaryotes identity databases.")
+
+    for key in ("mmseqs_db", "host_domain", "rank_exclusivity"):
+        if not isinstance(vogdb.get(key), str):
+            raise ValueError(f"Missing VOGDB metadata field: {key}")
+
+    root = data.resolve(strict=True)
+    prefixes = []
+    ordinary = []
+
+    def resolve_reference(value):
+        relative = PurePosixPath(value)
+        if (
+            not value
+            or "\\" in value
+            or relative.is_absolute()
+            or ".." in relative.parts
+            or relative.parts[0] != f"v{release}"
+        ):
+            raise ValueError(f"Invalid native database reference: {value!r}")
+
+        path = data.joinpath(*relative.parts)
+        try:
+            path.resolve().relative_to(root)
+        except (OSError, RuntimeError, ValueError) as error:
+            raise ValueError(
+                f"Native database reference escapes data/: {value}"
+            ) from error
+        return path
+
+    def walk(node):
+        if not isinstance(node, dict):
+            raise ValueError("Unexpected native metadata structure.")
+
+        for key, value in node.items():
+            if isinstance(value, dict):
+                walk(value)
+            elif isinstance(value, str):
+                if key == "base_url":
+                    # Descriptive acquisition metadata, not a local file.
+                    continue
+                path = resolve_reference(value)
+                if key in {"db", "cluster", "mmseqs_db"}:
+                    prefixes.append(path)
+                else:
+                    ordinary.append(path)
+            else:
+                raise ValueError(f"Unexpected metadata value for {key!r}")
+
+    walk(native)
+
+    for path in ordinary:
+        if not path.is_file():
+            raise ValueError(f"Missing native database file: {path}")
+
+    for prefix in prefixes:
+        # These are basic family checks, not complete MMseqs validation.
+        for suffix in (".dbtype", ".index"):
+            companion = Path(str(prefix) + suffix)
+            if not companion.is_file():
+                raise ValueError(
+                    f"Missing MMseqs database companion: {companion}"
+                )
+
+        numbered = [
+            path
+            for path in prefix.parent.glob(prefix.name + ".*")
+            if path.name[len(prefix.name) + 1:].isdecimal()
+            and path.is_file()
+        ]
+        if not prefix.is_file() and not numbered:
+            raise ValueError(f"Missing MMseqs database payload: {prefix}")
+
+    return {
+        "resolved_release": release,
+        "native_metadata_relative_path": metadata_path.name,
+    }
+
+
 def manifest(data):
     if not data.is_dir() or data.is_symlink():
         raise ValueError(f"Database data directory is missing or invalid: {data}")
@@ -181,16 +319,6 @@ def manifest(data):
                 }
             )
             files[path.relative_to(data).as_posix()] = record
-
-        for name in filenames:
-            path = parent / name
-            if not path.is_file():
-                raise ValueError(f"Unexpected database entry: {path}")
-
-            files[path.relative_to(data).as_posix()] = {
-                "size": path.stat().st_size,
-                "sha256": sha256(path),
-            }
 
     if not files:
         raise ValueError("Database contains no files.")
