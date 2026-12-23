@@ -583,7 +583,7 @@ def _clean_db_setup_records(
     help=(
         "Select databases for setup/verification or --clean; repeat to "
         "select multiple. Without selection, setup uses SETUP_DB and "
-        "cleanup selects all migrated databases. DRAM supports setup only."
+        "cleanup selects all databases."
     ),
 )
 @click.option(
