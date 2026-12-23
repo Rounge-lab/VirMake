@@ -38,6 +38,15 @@ from virmake.testdata import download_test_data
 
 from . import __version__
 
+DATABASE_TARGETS = {
+    "refseq-viral-fasta": "verify_refseq",
+    "virsorter2": "verify_vs2",
+    "genomad": "verify_genomad",
+    "checkv": "verify_checkv",
+    "vcontact3": "verify_vcontact3",
+    "dram": "DRAMv_db",
+}
+
 
 def _snakemake_base(rundir: pathlib.Path) -> list[str]:
     """Common snakemake invocation prefix."""
@@ -467,7 +476,7 @@ def _clean_db_setup_records(rundir: pathlib.Path, yes: bool) -> None:
 
 @cli.command(
     "db",
-    short_help="Download the workflow's databases.",
+    short_help="Install and verify workflow databases.",
 )
 @click.argument(
     "rundir",
@@ -490,6 +499,17 @@ def _clean_db_setup_records(rundir: pathlib.Path, yes: bool) -> None:
     help="test execution",
 )
 @click.option(
+    "--database",
+    "databases",
+    multiple=True,
+    type=click.Choice(tuple(DATABASE_TARGETS)),
+    help=(
+        "Set up and verify only the selected database; repeat to select "
+        "multiple databases. By default, use the workflow's SETUP_DB target. "
+        "DRAM currently performs setup only."
+    ),
+)
+@click.option(
     "--clean",
     is_flag=True,
     default=False,
@@ -502,14 +522,40 @@ def _clean_db_setup_records(rundir: pathlib.Path, yes: bool) -> None:
     default=False,
     help="skip confirmation for --clean and default locations",
 )
-def setup_dbs(rundir, threads, dryrun, clean, yes):
-    """Download all databases needed by the workflow into the recorded db dir."""
+def setup_dbs(rundir, threads, dryrun, databases, clean, yes):
+    """Install missing databases and reuse successful verification records.
+
+    Explicit database selections are independent of enabled analysis stages.
+    Existing installations are never implicitly rebuilt.
+    """
     rundir = resolve_rundir(rundir)
+
     if clean:
+        if databases:
+            raise click.UsageError(
+                "--database cannot be combined with --clean. "
+                "The current cleanup command does not support "
+                "database-specific verification cleanup."
+            )
+        if dryrun:
+            raise click.UsageError("--dryrun cannot be combined with --clean.")
         _clean_db_setup_records(rundir, yes)
         return
 
     prefix = _conda_prefix(rundir, assume_yes=yes)
+
+    # Deduplicate and preserve canonical ordering for stable arguments.
+    selected = set(databases)
+    targets = (
+        [
+            target
+            for database, target in DATABASE_TARGETS.items()
+            if database in selected
+        ]
+        if selected
+        else ["SETUP_DB"]
+    )
+
     cmd = _snakemake_base(rundir) + [
         "--software-deployment-method",
         "conda",
@@ -517,10 +563,10 @@ def setup_dbs(rundir, threads, dryrun, clean, yes):
         str(prefix),
         "--cores",
         str(threads),
-        "SETUP_DB",
     ]
     if dryrun:
         cmd.append("-n")
+    cmd.extend(targets)
 
     _run_snakemake(cmd, description="database setup")
 
