@@ -110,43 +110,40 @@ class TestDb:
         CliRunner().invoke(cli, ["db", str(rundir), "-n"])
         assert "-n" in snakemake_calls[0]
 
-    def test_clean_removes_only_setup_records(self, tmp_path):
-        rundir = tmp_path / "run"
+    def test_clean_removes_only_verification_records(
+        self, rundir, tmp_path, snakemake_calls
+    ):
         db_dir = tmp_path / "db"
-        envs_dir = tmp_path / "envs"
-        runner = CliRunner()
-
-        prepared = runner.invoke(
-            cli,
-            [
-                "prep",
-                str(rundir),
-                "--db-dir",
-                str(db_dir),
-                "--envs-dir",
-                str(envs_dir),
-            ],
-        )
-        assert prepared.exit_code == 0, prepared.output
-
-        db_dir.mkdir()
+        db_dir.mkdir(exist_ok=True)
         shared_artifact = db_dir / "precious-database"
         shared_artifact.write_text("keep shared data")
 
-        setup_records = rundir / "results" / "output" / "database_setup"
-        setup_records.mkdir()
-        completion = setup_records / "refseq-viral-fasta.path"
-        completion.touch()
+        output = rundir / "results" / "output"
 
-        unrelated = rundir / "results" / "output" / "precious-result.txt"
+        checks = output / "database_checks"
+        checks.mkdir(parents=True, exist_ok=True)
+        verification = checks / "refseq-viral-fasta.json"
+        verification.write_text("{}")
+
+        setup_records = output / "database_setup"
+        setup_records.mkdir(parents=True, exist_ok=True)
+        reference_path = setup_records / "refseq-viral-fasta.path"
+        reference_path.write_text("keep reference path")
+        metadata = setup_records / "refseq-viral-fasta.json"
+        metadata.write_text("keep metadata")
+
+        unrelated = output / "precious-result.txt"
         unrelated.write_text("keep run output")
 
-        cleaned = runner.invoke(cli, ["db", str(rundir), "--clean", "--yes"])
+        result = CliRunner().invoke(cli, ["db", str(rundir), "--clean", "--yes"])
 
-        assert cleaned.exit_code == 0, cleaned.output
-        assert not completion.exists()
+        assert result.exit_code == 0, _combined(result)
+        assert not verification.exists()
+        assert reference_path.read_text() == "keep reference path"
+        assert metadata.read_text() == "keep metadata"
         assert shared_artifact.read_text() == "keep shared data"
         assert unrelated.read_text() == "keep run output"
+        assert snakemake_calls == []
 
 
 class TestRun:
@@ -270,9 +267,14 @@ def test_resource_commands_do_not_require_report_layout(
 
 
 class TestPreflight:
-    def test_db_warning_when_flags_missing(self, rundir, snakemake_calls):
+    def test_missing_database_flags_do_not_warn(self, rundir, snakemake_calls):
         result = CliRunner().invoke(cli, ["run", str(rundir)])
-        assert "virmake db" in _combined(result)
+
+        assert result.exit_code == 0, _combined(result)
+        message = _combined(result)
+        assert "virmake db" not in message
+        assert "legacy database setup markers" not in message
+        assert len(snakemake_calls) == 1
 
     def test_envs_warning_when_prefix_empty(self, rundir, snakemake_calls):
         result = CliRunner().invoke(cli, ["run", str(rundir)])
@@ -280,14 +282,12 @@ class TestPreflight:
 
     @pytest.mark.skipif(sys.platform == "darwin", reason="darwin warning is expected")
     def test_no_warnings_when_ready(self, rundir, tmp_path, snakemake_calls):
-        db_dir, envs_dir = tmp_path / "db", tmp_path / "envs"
-        for name in ("genomad", "checkv"):  # identifier + quality step
-            d = db_dir / name
-            d.mkdir(parents=True, exist_ok=True)
-            (d / "flag").write_text("")
+        envs_dir = tmp_path / "envs"
         (envs_dir / "somehash").mkdir(parents=True, exist_ok=True)
+
         result = CliRunner().invoke(cli, ["run", str(rundir)])
-        assert result.exit_code == 0
+
+        assert result.exit_code == 0, _combined(result)
         assert "WARNING" not in _combined(result)
 
     def test_header_only_samples_warns(self, rundir, snakemake_calls):

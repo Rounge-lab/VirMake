@@ -393,7 +393,7 @@ rule install_vcontact3:
                 reuse)
                     ;;
                 build)
-                    tool_version=$(vcontact3 --version)
+                    tool_version=$(vcontact3 version)
 
                     vcontact3 prepare_databases \
                         --get-version {params.release:q} \
