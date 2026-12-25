@@ -374,9 +374,10 @@ def verify(args):
             "tool_version": provenance["tool_version"],
             "native_setup_info": native["setup_info"],
         },
-        "integrity_check": {
-            "status": "passed",
-            "method": "sha256",
+        "integrity_check": common.integrity_summary(actual),
+        "manifest_policy": {
+            "hash_max_bytes": common.HASH_MAX_BYTES,
+            "verification_method_source": "recorded-per-file-fields",
         },
         "expectation_assessment": assessment,
         "verified_at": datetime.now(timezone.utc).isoformat(),

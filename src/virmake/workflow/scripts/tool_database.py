@@ -12,6 +12,9 @@ from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
 
+# New installations hash small files only. Existing provenance determines
+# verification strength independently of this threshold.
+HASH_MAX_BYTES = 100 * 1024 * 1024
 NAME = "virsorter2"
 
 EXPLANATION = (
@@ -264,7 +267,7 @@ def vcontact3_metadata(data, requested_release="latest"):
     }
 
 
-def manifest(data):
+def manifest(data, recorded=None):
     if not data.is_dir() or data.is_symlink():
         raise ValueError(f"Database data directory is missing or invalid: {data}")
 
@@ -312,18 +315,69 @@ def manifest(data):
                 if not target.is_file():
                     raise ValueError(f"Unexpected database entry: {path}")
 
-            record.update(
-                {
-                    "size": target.stat().st_size,
-                    "sha256": sha256(target),
-                }
-            )
-            files[path.relative_to(data).as_posix()] = record
+            name = path.relative_to(data).as_posix()
+            size = target.stat().st_size
+            record["size"] = size
+
+            if recorded is None:
+                hash_file = size <= HASH_MAX_BYTES
+            else:
+                # Preserve the recorded method, including legacy manifests
+                # that hash every file. New/additional files need only be
+                # inventoried to fail the exact-inventory comparison.
+                hash_file = "sha256" in recorded.get(name, {})
+
+            if hash_file:
+                record["sha256"] = sha256(target)
+
+            files[name] = record
 
     if not files:
         raise ValueError("Database contains no files.")
 
     return dict(sorted(files.items()))
+
+
+def validate_recorded_manifest(files):
+    """Reject malformed provenance before choosing verification methods."""
+    for name, details in files.items():
+        if (
+            not isinstance(name, str)
+            or not name
+            or "\\" in name
+            or PurePosixPath(name).is_absolute()
+            or ".." in PurePosixPath(name).parts
+            or not isinstance(details, dict)
+            or "size" not in details
+            or set(details) - {"size", "sha256", "symlink_target"}
+        ):
+            raise ValueError(f"Invalid recorded file entry: {name!r}")
+
+        size = details["size"]
+        if (
+            not isinstance(size, int)
+            or isinstance(size, bool)
+            or size < 0
+        ):
+            raise ValueError(f"Invalid recorded size: {name}")
+
+        if "sha256" in details:
+            checksum = details["sha256"]
+            if (
+                not isinstance(checksum, str)
+                or len(checksum) != 64
+                or any(c not in "0123456789abcdef" for c in checksum)
+            ):
+                raise ValueError(f"Invalid recorded SHA-256: {name}")
+
+        if "symlink_target" in details:
+            link = details["symlink_target"]
+            if (
+                not isinstance(link, str)
+                or not link
+                or os.path.isabs(link)
+            ):
+                raise ValueError(f"Invalid recorded symlink: {name}")
 
 
 def load_expectation(path):
@@ -336,6 +390,11 @@ def load_expectation(path):
     ):
         raise ValueError(f"Invalid {NAME} expectation document.")
 
+    if document.get("inventory_scope", "complete") not in {
+        "complete",
+        "subset",
+    }:
+        raise ValueError("inventory_scope must be complete or subset.")
     files = document.get("files")
     if files is not None:
         if not isinstance(files, dict) or not files:
@@ -372,6 +431,30 @@ def load_expectation(path):
     return document
 
 
+def integrity_summary(files):
+    hashed = sum("sha256" in details for details in files.values())
+    size_only = len(files) - hashed
+
+    if size_only == 0:
+        # Preserve the existing output for fully hashed installations.
+        return {
+            "status": "passed",
+            "method": "sha256",
+        }
+
+    return {
+        "status": "passed",
+        "method": (
+            "size-and-selective-sha256" if hashed else "size"
+        ),
+        "sha256_file_count": hashed,
+        "size_only_file_count": size_only,
+        "limitation": (
+            "Size-only checks do not detect same-size content changes."
+        ),
+    }
+
+
 def assess(actual, expectation, policy):
     expected = expectation.get("files")
     differences = []
@@ -381,14 +464,26 @@ def assess(actual, expectation, policy):
         differences.append("No packaged database file baseline is available.")
     else:
         # The expectation describes the complete file inventory.
-        for name in sorted(actual.keys() | expected.keys()):
+        scope = expectation.get("inventory_scope", "complete")
+        names = (
+            actual.keys() | expected.keys()
+            if scope == "complete"
+            else expected.keys()
+        )
+
+        for name in sorted(names):
             if name not in actual:
                 differences.append(f"Missing expected file: {name}")
             elif name not in expected:
                 differences.append(f"Additional file: {name}")
             else:
                 for field, value in expected[name].items():
-                    if actual[name][field] != value:
+                    if field not in actual[name]:
+                        differences.append(
+                            f"{name}: {field} was not calculated "
+                            "by the installation validation policy"
+                        )
+                    elif actual[name][field] != value:
                         differences.append(f"{name}: {field} differs")
 
         status = "mismatch" if differences else "match"
@@ -662,8 +757,9 @@ def validate_installation(published):
 
         check_runtime_environments(published / "data")
         check_required_files(published / "data")
-        actual = manifest(published / "data")
         expected = provenance["files"]
+        validate_recorded_manifest(expected)
+        actual = manifest(published / "data", recorded=expected)
 
         if actual != expected:
             differences = sorted(
@@ -700,10 +796,7 @@ def verify(args):
             "provenance": str(provenance_path),
             "installed_at": provenance["installed_at"],
         },
-        "integrity_check": {
-            "status": "passed",
-            "method": "sha256",
-        },
+        "integrity_check": integrity_summary(actual),
         "expectation_assessment": assessment,
         "verified_at": datetime.now(timezone.utc).isoformat(),
     }

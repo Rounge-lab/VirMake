@@ -1,3 +1,6 @@
 schema_version: 1
 database: dram
+inventory_scope: subset
+
+# Populate only after establishing which files are portable.
 files: null
