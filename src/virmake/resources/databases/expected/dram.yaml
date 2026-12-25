@@ -1,6 +1,13 @@
 schema_version: 1
 database: dram
 inventory_scope: subset
-
-# Populate only after establishing which files are portable.
-files: null
+files:
+  CAZyDB.08062022.fam-activities.txt:
+    size: 71475
+    sha256: eb703df4772b3eebc53c2294c293832f3c7e62d9593fe1680aa7f3b96da5592e
+  CAZyDB.08062022.fam.subfam.ec.txt:
+    size: 666757
+    sha256: 632ccbc67f947900e95ed10f0f77569a50d293a9b8d4aaa04cce33ed87724149
+  kofam_ko_list.tsv:
+    size: 2892851
+    sha256: 9053a47ee265bcf683690e03eee53ee903053b07f247f90c86a2d8b00957d8e1
