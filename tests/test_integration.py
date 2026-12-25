@@ -369,3 +369,107 @@ def test_assembly_requires_full_qc_even_when_all_qc_is_disabled(tmp_path):
     assert _job_rules(proc).isdisjoint({"stage_fastqc_read", "extract_fastqc"}), (
         combined
     )
+
+
+class TestVcontact3DatabaseRouting:
+    def test_taxonomy_requires_verification_and_resolved_metadata(self, tmp_path):
+        run = tmp_path / "run"
+        db = tmp_path / "db"
+        prepared = CliRunner().invoke(
+            cli,
+            [
+                "prep",
+                str(run),
+                "--db-dir",
+                str(db),
+                "--envs-dir",
+                str(tmp_path / "envs"),
+            ],
+        )
+        assert prepared.exit_code == 0, prepared.output
+
+        output = run / "results/output"
+
+        # Supply the immediate analysis input to isolate taxonomy from the
+        # identification and dereplication producer DAGs.
+        genomes = output / "identification/galah/vOTUs.fasta"
+        genomes.parent.mkdir(parents=True, exist_ok=True)
+        genomes.write_text(">vOTU001\nACGT\n", encoding="utf-8")
+
+        proc = _snakemake_dryrun(
+            run,
+            "TAXONOMY",
+            "-n",
+            "--printshellcmds",
+        )
+        combined = proc.stdout + proc.stderr
+
+        assert proc.returncode == 0, combined
+        assert _job_rules(proc) == {
+            "install_vcontact3",
+            "verify_vcontact3",
+            "vcontact3",
+            "TAXONOMY",
+        }, combined
+
+        assert str(output / "database_checks/vcontact3.json") in combined
+        assert str(output / "database_setup/vcontact3.json") in combined
+        assert str(db / "vcontact3/data") in combined
+        assert '["resolved_release"]' in combined
+        assert '--db-version "$db_version"' in combined
+
+
+@pytest.mark.parametrize(
+    ("install_rule", "verify_rule"),
+    [
+        ("install_refseq", "verify_refseq"),
+        ("install_vs2", "verify_vs2"),
+        ("install_genomad", "verify_genomad"),
+        ("install_checkv", "verify_checkv"),
+        ("install_vcontact3", "verify_vcontact3"),
+        ("install_dram", "verify_dram"),
+    ],
+)
+def test_explicit_database_verification_closes_only_database_dag(
+    tmp_path, install_rule, verify_rule
+):
+    run = tmp_path / "run"
+    prepared = CliRunner().invoke(
+        cli,
+        [
+            "prep",
+            str(run),
+            "--db-dir",
+            str(tmp_path / "db"),
+            "--envs-dir",
+            str(tmp_path / "envs"),
+        ],
+    )
+    assert prepared.exit_code == 0, prepared.output
+
+    # Explicit selection must work independently of stage inclusion.
+    params_path = run / "config/params.yaml"
+    params = yaml.safe_load(params_path.read_text())
+    for stage in ("metaquast", "identification", "taxonomy", "function"):
+        params["rule_inclusion"]["all"][stage] = False
+    params_path.write_text(
+        yaml.safe_dump(params, sort_keys=False),
+        encoding="utf-8",
+    )
+
+    proc = _snakemake_dryrun(
+        run,
+        verify_rule,
+        "-n",
+        "--printshellcmds",
+    )
+    combined = proc.stdout + proc.stderr
+
+    assert proc.returncode == 0, combined
+    assert _job_rules(proc) == {
+        install_rule,
+        verify_rule,
+    }, combined
+
+    # A dry run must not acquire or publish a shared installation.
+    assert not (tmp_path / "db").exists()

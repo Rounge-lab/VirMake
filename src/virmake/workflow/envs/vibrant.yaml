@@ -1,7 +1,0 @@
-name: vibrant
-channels:
-  - conda-forge
-  - bioconda
-  - defaults
-dependencies:
-  - vibrant=1.2.1

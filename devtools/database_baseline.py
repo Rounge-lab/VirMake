@@ -2,54 +2,75 @@
 """Generate packaged expectations from a tested developer installation."""
 
 import argparse
-import hashlib
+import importlib.util
 import json
 import sys
 from pathlib import Path
 
 import yaml
 
-DATABASES = ("refseq-viral-fasta", "virsorter2", "genomad", "checkv")
+DATABASES = (
+    "refseq-viral-fasta",
+    "virsorter2",
+    "genomad",
+    "checkv",
+    "vcontact3",
+    "dram",
+)
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 EXPECTATIONS = REPOSITORY / "src" / "virmake" / "resources" / "databases" / "expected"
 
 
-def sha256(path):
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+def load_runtime_helper():
+    """Load the same inventory implementation used by database verification."""
+    helper_path = (
+        REPOSITORY / "src" / "virmake" / "workflow" / "scripts" / "tool_database.py"
+    )
+    spec = importlib.util.spec_from_file_location(
+        "virmake_database_baseline_runtime",
+        helper_path,
+    )
+    if spec is None or spec.loader is None:
+        raise ValueError(f"Could not load runtime helper: {helper_path}")
+
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
-def manifest(data):
-    if data.is_symlink() or not data.is_dir():
-        raise ValueError(f"Missing or invalid database data directory: {data}")
+def manifest(database, data):
+    helper = load_runtime_helper()
+    helper.NAME = database
 
-    files = {}
-    for path in sorted(data.rglob("*")):
-        if path.is_symlink():
-            raise ValueError(f"Unexpected symlink: {path}")
-        if path.is_file():
-            files[path.relative_to(data).as_posix()] = {
-                "size": path.stat().st_size,
-                "sha256": sha256(path),
-            }
-
-    if not files:
-        raise ValueError("Database contains no files.")
-
-    return files
+    helper.check_runtime_environments(data)
+    helper.check_required_files(data)
+    return helper.manifest(data)
 
 
-def generate(database, root, sizes_only):
+def generate(database, root, sizes_only):  # noqa: C901
+    if database == "dram":
+        raise ValueError(
+            "DRAM packaged baseline generation is not implemented. "
+            "A portable semantic expectation representation is required; "
+            "raw installation files contain paths, timestamps, and other "
+            "installation-specific content. Keep dram.yaml files: null."
+        )
+
     installation = root / database
     provenance_path = installation / f"{database}.json"
 
-    provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
+    if installation.is_symlink() or not installation.is_dir():
+        raise ValueError(f"Missing or invalid published installation: {installation}")
+    if provenance_path.is_symlink():
+        raise ValueError(f"Provenance must not be a symlink: {provenance_path}")
 
-    if provenance.get("schema_version") != 1 or provenance.get("database") != database:
+    provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
+    if (
+        not isinstance(provenance, dict)
+        or provenance.get("schema_version") != 1
+        or provenance.get("database") != database
+    ):
         raise ValueError(f"Invalid provenance: {provenance_path}")
 
     recorded = provenance.get("files")
@@ -57,8 +78,7 @@ def generate(database, root, sizes_only):
         raise ValueError("Provenance has no valid file manifest.")
 
     print(f"Verifying installed files: {installation}", file=sys.stderr)
-    actual = manifest(installation / "data")
-
+    actual = manifest(database, installation / "data")
     if actual != recorded:
         differences = sorted(
             name
@@ -106,8 +126,19 @@ def generate(database, root, sizes_only):
     if provenance.get("validation", {}).get("native_setup") != "passed":
         raise ValueError("Provenance does not record successful native setup.")
 
+    if database == "dram":
+        print(
+            "WARNING: DRAM expectations currently include the raw native "
+            "configuration, absolute installation paths, acquisition "
+            "timestamps, and all retained payload files. This baseline is "
+            "installation-specific; another valid installation may differ. "
+            "--sizes-only does not make it portable.",
+            file=sys.stderr,
+        )
+
+    fields = ("size",) if sizes_only else ("size", "sha256")
     files = {
-        name: ({"size": details["size"]} if sizes_only else details)
+        name: {field: details[field] for field in fields}
         for name, details in actual.items()
     }
 

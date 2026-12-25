@@ -4,7 +4,7 @@ Commands operate on the run directory created by ``virmake prep``:
 
 - ``prep <RUNDIR>``  create the run directory (samples table + config)
 - ``envs <RUNDIR>``  prefetch the workflow's conda environments
-- ``db   <RUNDIR>``  download the workflow's databases
+- ``db   <RUNDIR>``  install missing databases and verify installed databases
 - ``run  <RUNDIR>``  execute the workflow (local or SLURM)
 
 Snakemake is invoked as an argument list (never ``shell=True``) with the
@@ -37,6 +37,23 @@ from virmake.samples import discover_samples, write_sample_sheet
 from virmake.testdata import download_test_data
 
 from . import __version__
+
+DATABASE_TARGETS = {
+    "refseq-viral-fasta": "verify_refseq",
+    "virsorter2": "verify_vs2",
+    "genomad": "verify_genomad",
+    "checkv": "verify_checkv",
+    "vcontact3": "verify_vcontact3",
+    "dram": "verify_dram",
+}
+DATABASE_CHECK_FILES = {
+    "refseq-viral-fasta": "refseq-viral-fasta.json",
+    "virsorter2": "virsorter2.json",
+    "genomad": "genomad.json",
+    "checkv": "checkv.json",
+    "vcontact3": "vcontact3.json",
+    "dram": "dram.json",
+}
 
 
 def _snakemake_base(rundir: pathlib.Path) -> list[str]:
@@ -166,22 +183,6 @@ def _preflight(rundir: pathlib.Path, params: dict, prefix: pathlib.Path) -> None
             f"WARNING: {samples} appears to contain no samples (header only).",
             err=True,
         )
-    if params.get("rule_inclusion", {}).get("all", {}).get("identification", False):
-        db_paths = params["path"]["database"]
-        candidates = [db_paths[params["identifier"]], db_paths["checkv"]]
-        missing_markers = [
-            str(path)
-            for path in candidates
-            if not (pathlib.Path(path) / "flag").is_file()
-        ]
-        if missing_markers:
-            click.echo(
-                "WARNING: legacy database setup markers are missing for: "
-                f"{', '.join(missing_markers)}.\n"
-                f"         Run `virmake db {rundir}` if setup is needed.\n"
-                "         These markers do not verify database integrity.",
-                err=True,
-            )
     if not prefix.is_dir() or not any(prefix.iterdir()):
         click.echo(
             f"WARNING: conda env prefix {prefix} is empty.\n"
@@ -371,7 +372,7 @@ def prep(
     click.echo(f"  conda envs: {envs_dir}")
     click.echo("Next steps:")
     click.echo(f"  virmake envs {rundir}  # optional: prefetch rule environments")
-    click.echo(f"  virmake db {rundir}    # download databases")
+    click.echo(f"  virmake db {rundir}    # optional: pre-install and verify databases")
     click.echo(f"  virmake run {rundir}   # run the workflow")
 
 
@@ -427,47 +428,132 @@ def make_envs(rundir, threads, clean, yes):
     _run_snakemake(cmd, description="environment creation")
 
 
-def _clean_db_setup_records(rundir: pathlib.Path, yes: bool) -> None:
-    """Remove the known run-local marker without recursively deleting storage."""
-    directory = rundir
-    for component in ("results", "output", "database_setup"):
-        directory = directory / component
-        if directory.is_symlink():
-            raise click.ClickException(
-                f"Refusing database setup cleanup through symlink: {directory}"
-            )
-        if directory.exists() and not directory.is_dir():
-            raise click.ClickException(
-                f"Expected a directory for database setup cleanup: {directory}"
-            )
-
-    marker = directory / "refseq-viral-fasta.path"
-
-    if marker.is_symlink():
+def _db_check_directory(rundir: pathlib.Path) -> pathlib.Path:
+    """Locate the configured run-local verification directory safely."""
+    params = load_params(rundir)
+    try:
+        output = params["path"]["output"]
+        if not isinstance(output, str) or not output.strip():
+            raise ValueError("path.output must be a nonempty string")
+        output_path = pathlib.Path(output).expanduser()
+    except (KeyError, TypeError, ValueError) as error:
         raise click.ClickException(
-            f"Refusing database setup cleanup of symlink: {marker}"
+            f"Invalid configured output path: {error}"
+        ) from error
+
+    if not output_path.is_absolute():
+        output_path = rundir / output_path
+
+    # Preserve symlinks for explicit validation rather than resolving them.
+    if ".." in output_path.parts:
+        raise click.ClickException(
+            f"Refusing cleanup through a path containing '..': {output_path}"
         )
-    if not marker.exists():
-        click.echo(f"No database setup completion record to remove: {marker}")
+
+    directory = output_path / "database_checks"
+    try:
+        relative = directory.relative_to(rundir)
+    except ValueError as error:
+        raise click.ClickException(
+            "Database verification cleanup requires a run-local output "
+            f"directory inside {rundir}: {directory}"
+        ) from error
+
+    _validate_db_check_ancestors(rundir, relative)
+    return directory
+
+
+def _validate_db_check_ancestors(
+    rundir: pathlib.Path,
+    relative: pathlib.Path,
+) -> None:
+    """Reject symlink or non-directory ancestors before cleanup."""
+    ancestor = rundir
+    for component in relative.parts:
+        ancestor = ancestor / component
+        if ancestor.is_symlink():
+            raise click.ClickException(
+                f"Refusing database verification cleanup through symlink: {ancestor}"
+            )
+        if ancestor.exists() and not ancestor.is_dir():
+            raise click.ClickException(
+                f"Expected a directory for verification cleanup: {ancestor}"
+            )
+
+
+def _db_check_records(
+    directory: pathlib.Path,
+    selected: set[str],
+) -> list[pathlib.Path]:
+    """Validate every selected candidate before returning existing records."""
+    records = []
+    for database, filename in DATABASE_CHECK_FILES.items():
+        if database not in selected:
+            continue
+
+        record = directory / filename
+        if record.is_symlink():
+            raise click.ClickException(
+                f"Refusing cleanup of symlink verification record: {record}"
+            )
+        if not record.exists():
+            continue
+        if not record.is_file():
+            raise click.ClickException(f"Expected a verification record file: {record}")
+        records.append(record)
+
+    return records
+
+
+def _clean_db_setup_records(
+    rundir: pathlib.Path,
+    databases: tuple[str, ...],
+    yes: bool,
+) -> None:
+    """Remove selected stable run-local verification records only."""
+    selected = set(databases) if databases else set(DATABASE_CHECK_FILES)
+    unsupported = selected - DATABASE_CHECK_FILES.keys()
+    if unsupported:
+        raise click.UsageError(
+            "Verification cleanup is not supported for: "
+            + ", ".join(sorted(unsupported))
+            + "."
+        )
+
+    directory = _db_check_directory(rundir)
+    records = _db_check_records(directory, selected)
+    if not records:
+        click.echo("No selected database verification records to remove.")
         return
-    if not marker.is_file():
-        raise click.ClickException(
-            f"Expected a database setup completion file: {marker}"
-        )
+
+    click.echo("Database verification records to remove:")
+    for record in records:
+        click.echo(f"  {record}")
+    click.echo(
+        "Shared installations and auxiliary database metadata will not be "
+        "deleted. The next required use will revalidate these databases; "
+        "revalidation may reschedule downstream analysis."
+    )
+
     if not yes and not click.confirm(
-        f"Remove this run's database setup completion record: {marker}?\n"
-        "Installed databases will not be deleted.",
+        "Remove these verification records?",
         default=False,
     ):
         raise click.Abort()
 
-    marker.unlink()
-    click.echo(f"Removed database setup completion record: {marker}")
+    try:
+        for record in records:
+            record.unlink()
+            click.echo(f"Removed verification record: {record}")
+    except OSError as error:
+        raise click.ClickException(
+            f"Could not remove verification record: {error}"
+        ) from error
 
 
 @cli.command(
     "db",
-    short_help="Download the workflow's databases.",
+    short_help="Install and verify workflow databases.",
 )
 @click.argument(
     "rundir",
@@ -490,10 +576,25 @@ def _clean_db_setup_records(rundir: pathlib.Path, yes: bool) -> None:
     help="test execution",
 )
 @click.option(
+    "--database",
+    "databases",
+    multiple=True,
+    type=click.Choice(tuple(DATABASE_TARGETS)),
+    help=(
+        "Select databases for setup/verification or --clean; repeat to "
+        "select multiple. Without selection, setup uses SETUP_DB and "
+        "cleanup selects all databases."
+    ),
+)
+@click.option(
     "--clean",
     is_flag=True,
     default=False,
-    help="remove this run's database setup completion records; never delete databases",
+    help=(
+        "Remove selected run-local database verification records "
+        "(all migrated databases by default). The next required use "
+        "revalidates installed databases; shared installations are never deleted."
+    ),
 )
 @click.option(
     "-y",
@@ -502,14 +603,34 @@ def _clean_db_setup_records(rundir: pathlib.Path, yes: bool) -> None:
     default=False,
     help="skip confirmation for --clean and default locations",
 )
-def setup_dbs(rundir, threads, dryrun, clean, yes):
-    """Download all databases needed by the workflow into the recorded db dir."""
+def setup_dbs(rundir, threads, dryrun, databases, clean, yes):
+    """Install missing databases and reuse successful verification records.
+
+    Explicit database selections are independent of enabled analysis stages.
+    Existing installations are never implicitly rebuilt.
+    """
     rundir = resolve_rundir(rundir)
+
     if clean:
-        _clean_db_setup_records(rundir, yes)
+        if dryrun:
+            raise click.UsageError("--dryrun cannot be combined with --clean.")
+        _clean_db_setup_records(rundir, databases, yes)
         return
 
     prefix = _conda_prefix(rundir, assume_yes=yes)
+
+    # Deduplicate and preserve canonical ordering for stable arguments.
+    selected = set(databases)
+    targets = (
+        [
+            target
+            for database, target in DATABASE_TARGETS.items()
+            if database in selected
+        ]
+        if selected
+        else ["SETUP_DB"]
+    )
+
     cmd = _snakemake_base(rundir) + [
         "--software-deployment-method",
         "conda",
@@ -517,10 +638,10 @@ def setup_dbs(rundir, threads, dryrun, clean, yes):
         str(prefix),
         "--cores",
         str(threads),
-        "SETUP_DB",
     ]
     if dryrun:
         cmd.append("-n")
+    cmd.extend(targets)
 
     _run_snakemake(cmd, description="database setup")
 

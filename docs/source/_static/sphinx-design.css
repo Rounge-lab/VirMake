@@ -1,0 +1,20 @@
+/* Suppress the theme's native ordered-list numbering. */
+.rst-content ol.sd-steps,
+.rst-content ol.sd-steps > li.sd-step {
+    list-style: none;
+}
+
+.rst-content ol.sd-steps > li.sd-step::marker {
+    content: "";
+}
+
+/* Light-mode colors, scoped to steps. */
+.rst-content ol.sd-steps {
+    --sd-color-primary: #67a0b1;
+    --sd-color-primary-text: #fbfbfb;
+}
+
+/* Dark-mode colors. */
+html[data-theme="dark"] .rst-content ol.sd-steps {
+    --sd-color-primary: #478594;
+}

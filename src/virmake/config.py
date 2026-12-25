@@ -116,10 +116,7 @@ def make_path_block(
         "database": {
             "virsorter2": str(db_dir / "virsorter2"),
             "genomad": str(db_dir / "genomad"),
-            "vibrant": str(db_dir / "vibrant" / "vibrant-1.2.1"),
             "checkv": str(db_dir / "checkv"),
-            "INPHARED": str(db_dir / "INPHARED"),
-            "vcontact2": str(db_dir / "vcontact2"),
             "vcontact3": str(db_dir / "vcontact3"),
             "DRAM": str(db_dir / "DRAM" / "DRAM_data"),
         },

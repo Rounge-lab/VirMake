@@ -21,30 +21,33 @@ software environments. All further commands operate on this directory.
 Trying **VirMake** on the bundled test data
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-1. Prepare a run directory with a small synthetic dataset:
+.. steps::
 
-.. code-block:: console
+   .. step:: Prepare a run directory with a small synthetic dataset
 
-    virmake prep testrun --test-data
+      .. code-block:: console
 
-2. Review ``testrun/samples.tsv`` and the configuration in
-   ``testrun/config/``.
+         virmake prep testrun --test-data
 
-3. Preview the QC jobs:
+   .. step:: Review ``testrun/samples.tsv`` and the configuration in ``testrun/config/``
 
-.. code-block:: console
+   .. step:: Preview the QC jobs
 
-    virmake run testrun qc --dryrun
+      .. code-block:: console
 
-4. Run QC locally:
+          virmake run testrun qc --dryrun
 
-.. code-block:: console
+   .. step:: Run QC locally
 
-    virmake run testrun qc --cores 4
+      .. code-block:: console
 
-5. Open the generated HTML report ``testrun/results/output/report.html`` to
-   review the QC results. The underlying QC files are retained in
-   ``testrun/results/output/qc/``.
+          virmake run testrun qc --cores 4
+
+   .. step:: Review the resuls
+
+      Open the generated HTML report ``testrun/results/output/report.html`` to
+      review the QC results. The underlying QC files are retained in
+      ``testrun/results/output/qc/``.
 
 .. note::
 

@@ -25,7 +25,6 @@ rule get_vOTU_stats:
     Gathers info on vOTUs.
     """
     input:
-        # taxonomy=config["path"]["output"] + "/graphanalyzer/results_vcontact2_vOTU_results.csv",
         taxonomy=config["path"]["output"] + "/vcontact3/vOTU_assignments.csv",
         gathered_specs=(
             config["path"]["output"] + "/identification/galah/prediction_quality.tsv"

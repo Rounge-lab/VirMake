@@ -98,3 +98,10 @@ class TestRunErrorPaths:
         result = CliRunner().invoke(cli, ["run", str(tmp_path / "nope")])
         assert result.exit_code != 0
         assert "virmake prep" in result.output
+
+
+def test_db_help_does_not_claim_dram_is_setup_only():
+    result = CliRunner().invoke(cli, ["db", "--help"])
+
+    assert result.exit_code == 0
+    assert "DRAM supports setup only" not in result.output

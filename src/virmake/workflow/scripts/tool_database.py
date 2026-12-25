@@ -7,12 +7,14 @@ import os
 import shutil
 import subprocess
 import sys
-from datetime import datetime, timezone
-from pathlib import Path
-
 import yaml
+from datetime import datetime, timezone
+from pathlib import Path, PurePosixPath
 
 
+# New installations hash small files only. Existing provenance determines
+# verification strength independently of this threshold.
+HASH_MAX_BYTES = 100 * 1024 * 1024
 NAME = "virsorter2"
 
 EXPLANATION = (
@@ -126,7 +128,146 @@ def check_runtime_environments(data):
                 raise ValueError(f"Broken runtime environment symlink: {path}")
 
 
-def manifest(data):
+def vcontact3_metadata(data, requested_release="latest"):
+    """Validate native metadata and resolve the installed release.
+
+    This checks ordinary file references and MMseqs family structure.
+    It is not a substitute for a native database usability smoke test.
+    """
+    candidates = [
+        path
+        for path in data.glob("*.json")
+        if path.stem.isdecimal()
+        and path.is_file()
+        and not path.is_symlink()
+    ]
+
+    if len(candidates) != 1:
+        raise ValueError(
+            "Expected exactly one native numeric release JSON; "
+            f"found {len(candidates)}."
+        )
+
+    metadata_path = candidates[0]
+    release = metadata_path.stem
+    requested = str(requested_release)
+
+    if requested != "latest" and requested != release:
+        raise ValueError(
+            f"Requested vConTACT3 release {requested}, but installation "
+            f"contains {release}. Explicitly rebuild to change releases."
+        )
+
+    document = json.loads(metadata_path.read_text(encoding="utf-8"))
+
+    if (
+        not isinstance(document, dict)
+        or set(document) != {release}
+        or not isinstance(document[release], dict)
+    ):
+        raise ValueError("Invalid vConTACT3 release metadata.")
+
+    native = document[release]
+    refseq = native.get("RefSeq")
+    vogdb = native.get("VOGDB")
+
+    if not isinstance(refseq, dict) or not isinstance(vogdb, dict):
+        raise ValueError("Native metadata lacks RefSeq or VOGDB.")
+
+    domains = refseq.get("domains")
+    if (
+        not isinstance(domains, dict)
+        or not isinstance(domains.get("prokaryotes"), dict)
+    ):
+        raise ValueError("Native metadata lacks the prokaryotes domain.")
+
+    prokaryotes = domains["prokaryotes"]
+    for key in ("Genomes Report", "gene2genome", "proteins", "nucleotides"):
+        if not isinstance(prokaryotes.get(key), str):
+            raise ValueError(f"Missing prokaryotes metadata field: {key}")
+
+    identities = prokaryotes.get("identities")
+    if not isinstance(identities, dict) or not identities:
+        raise ValueError("Missing prokaryotes identity databases.")
+
+    for key in ("mmseqs_db", "host_domain", "rank_exclusivity"):
+        if not isinstance(vogdb.get(key), str):
+            raise ValueError(f"Missing VOGDB metadata field: {key}")
+
+    root = data.resolve(strict=True)
+    prefixes = []
+    ordinary = []
+
+    def resolve_reference(value):
+        relative = PurePosixPath(value)
+        if (
+            not value
+            or "\\" in value
+            or relative.is_absolute()
+            or ".." in relative.parts
+            or relative.parts[0] != f"v{release}"
+        ):
+            raise ValueError(f"Invalid native database reference: {value!r}")
+
+        path = data.joinpath(*relative.parts)
+        try:
+            path.resolve().relative_to(root)
+        except (OSError, RuntimeError, ValueError) as error:
+            raise ValueError(
+                f"Native database reference escapes data/: {value}"
+            ) from error
+        return path
+
+    def walk(node):
+        if not isinstance(node, dict):
+            raise ValueError("Unexpected native metadata structure.")
+
+        for key, value in node.items():
+            if isinstance(value, dict):
+                walk(value)
+            elif isinstance(value, str):
+                if key == "base_url":
+                    # Descriptive acquisition metadata, not a local file.
+                    continue
+                path = resolve_reference(value)
+                if key in {"db", "cluster", "mmseqs_db"}:
+                    prefixes.append(path)
+                else:
+                    ordinary.append(path)
+            else:
+                raise ValueError(f"Unexpected metadata value for {key!r}")
+
+    walk(native)
+
+    for path in ordinary:
+        if not path.is_file():
+            raise ValueError(f"Missing native database file: {path}")
+
+    for prefix in prefixes:
+        # These are basic family checks, not complete MMseqs validation.
+        for suffix in (".dbtype", ".index"):
+            companion = Path(str(prefix) + suffix)
+            if not companion.is_file():
+                raise ValueError(
+                    f"Missing MMseqs database companion: {companion}"
+                )
+
+        numbered = [
+            path
+            for path in prefix.parent.glob(prefix.name + ".*")
+            if path.name[len(prefix.name) + 1:].isdecimal()
+            and path.is_file()
+        ]
+        if not prefix.is_file() and not numbered:
+            raise ValueError(f"Missing MMseqs database payload: {prefix}")
+
+    return {
+        "resolved_release": release,
+        "native_metadata_relative_path": metadata_path.name,
+    }
+
+
+def manifest(data, recorded=None):
     if not data.is_dir() or data.is_symlink():
         raise ValueError(f"Database data directory is missing or invalid: {data}")
 
@@ -174,28 +315,69 @@ def manifest(data):
                 if not target.is_file():
                     raise ValueError(f"Unexpected database entry: {path}")
 
-            record.update(
-                {
-                    "size": target.stat().st_size,
-                    "sha256": sha256(target),
-                }
-            )
-            files[path.relative_to(data).as_posix()] = record
+            name = path.relative_to(data).as_posix()
+            size = target.stat().st_size
+            record["size"] = size
 
-        for name in filenames:
-            path = parent / name
-            if not path.is_file():
-                raise ValueError(f"Unexpected database entry: {path}")
+            if recorded is None:
+                hash_file = size <= HASH_MAX_BYTES
+            else:
+                # Preserve the recorded method, including legacy manifests
+                # that hash every file. New/additional files need only be
+                # inventoried to fail the exact-inventory comparison.
+                hash_file = "sha256" in recorded.get(name, {})
 
-            files[path.relative_to(data).as_posix()] = {
-                "size": path.stat().st_size,
-                "sha256": sha256(path),
-            }
+            if hash_file:
+                record["sha256"] = sha256(target)
+
+            files[name] = record
 
     if not files:
         raise ValueError("Database contains no files.")
 
     return dict(sorted(files.items()))
+
+
+def validate_recorded_manifest(files):
+    """Reject malformed provenance before choosing verification methods."""
+    for name, details in files.items():
+        if (
+            not isinstance(name, str)
+            or not name
+            or "\\" in name
+            or PurePosixPath(name).is_absolute()
+            or ".." in PurePosixPath(name).parts
+            or not isinstance(details, dict)
+            or "size" not in details
+            or set(details) - {"size", "sha256", "symlink_target"}
+        ):
+            raise ValueError(f"Invalid recorded file entry: {name!r}")
+
+        size = details["size"]
+        if (
+            not isinstance(size, int)
+            or isinstance(size, bool)
+            or size < 0
+        ):
+            raise ValueError(f"Invalid recorded size: {name}")
+
+        if "sha256" in details:
+            checksum = details["sha256"]
+            if (
+                not isinstance(checksum, str)
+                or len(checksum) != 64
+                or any(c not in "0123456789abcdef" for c in checksum)
+            ):
+                raise ValueError(f"Invalid recorded SHA-256: {name}")
+
+        if "symlink_target" in details:
+            link = details["symlink_target"]
+            if (
+                not isinstance(link, str)
+                or not link
+                or os.path.isabs(link)
+            ):
+                raise ValueError(f"Invalid recorded symlink: {name}")
 
 
 def load_expectation(path):
@@ -208,6 +390,11 @@ def load_expectation(path):
     ):
         raise ValueError(f"Invalid {NAME} expectation document.")
 
+    if document.get("inventory_scope", "complete") not in {
+        "complete",
+        "subset",
+    }:
+        raise ValueError("inventory_scope must be complete or subset.")
     files = document.get("files")
     if files is not None:
         if not isinstance(files, dict) or not files:
@@ -244,6 +431,30 @@ def load_expectation(path):
     return document
 
 
+def integrity_summary(files):
+    hashed = sum("sha256" in details for details in files.values())
+    size_only = len(files) - hashed
+
+    if size_only == 0:
+        # Preserve the existing output for fully hashed installations.
+        return {
+            "status": "passed",
+            "method": "sha256",
+        }
+
+    return {
+        "status": "passed",
+        "method": (
+            "size-and-selective-sha256" if hashed else "size"
+        ),
+        "sha256_file_count": hashed,
+        "size_only_file_count": size_only,
+        "limitation": (
+            "Size-only checks do not detect same-size content changes."
+        ),
+    }
+
+
 def assess(actual, expectation, policy):
     expected = expectation.get("files")
     differences = []
@@ -253,14 +464,26 @@ def assess(actual, expectation, policy):
         differences.append("No packaged database file baseline is available.")
     else:
         # The expectation describes the complete file inventory.
-        for name in sorted(actual.keys() | expected.keys()):
+        scope = expectation.get("inventory_scope", "complete")
+        names = (
+            actual.keys() | expected.keys()
+            if scope == "complete"
+            else expected.keys()
+        )
+
+        for name in sorted(names):
             if name not in actual:
                 differences.append(f"Missing expected file: {name}")
             elif name not in expected:
                 differences.append(f"Additional file: {name}")
             else:
                 for field, value in expected[name].items():
-                    if actual[name][field] != value:
+                    if field not in actual[name]:
+                        differences.append(
+                            f"{name}: {field} was not calculated "
+                            "by the installation validation policy"
+                        )
+                    elif actual[name][field] != value:
                         differences.append(f"{name}: {field} differs")
 
         status = "mismatch" if differences else "match"
@@ -534,8 +757,9 @@ def validate_installation(published):
 
         check_runtime_environments(published / "data")
         check_required_files(published / "data")
-        actual = manifest(published / "data")
         expected = provenance["files"]
+        validate_recorded_manifest(expected)
+        actual = manifest(published / "data", recorded=expected)
 
         if actual != expected:
             differences = sorted(
@@ -572,10 +796,7 @@ def verify(args):
             "provenance": str(provenance_path),
             "installed_at": provenance["installed_at"],
         },
-        "integrity_check": {
-            "status": "passed",
-            "method": "sha256",
-        },
+        "integrity_check": integrity_summary(actual),
         "expectation_assessment": assessment,
         "verified_at": datetime.now(timezone.utc).isoformat(),
     }

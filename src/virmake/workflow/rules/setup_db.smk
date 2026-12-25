@@ -40,6 +40,18 @@ CHECKV_EXPECTATION = paths.database_expectations_dir() / "checkv.yaml"
 CHECKV_PROVENANCE = str(DB_ROOT / "checkv" / "checkv.json")
 CHECKV_CHECK = str(DB_CHECK_DIR / "checkv.json")
 
+# vConTACT3
+VCONTACT3_EXPECTATION = paths.database_expectations_dir() / "vcontact3.yaml"
+VCONTACT3_PROVENANCE = str(DB_ROOT / "vcontact3" / "vcontact3.json")
+VCONTACT3_CHECK = str(DB_CHECK_DIR / "vcontact3.json")
+VCONTACT3_METADATA = config["path"]["output"] + "/database_setup/vcontact3.json"
+
+# DRAMv
+DRAM_EXPECTATION = paths.database_expectations_dir() / "dram.yaml"
+DRAM_PROVENANCE = str(DB_ROOT / "dram" / "dram.json")
+DRAM_CHECK = str(DB_CHECK_DIR / "dram.json")
+DRAM_CONFIG = config["path"]["output"] + "/database_setup/dram.config"
+
 # IDENTIFIERS
 IDENTIFIER_DATABASE_CHECKS = {
     "virsorter2": VS2_CHECK,
@@ -49,33 +61,25 @@ IDENTIFIER_DATABASE_CHECKS = {
 
 rule SETUP_DB:
     input:
+        # Refseq (for MetaQUAST)
         REFSEQ_CHECK if config["rule_inclusion"]["all"]["metaquast"] else [],
-        IDENTIFIER_DATABASE_CHECKS.get(
-            identifier,
-            config["path"]["database"][identifier] + "/flag",
-        )
+        # Viral identification
+        IDENTIFIER_DATABASE_CHECKS[identifier]
         if config["rule_inclusion"]["all"]["identification"]
         else [],
+        # CheckV
         CHECKV_CHECK if config["rule_inclusion"]["all"]["identification"] else [],
-        config["path"]["database"]["vcontact2"] + "/flag"
-        if config["rule_inclusion"]["all"]["taxonomy"]
-        else [],
-        config["path"]["database"]["INPHARED"] + "/vConTACT2_proteins.faa"
-        if config["rule_inclusion"]["all"]["taxonomy"]
-        else [],
-        config["path"]["database"]["INPHARED"] + "/data_excluding_refseq.tsv"
-        if config["rule_inclusion"]["all"]["taxonomy"]
-        else [],
-        config["path"]["database"]["INPHARED"] + "/vConTACT2_gene_to_genome.csv"
-        if config["rule_inclusion"]["all"]["taxonomy"]
-        else [],
-        config["path"]["database"]["DRAM"] + "/DRAM.config"
-        if config["rule_inclusion"]["all"]["function"]
-        else [],
+        # Functional analysis uses VirSorter2 even when geNomad is the
+        # selected primary identifier.
+        VS2_CHECK if config["rule_inclusion"]["all"]["function"] else [],
+        # Taxonomy
+        VCONTACT3_CHECK if config["rule_inclusion"]["all"]["taxonomy"] else [],
+        # Functional annotation
+        DRAM_CHECK if config["rule_inclusion"]["all"]["function"] else [],
     output:
         config["path"]["temp"] + "/finished_DB",
     shell:
-        "touch {output}"
+        "touch {output:q}"
 
 
 rule install_refseq:
@@ -134,19 +138,6 @@ rule verify_refseq:
             --metadata {output.metadata:q} \
             --check {output.check:q} \
             >{log:q} 2>&1
-        """
-
-
-rule vibrant_db:
-    output:
-        db_dir=directory(config["path"]["database"]["vibrant"]),
-        flag=config["path"]["database"]["vibrant"] + "/flag",
-    conda:
-        config["path"]["envs"] + "/vibrant.yaml"
-    shell:
-        """
-        download-db.sh {output.db_dir}
-        touch {output.flag}
         """
 
 
@@ -323,20 +314,11 @@ rule verify_checkv:
         """
 
 
-rule DRAMv_db:
+rule install_dram:
     output:
-        dram_config=config["path"]["database"]["DRAM"] + "/DRAM.config",
-        dram_dir=directory(config["path"]["database"]["DRAM"]),
-    # Downloads DRAMv databases.
-    # If Users want to skip this simply add a # symbol in front of:
-    # directory(config["path"]["database"]["DRAM"]+"/DRAM_data"),
-    # Keep in mind that the pipeline needs this to run.
-    # If downloaded independantly, simply add it to the config with same folder structure
-    # include the DRAM.config from DRAMv here also.
-    # VOGDB is repacked because DRAM 1.5.0 expects the .hmm files at the top
-    # level of the tarball, while the release nests them in hmm/ (DRAM #340).
-    # dbCAN needs no handling here: the dead bcb.unl.edu host is rewritten by
-    # workflow/envs/DRAMv.post-deploy.sh.
+        provenance=DRAM_PROVENANCE,
+    log:
+        config["path"]["log"] + "/dram_install.log",
     conda:
         config["path"]["envs"] + "/DRAMv.yaml"
     threads: 2
@@ -344,81 +326,195 @@ rule DRAMv_db:
         mem_mb=config["memory"]["big"],
         runtime=config["time"]["normal"],
     params:
-        dl_dir=config["path"]["database"]["DRAM"] + "_downloads",
+        helper=config["path"]["scripts"] + "/dram_database.py",
+        root=str(DB_ROOT),
+        data=str(DB_ROOT / "dram" / "data"),
+        downloads=str(DB_ROOT / "dram" / "downloads"),
+        setup_config=str(DB_ROOT / "dram" / "setup.config"),
+        expectation=str(DRAM_EXPECTATION),
+        policy=DB_POLICY,
         vog_url="https://fileshare.lisc.univie.ac.at/vog/latest/vog.hmm.tar.gz",
     shell:
+        r"""
+        (
+            action=$(python {params.helper:q} prepare \
+                --root {params.root:q} \
+                --expectation {params.expectation:q} \
+                --policy {params.policy:q})
+
+            case "$action" in
+                reuse)
+                    ;;
+                build)
+                    export DRAM_CONFIG_LOCATION={params.setup_config:q}
+
+                    wget -nv --tries=3 --timeout=60 \
+                        -O {params.downloads:q}/vog-original.tar.gz \
+                        {params.vog_url:q}
+
+                    gzip -t {params.downloads:q}/vog-original.tar.gz
+
+                    mkdir -p {params.downloads:q}/vog_unpack
+                    tar xzf {params.downloads:q}/vog-original.tar.gz \
+                        -C {params.downloads:q}/vog_unpack
+
+                    if [ -d {params.downloads:q}/vog_unpack/hmm ]; then
+                        hmm_dir={params.downloads:q}/vog_unpack/hmm
+                    else
+                        hmm_dir={params.downloads:q}/vog_unpack
+                    fi
+
+                    n_hmm=$(find "$hmm_dir" -maxdepth 1 \
+                        -type f -name '*.hmm' | wc -l)
+                    if [ "$n_hmm" -eq 0 ]; then
+                        echo "ERROR: no HMM profiles in VOGDB archive" >&2
+                        exit 1
+                    fi
+
+                    echo "VOGDB: repacking $n_hmm HMM profiles"
+                    tar czf {params.downloads:q}/vog.hmm.tar.gz \
+                        -C "$hmm_dir" .
+
+                    DRAM-setup.py prepare_databases \
+                        --output_dir {params.data:q} \
+                        --verbose \
+                        --skip_uniref \
+                        --threads {threads} \
+                        --vogdb_loc {params.downloads:q}/vog.hmm.tar.gz
+
+                    DRAM-setup.py export_config \
+                        --output_file {params.data:q}/DRAM.config
+
+                    python {params.helper:q} record \
+                        --root {params.root:q} \
+                        --expectation {params.expectation:q} \
+                        --policy {params.policy:q} \
+                        --threads {threads} \
+                        --vog-url {params.vog_url:q}
+                    ;;
+                *)
+                    echo "ERROR: unexpected installation action: $action" >&2
+                    exit 1
+                    ;;
+            esac
+        ) >{log:q} 2>&1
         """
-        mkdir -p {output.dram_dir}/vogdb {params.dl_dir}
-
-        wget -nv --tries=3 --timeout=60 \
-            -O {params.dl_dir}/vog.hmm.tar.gz "{params.vog_url}"
-        if ! gzip -t {params.dl_dir}/vog.hmm.tar.gz; then
-            echo "ERROR: VOGDB download is not a valid gzip archive - URL moved?" >&2
-            exit 1
-        fi
-        rm -rf {params.dl_dir}/vog_unpack
-        mkdir -p {params.dl_dir}/vog_unpack
-        tar xzf {params.dl_dir}/vog.hmm.tar.gz -C {params.dl_dir}/vog_unpack
-        if [ -d {params.dl_dir}/vog_unpack/hmm ]; then
-            hmm_dir={params.dl_dir}/vog_unpack/hmm
-        else
-            hmm_dir={params.dl_dir}/vog_unpack
-        fi
-        n_hmm=$(find "$hmm_dir" -maxdepth 1 -name '*.hmm' | wc -l)
-        if [ "$n_hmm" -eq 0 ]; then
-            echo "ERROR: no .hmm files found in the VOGDB archive" >&2
-            exit 1
-        fi
-        echo "VOGDB: repacking $n_hmm HMM profiles"
-        tar czf {output.dram_dir}/vogdb/vog.hmm.tar.gz -C "$hmm_dir" .
-        rm -rf {params.dl_dir}/vog_unpack {params.dl_dir}/vog.hmm.tar.gz
-
-        DRAM-setup.py prepare_databases --output_dir {output.dram_dir} \
-            --verbose --skip_uniref --threads {threads} \
-            --vogdb_loc {output.dram_dir}/vogdb/vog.hmm.tar.gz
-        DRAM-setup.py export_config --output_file {output.dram_config}
-        """
 
 
-rule Vcontact2:
+rule verify_dram:
+    input:
+        provenance=DRAM_PROVENANCE,
+        expectation=str(DRAM_EXPECTATION),
+        helper=config["path"]["scripts"] + "/dram_database.py",
+        common_helper=config["path"]["scripts"] + "/tool_database.py",
     output:
-        config["path"]["database"]["vcontact2"] + "/flag",
+        config=DRAM_CONFIG,
+        check=DRAM_CHECK,
+    log:
+        config["path"]["log"] + "/dram_db.log",
     conda:
-        config["path"]["envs"] + "/vcontact2.yaml"
+        config["path"]["envs"] + "/DRAMv.yaml"
+    threads: 1
+    resources:
+        mem_mb=config["memory"]["small"],
+        runtime=config["time"]["big"],
+    params:
+        root=str(DB_ROOT),
+        policy=DB_POLICY,
     shell:
-        "touch {output}"
+        r"""
+        python {input.helper:q} verify \
+            --root {params.root:q} \
+            --expectation {input.expectation:q} \
+            --policy {params.policy:q} \
+            --config {output.config:q} \
+            --check {output.check:q} \
+            >{log:q} 2>&1
+        """
 
 
-rule vcontact3_db:
+rule install_vcontact3:
     output:
-        config["path"]["database"]["vcontact3"] + "/flag",
+        provenance=VCONTACT3_PROVENANCE,
+    log:
+        config["path"]["log"] + "/vcontact3_install.log",
     conda:
         config["path"]["envs"] + "/vcontact3.yaml"
     threads: 1
+    resources:
+        mem_mb=config["memory"]["small"],
+        runtime=config["time"]["big"],
     params:
-        version=config["vcontact3"]["db_version"],
-        db_path=config["path"]["database"]["vcontact3"],
+        helper=config["path"]["scripts"] + "/vcontact3_database.py",
+        root=str(DB_ROOT),
+        staging_data=str(DB_ROOT / "staging" / "vcontact3" / "data"),
+        expectation=str(VCONTACT3_EXPECTATION),
+        policy=DB_POLICY,
+        release=str(config["vcontact3"]["db_version"]),
     shell:
-        "vcontact3 prepare_databases --get-version {params.version} -s {params.db_path} && touch {output}"
+        r"""
+        (
+            action=$(python {params.helper:q} prepare \
+                --root {params.root:q} \
+                --expectation {params.expectation:q} \
+                --policy {params.policy:q} \
+                --release {params.release:q})
 
+            case "$action" in
+                reuse)
+                    ;;
+                build)
+                    tool_version=$(vcontact3 version)
 
-rule inphared_db:
-    output:
-        dir=directory(config["path"]["database"]["INPHARED"]),
-        g2g=config["path"]["database"]["INPHARED"] + "/vConTACT2_gene_to_genome.csv",
-        prot=config["path"]["database"]["INPHARED"] + "/vConTACT2_proteins.faa",
-        exclref=config["path"]["database"]["INPHARED"] + "/data_excluding_refseq.tsv",
-        version=config["path"]["database"]["INPHARED"] + "/version.txt",
-    params:
-        version="1May2023",
-    shell:
+                    vcontact3 prepare_databases \
+                        --get-version {params.release:q} \
+                        --set-location {params.staging_data:q}
+
+                    python {params.helper:q} record \
+                        --root {params.root:q} \
+                        --expectation {params.expectation:q} \
+                        --policy {params.policy:q} \
+                        --release {params.release:q} \
+                        --tool-version "$tool_version"
+                    ;;
+                *)
+                    echo "ERROR: unexpected installation action: $action" >&2
+                    exit 1
+                    ;;
+            esac
+        ) >{log:q} 2>&1
         """
-        wget 'https://millardlab-inphared.s3.climb.ac.uk/{params.version}_vConTACT2_gene_to_genome.csv.gz' \
-            -O {output.g2g}.gz -nH
-        wget 'https://millardlab-inphared.s3.climb.ac.uk/{params.version}_vConTACT2_proteins.faa.gz' \
-            -O {output.prot}.gz -nH
-        wget 'https://millardlab-inphared.s3.climb.ac.uk/{params.version}_data_excluding_refseq.tsv.gz' \
-            -O {output.exclref}.gz -nH
-        gunzip {output.dir}/*.gz
-        echo "INPHARED VERSION: {params.version}" >{output.version}
+
+
+rule verify_vcontact3:
+    input:
+        provenance=VCONTACT3_PROVENANCE,
+        expectation=str(VCONTACT3_EXPECTATION),
+        helper=config["path"]["scripts"] + "/vcontact3_database.py",
+        common_helper=config["path"]["scripts"] + "/tool_database.py",
+    output:
+        check=VCONTACT3_CHECK,
+        metadata=VCONTACT3_METADATA,
+    log:
+        config["path"]["log"] + "/vcontact3_db.log",
+    conda:
+        config["path"]["envs"] + "/vcontact3.yaml"
+    threads: 1
+    resources:
+        mem_mb=config["memory"]["small"],
+        runtime=config["time"]["big"],
+    params:
+        root=str(DB_ROOT),
+        policy=DB_POLICY,
+        release=str(config["vcontact3"]["db_version"]),
+    shell:
+        r"""
+        python {input.helper:q} verify \
+            --root {params.root:q} \
+            --expectation {input.expectation:q} \
+            --policy {params.policy:q} \
+            --release {params.release:q} \
+            --metadata {output.metadata:q} \
+            --check {output.check:q} \
+            >{log:q} 2>&1
         """
