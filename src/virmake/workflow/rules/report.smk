@@ -11,6 +11,7 @@ REPORT_STAGE_MANIFESTS = [
     str(REPORT_OUTPUT / "qc_manifest.json"),
     str(REPORT_OUTPUT / "assembly_manifest.json"),
     str(REPORT_OUTPUT / "identification_manifest.json"),
+    str(REPORT_OUTPUT / "taxonomy_manifest.json"),
 ]
 
 REPORT_TARGET = config.get("report_target", "all")
@@ -39,6 +40,8 @@ def report_stage_completion(stage):
         return [str(REPORT_OUTPUT / "assembly_manifest.json")]
     if stage == "identification":
         return [str(REPORT_OUTPUT / "identification_manifest.json")]
+    if stage == "taxonomy":
+        return [str(REPORT_OUTPUT / "taxonomy_manifest.json")]
     return [config["path"]["temp"] + "/finished_" + stage.upper()]
 
 

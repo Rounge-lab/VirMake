@@ -219,10 +219,7 @@ def verify(args):
             **metadata,
         },
         "requested_release": args.release,
-        "integrity_check": {
-            "status": "passed",
-            "method": "sha256",
-        },
+        "integrity_check": common.integrity_summary(actual),
         "expectation_assessment": assessment,
         "verified_at": datetime.now(timezone.utc).isoformat(),
     }
