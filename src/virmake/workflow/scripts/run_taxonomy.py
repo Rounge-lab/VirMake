@@ -36,16 +36,25 @@ def read_object(path):
     return document
 
 
-def validate_csv(path, required_columns=()):
+def validate_csv(
+    path, required_columns=(), *, allow_unnamed_index=False
+):
     if not path.is_file() or path.stat().st_size == 0:
         raise ValueError(f"missing or empty required CSV: {path}")
     check_ancestors(path)
     with path.open(encoding="utf-8", newline="") as stream:
         rows = csv.reader(stream, strict=True)
         header = next(rows, None)
+        if not header:
+            raise ValueError(f"{path}: invalid CSV header")
+
+        named_columns = header
+        if allow_unnamed_index and header[0] == "":
+            named_columns = header[1:]
+
         if (
-            not header
-            or any(not column.strip() for column in header)
+            not named_columns
+            or any(not column.strip() for column in named_columns)
             or len(header) != len(set(header))
         ):
             raise ValueError(f"{path}: invalid CSV header")
@@ -154,7 +163,11 @@ def run(args):
     selected = workdir / "vOTU_assignments.csv"
 
     final_rows = validate_csv(final, ASSIGNMENT_COLUMNS)
-    validate_csv(metrics)
+    validate_csv(
+        metrics,
+        required_columns=("realm", "rank"),
+        allow_unnamed_index=True,
+    )
 
     # Preserve historical awk selection and record the exact expression.
     # No Python-regex substitution or CSV reserialization.

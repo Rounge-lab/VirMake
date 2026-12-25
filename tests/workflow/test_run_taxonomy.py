@@ -119,7 +119,8 @@ def _mock_execution(
             (exports / "final_assignments.csv").write_text(_csv(ids), encoding="utf-8")
         if missing != "metrics":
             (exports / "performance_metrics.csv").write_text(
-                "metric,value\naccuracy,0.9\n", encoding="utf-8"
+                ",realm,rank,Compo Score\n0,Adnaviria,realm,3.0\n",
+                encoding="utf-8",
             )
         return subprocess.CompletedProcess(command, 0)
 
@@ -407,3 +408,54 @@ def test_statistics_taxonomy_parser_accepts_header_only_csv(tmp_path):
         "vOTU",
         *ASSIGNMENT_COLUMNS[1:],
     ]
+
+
+def test_metrics_accepts_native_unnamed_index(tmp_path, runner):
+    path = tmp_path / "performance_metrics.csv"
+    path.write_text(
+        ",realm,rank,Compo Score\n0,Adnaviria,realm,3.0\n",
+        encoding="utf-8",
+    )
+
+    assert (
+        runner.validate_csv(
+            path,
+            required_columns=("realm", "rank"),
+            allow_unnamed_index=True,
+        )
+        == 1
+    )
+
+
+def test_default_csv_validation_rejects_unnamed_index(tmp_path, runner):
+    path = tmp_path / "assignments.csv"
+    path.write_text(",Genome\n0,vOTU00001\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="invalid CSV header"):
+        runner.validate_csv(path)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        ",realm,,rank\n0,Adnaviria,x,realm\n",
+        ",realm,rank,rank\n0,Adnaviria,realm,realm\n",
+    ],
+)
+def test_metrics_rejects_other_invalid_headers(tmp_path, runner, text):
+    path = tmp_path / "performance_metrics.csv"
+    path.write_text(text, encoding="utf-8")
+
+    with pytest.raises(ValueError, match="invalid CSV header"):
+        runner.validate_csv(path, allow_unnamed_index=True)
+
+
+def test_metrics_rejects_invalid_row_width(tmp_path, runner):
+    path = tmp_path / "performance_metrics.csv"
+    path.write_text(
+        ",realm,rank\n0,Adnaviria\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="invalid CSV row width"):
+        runner.validate_csv(path, allow_unnamed_index=True)
