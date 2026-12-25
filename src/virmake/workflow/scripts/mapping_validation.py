@@ -120,7 +120,7 @@ def validate_basecov(path):
     """Validate sectioned base coverage while streaming gzip contents."""
     features = set()
     current = None
-    previous_position = 0
+    previous_position = None
 
     with gzip.open(path, "rt", encoding="utf-8", newline="") as handle:
         for line_number, line in enumerate(handle, start=1):
@@ -133,7 +133,7 @@ def validate_basecov(path):
                     )
                 features.add(identifier)
                 current = identifier
-                previous_position = 0
+                previous_position = None
                 continue
 
             fields = text.split("\t")
@@ -144,7 +144,10 @@ def validate_basecov(path):
 
             position = number(fields[0], integer=True)
             number(fields[1], integer=True)
-            if position <= previous_position:
+            if (
+                previous_position is not None
+                and position <= previous_position
+            ):
                 raise ValueError(
                     f"{path}:{line_number}: non-increasing base position"
                 )

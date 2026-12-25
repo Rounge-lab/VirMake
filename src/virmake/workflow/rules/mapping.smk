@@ -208,7 +208,8 @@ rule flagstat:
         python {input.publisher:q} publish \
             --kind flagstat \
             --workdir {params.workdir:q} \
-            --pair {params.workdir:q}/flagstat.tsv {output.flagstat:q}
+            --pair {params.workdir:q}/flagstat.tsv {output.flagstat:q} \
+            2>>{log:q}
         """
 
 
@@ -285,7 +286,8 @@ rule pileup:
             {output.covstats:q} \
             --pair \
             {params.workdir:q}/postfilter_coverage_binned.txt \
-            {output.bincov:q}
+            {output.bincov:q} \
+            >>{log:q} 2>&1
         """
 
 
