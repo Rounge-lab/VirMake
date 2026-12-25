@@ -1,45 +1,7 @@
 schema_version: 1
 database: virsorter2
+inventory_scope: subset
 files:
-  .snakemake/log/2026-12-17T105036.867910.snakemake.log:
-    size: 149
-    sha256: 6158d3d87432c8d34e2a00b6e775ac9b2daa31048fc9490bdab51c76ef276017
-  .snakemake/metadata/RG9uZS1pbnN0YWxsLWRlcGVuZGVuY2llcw==:
-    size: 1416
-    sha256: b507b01a74559eb45a15498f98c269e23b49214ee385e5a2714407e4ebe360d1
-  .snakemake/metadata/RG9uZV9hbGxfc2V0dXA=:
-    size: 2097
-    sha256: 63e2d4cdd7c882c9be5425dd63d545e820da00821cd72957b04fa85432c13412
-  .snakemake/metadata/UGZhbS1BLU1peGVkLmhtbQ==:
-    size: 2730
-    sha256: e8589ebba7bf91799a0162ee124edf924471369305cde7f23880d46bc7968371
-  .snakemake/metadata/UGZhbS1BLUFyY2hhZWEuaG1t:
-    size: 2737
-    sha256: 6dfb3ba80f0f4e9f243ccbadae38d776b4cf85aaae550c68dbccb5182029f1c9
-  .snakemake/metadata/UGZhbS1BLUJhY3RlcmlhLmhtbQ==:
-    size: 2742
-    sha256: b9b2c8db9b8ca5fad6ef4ca3a8a61d7747115518a0871e86f45cd72c5d6480c8
-  .snakemake/metadata/UGZhbS1BLUV1a2FyeW90YS5obW0=:
-    size: 2746
-    sha256: 5fcb98d2750996d95a993b5a7cf3aeaa78b55483c584d3fc4e45bca9527430e8
-  .snakemake/metadata/UGZhbS1BLVZpcnVzZXMuaG1t:
-    size: 2738
-    sha256: 52328dd1a9d5ddbb8182558d48f43723ee94876b4e6a7a8d7b745d8fe33539c5
-  .snakemake/metadata/UGZhbS1BLWFjYzJkZXNjLnRzdg==:
-    size: 2776
-    sha256: fc8b79e53c8306637bae3ceeab2b1d524cab7b968334cf856bffa6809bbb1289
-  .snakemake/metadata/Y29tYmluZWQuaG1tLmd6LnNwbGl0XzAw:
-    size: 2640
-    sha256: e88e5bb11cbc2ef07b72c7e4b748bff11c19211795dae788ffffbda3a5b9ff0c
-  .snakemake/metadata/Y29tYmluZWQuaG1tLmd6LnNwbGl0XzAx:
-    size: 2638
-    sha256: c75364cb64f08ace0b7fa1cf38ce8128d82cc6e9928f4742a35b12d842486ac2
-  .snakemake/metadata/Y29tYmluZWQuaG1tLmd6LnNwbGl0XzAy:
-    size: 2637
-    sha256: aaadea3559636530ff06f81153e1f5b2ea2fe62586b1f00c179cfc00fd9cd3fc
-  .snakemake/metadata/ZGIudGd6:
-    size: 2577
-    sha256: bb19b91cae7a38e6238f618c6e8de1c549706fb89068c91d6754ea24dec6597c
   Done_all_setup:
     size: 0
     sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
