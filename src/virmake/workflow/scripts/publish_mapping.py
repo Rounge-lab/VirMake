@@ -10,6 +10,7 @@ import shutil
 from pathlib import Path
 
 from publish_identification import publish_files
+from mapping_validation import validate_flagstat, validate_pileup
 
 
 def check_ancestors(path):
@@ -54,7 +55,7 @@ def prepare(workdir, destinations):
     workdir.mkdir(parents=True)
 
 
-def publish(workdir, pairs):
+def publish(workdir, pairs, kind=None):
     pairs = [(Path(source), Path(destination)) for source, destination in pairs]
     validate_geometry(workdir, [destination for _, destination in pairs])
 
@@ -73,6 +74,10 @@ def publish(workdir, pairs):
                 while handle.read(1024 * 1024):
                     pass
 
+    if kind == "flagstat":
+        validate_flagstat(workdir / "flagstat.tsv")
+    elif kind == "pileup":
+        validate_pileup(workdir)
     publish_files(
         pairs,
         required_nonempty=[source for source, _ in pairs],
@@ -93,6 +98,7 @@ def main():
         action="append",
         default=[],
     )
+    parser.add_argument("--kind", choices=["flagstat", "pileup"])
     args = parser.parse_args()
 
     workdir = args.workdir.absolute()
@@ -103,7 +109,7 @@ def main():
     else:
         if args.destination or not args.pair:
             parser.error("publish requires --pair and no --destination")
-        publish(workdir, args.pair)
+        publish(workdir, args.pair, kind=args.kind)
 
 
 if __name__ == "__main__":

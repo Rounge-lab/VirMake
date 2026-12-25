@@ -2,6 +2,13 @@
 
 from .mapping_abundance import RANKS
 
+PILEUP_FILES = (
+    "postfilter_base_coverage.txt.gz",
+    "postfilter_coverage_histogram.txt",
+    "postfilter_coverage_stats.txt",
+    "postfilter_coverage_binned.txt",
+)
+
 
 def _sample_ids(sample_ids):
     sample_ids = list(sample_ids)
@@ -33,6 +40,15 @@ def mapping_artifact_paths(sample_ids):
         *(
             f"mapping/abundance/{sample}.taxonomy.tsv"
             for sample in sample_ids
+        ),
+        *(
+            f"mapping/flagstat/{sample}_flagstat.txt"
+            for sample in sample_ids
+        ),
+        *(
+            f"mapping/pileup/{sample}/{filename}"
+            for sample in sample_ids
+            for filename in PILEUP_FILES
         ),
     ]
 

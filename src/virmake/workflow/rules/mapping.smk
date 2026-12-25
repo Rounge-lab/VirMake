@@ -176,6 +176,7 @@ rule flagstat:
         bam=rules.read_mapping.output,
         publisher=config["path"]["scripts"] + "/publish_mapping.py",
         shared_publisher=config["path"]["scripts"] + "/publish_identification.py",
+        validator=config["path"]["scripts"] + "/mapping_validation.py",
     output:
         flagstat=config["path"]["output"] + "/mapping/flagstat/{sample}_flagstat.txt",
     log:
@@ -205,6 +206,7 @@ rule flagstat:
             >{params.workdir:q}/flagstat.tsv 2>{log:q}
 
         python {input.publisher:q} publish \
+            --kind flagstat \
             --workdir {params.workdir:q} \
             --pair {params.workdir:q}/flagstat.tsv {output.flagstat:q}
         """
@@ -219,6 +221,7 @@ rule pileup:
         bam=rules.read_mapping.output,
         publisher=config["path"]["scripts"] + "/publish_mapping.py",
         shared_publisher=config["path"]["scripts"] + "/publish_identification.py",
+        validator=config["path"]["scripts"] + "/mapping_validation.py",
     output:
         basecov=config["path"]["output"]
         + "/mapping/pileup/{sample}/postfilter_base_coverage.txt.gz",
@@ -269,6 +272,7 @@ rule pileup:
             >{log:q} 2>&1
 
         python {input.publisher:q} publish \
+            --kind pileup \
             --workdir {params.workdir:q} \
             --pair \
             {params.workdir:q}/postfilter_base_coverage.txt.gz \

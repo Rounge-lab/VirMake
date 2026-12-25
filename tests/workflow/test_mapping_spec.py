@@ -4,6 +4,7 @@ import pytest
 
 from virmake.workflow.scripts.mapping_abundance import RANKS
 from virmake.workflow.scripts.mapping_spec import (
+    PILEUP_FILES,
     build_mapping_spec,
     mapping_artifact_paths,
 )
@@ -16,15 +17,39 @@ def test_inventory_and_family_agree():
     singletons = spec["artifacts"][:-1]
     family = spec["artifacts"][-1]
 
-    assert paths[:3] == [artifact["file"] for artifact in singletons]
-    assert paths[3:] == [
+    declared_tables = [artifact["file"] for artifact in singletons]
+    declared_profiles = [
         family["file"].replace("{sample}", sample) for sample in samples
     ]
-    assert family["for_each"] == {"dimension": "sample", "values": samples}
+    native_flagstat = [f"mapping/flagstat/{sample}_flagstat.txt" for sample in samples]
+    native_pileup = [
+        f"mapping/pileup/{sample}/{filename}"
+        for sample in samples
+        for filename in PILEUP_FILES
+    ]
+
+    assert paths == [
+        *declared_tables,
+        *declared_profiles,
+        *native_flagstat,
+        *native_pileup,
+    ]
+    assert len(paths) == len(set(paths))
+
+    assert family["for_each"] == {
+        "dimension": "sample",
+        "values": samples,
+    }
     assert family["sanitize"] is True
     assert family["format"] == "bio.taxonomy_abundance"
-    assert family["criteria"] == {"min_rows": 0, "required_ranks": list(RANKS)}
-    assert spec["producer"] == {"name": "virmake", "version": "1.2.3"}
+    assert family["criteria"] == {
+        "min_rows": 0,
+        "required_ranks": list(RANKS),
+    }
+    assert spec["producer"] == {
+        "name": "virmake",
+        "version": "1.2.3",
+    }
 
 
 @pytest.mark.parametrize("samples", [[], ["A", "A"], ["../A"], ["A/B"]])
