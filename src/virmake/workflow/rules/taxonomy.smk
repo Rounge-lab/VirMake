@@ -51,7 +51,7 @@ rule vcontact3:
     shell:
         r"""
         set -euo pipefail
-        python {input.runner:q} \
+        python -u {input.runner:q} \
             --output {params.output:q} \
             --genomes {input.genomes:q} \
             --database {params.database:q} \

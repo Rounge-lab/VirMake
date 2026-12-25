@@ -132,7 +132,21 @@ def run(args):
         "--force-overwrite",
         "--verbose",
     ]
-    subprocess.run(command, check=True)
+    print(
+        f"[taxonomy runner] Starting vConTACT3; scratch={workdir}",
+        flush=True,
+    )
+    result = subprocess.run(command, check=False)
+    print(
+        f"[taxonomy runner] vConTACT3 returned {result.returncode}",
+        flush=True,
+    )
+    result.check_returncode()
+
+    print(
+        "[taxonomy runner] Capturing tool version and validating exports",
+        flush=True,
+    )
 
     tool = tool_record("vcontact3", ["vcontact3", "version"])
     final = native / "exports/final_assignments.csv"
