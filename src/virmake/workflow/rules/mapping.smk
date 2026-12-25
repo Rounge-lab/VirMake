@@ -1,14 +1,23 @@
+from pathlib import Path
 import shlex
+import yaml
 
+from virmake import __version__
 from scripts.workflow_utils import (
     get_samples,
     read_sample_ids,
     resolved_qc_reads,
 )
 from scripts.get_sample_stats import process_abundance_data
+from scripts.mapping_spec import build_mapping_spec, mapping_artifact_paths
 
 sample_table, ALL_SAMPLE = get_samples(config["path"]["samples"])
 SAMPLE = read_sample_ids(sample_table)
+MAPPING_OUTPUT = Path(config["path"]["output"])
+
+
+def mapping_dependencies(wildcards):
+    return [str(MAPPING_OUTPUT / path) for path in mapping_artifact_paths(SAMPLE)]
 
 
 def mapping_arguments(wildcards, input):
@@ -23,23 +32,78 @@ def mapping_arguments(wildcards, input):
 # MAPPING
 rule MAPPING:
     input:
-        config["path"]["output"] + "/mapping/rel_abundance_table.tsv",
-        config["path"]["output"]
-        + "/instrain/comparison/output/comparison_comparisonsTable.tsv"
+        str(MAPPING_OUTPUT / "mapping_manifest.json"),
+        str(
+            MAPPING_OUTPUT
+            / "instrain/comparison/output/comparison_comparisonsTable.tsv"
+        )
         if config["rule_inclusion"]["all"]["instrain"]
         else [],
+
+
+rule write_mapping_spec:
+    input:
+        samples=config["path"]["samples"],
+        contract=config["path"]["scripts"] + "/mapping_spec.py",
+        exporter=config["path"]["scripts"] + "/mapping_abundance.py",
     output:
-        config["path"]["temp"] + "/finished_MAPPING",
+        spec=str(MAPPING_OUTPUT / "mapping_spec.yaml"),
+    run:
+        destination = Path(output.spec)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(
+            yaml.safe_dump(
+                build_mapping_spec(SAMPLE, __version__),
+                sort_keys=False,
+            ),
+            encoding="utf-8",
+        )
+
+
+rule verify_mapping:
+    input:
+        spec=rules.write_mapping_spec.output.spec,
+        retained=mapping_dependencies,
+        identification=str(MAPPING_OUTPUT / "identification_manifest.json"),
+        taxonomy=str(MAPPING_OUTPUT / "taxonomy_manifest.json"),
+    output:
+        manifest=str(MAPPING_OUTPUT / "mapping_manifest.json"),
+    log:
+        config["path"]["log"] + "/mapping_verification.log",
+    conda:
+        config["path"]["envs"] + "/coda.yaml"
     threads: 1
     resources:
         mem_mb=config["memory"]["small"],
         runtime=config["time"]["tiny"],
-    message:
-        "[MAPPING] Mapping finished..."
+    params:
+        run_id=config["run_id"],
     shell:
         """
-        touch {output}
+        workflow-coda verify {output.manifest:q} \
+            --spec {input.spec:q} \
+            --run-id {params.run_id:q} \
+            --on-failure fail \
+            >{log:q} 2>&1
         """
+
+
+rule export_mapping_taxonomy_abundance:
+    input:
+        abundance=config["path"]["output"] + "/mapping/rel_abundance_table.tsv",
+        taxonomy=config["path"]["output"] + "/vcontact3/vOTU_assignments.csv",
+        taxonomy_manifest=config["path"]["output"] + "/taxonomy_manifest.json",
+        helper=config["path"]["scripts"] + "/mapping_abundance.py",
+    output:
+        profile=config["path"]["output"] + "/mapping/abundance/{sample}.taxonomy.tsv",
+    conda:
+        config["path"]["envs"] + "/coda.yaml"
+    threads: 1
+    resources:
+        mem_mb=config["memory"]["small"],
+        runtime=config["time"]["tiny"],
+    script:
+        config["path"]["scripts"] + "/mapping_abundance.py"
 
 
 rule build_index:
@@ -110,6 +174,8 @@ rule flagstat:
     """
     input:
         bam=rules.read_mapping.output,
+        publisher=config["path"]["scripts"] + "/publish_mapping.py",
+        shared_publisher=config["path"]["scripts"] + "/publish_identification.py",
     output:
         flagstat=config["path"]["output"] + "/mapping/flagstat/{sample}_flagstat.txt",
     log:
@@ -123,13 +189,24 @@ rule flagstat:
     resources:
         mem_mb=config["memory"]["small"],
         runtime=config["time"]["tiny"],
+    params:
+        workdir=str(MAPPING_OUTPUT / "mapping/work/flagstat/{sample}"),
     shell:
-        """
-        samtools flagstats \
-            {input.bam} \
+        r"""
+        set -euo pipefail
+        python {input.publisher:q} prepare \
+            --workdir {params.workdir:q} \
+            --destination {output.flagstat:q}
+
+        samtools flagstat \
+            {input.bam:q} \
             -O tsv \
             --threads {threads} \
-            >{output.flagstat} 2>{log}
+            >{params.workdir:q}/flagstat.tsv 2>{log:q}
+
+        python {input.publisher:q} publish \
+            --workdir {params.workdir:q} \
+            --pair {params.workdir:q}/flagstat.tsv {output.flagstat:q}
         """
 
 
@@ -140,6 +217,8 @@ rule pileup:
     input:
         genomes=config["path"]["output"] + "/identification/galah/vOTUs.fasta",
         bam=rules.read_mapping.output,
+        publisher=config["path"]["scripts"] + "/publish_mapping.py",
+        shared_publisher=config["path"]["scripts"] + "/publish_identification.py",
     output:
         basecov=config["path"]["output"]
         + "/mapping/pileup/{sample}/postfilter_base_coverage.txt.gz",
@@ -160,20 +239,49 @@ rule pileup:
     resources:
         mem_mb=config["memory"]["normal"],
         runtime=config["time"]["tiny"],
+    params:
+        workdir=str(MAPPING_OUTPUT / "mapping/work/pileup/{sample}"),
     message:
         "[contig_stats] Creating coverage statistics for each sample..."
     shell:
-        """
+        r"""
+        set -euo pipefail
+        python {input.publisher:q} prepare \
+            --workdir {params.workdir:q} \
+            --destination {output.basecov:q} \
+            --destination {output.covhist:q} \
+            --destination {output.covstats:q} \
+            --destination {output.bincov:q}
+
         mem_heap=$(({resources.mem_mb} * 85 / 100))
-        pileup.sh ref={input.genomes} in={input.bam} \
+
+        pileup.sh \
+            ref={input.genomes:q} \
+            in={input.bam:q} \
             threads={threads} \
             -Xmx${{mem_heap}}m \
-            covstats={output.covstats} \
-            hist={output.covhist} \
-            basecov={output.basecov} \
+            covstats={params.workdir:q}/postfilter_coverage_stats.txt \
+            hist={params.workdir:q}/postfilter_coverage_histogram.txt \
+            basecov={params.workdir:q}/postfilter_base_coverage.txt.gz \
             concise=t \
             secondary=t \
-            bincov={output.bincov} &>{log}
+            bincov={params.workdir:q}/postfilter_coverage_binned.txt \
+            >{log:q} 2>&1
+
+        python {input.publisher:q} publish \
+            --workdir {params.workdir:q} \
+            --pair \
+            {params.workdir:q}/postfilter_base_coverage.txt.gz \
+            {output.basecov:q} \
+            --pair \
+            {params.workdir:q}/postfilter_coverage_histogram.txt \
+            {output.covhist:q} \
+            --pair \
+            {params.workdir:q}/postfilter_coverage_stats.txt \
+            {output.covstats:q} \
+            --pair \
+            {params.workdir:q}/postfilter_coverage_binned.txt \
+            {output.bincov:q}
         """
 
 

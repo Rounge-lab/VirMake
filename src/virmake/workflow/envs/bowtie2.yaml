@@ -4,6 +4,7 @@ channels:
   - bioconda
   - defaults
 dependencies:
+  - python=3.11
   - bbmap=39.01
   - bedtools=2.31.0
   - bowtie2=2.5.1
