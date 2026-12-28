@@ -37,7 +37,8 @@ def test_csv_contract_accepts_header_only_results():
 
     for artifact in artifacts[:2]:
         assert artifact["criteria"]["columns"] == list(contract.ASSIGNMENT_COLUMNS)
-    assert "columns" not in artifacts[2]["criteria"]
+
+    assert artifacts[2]["criteria"]["columns"] == ["realm", "rank"]
 
 
 def test_provenance_has_stable_semantic_identity():

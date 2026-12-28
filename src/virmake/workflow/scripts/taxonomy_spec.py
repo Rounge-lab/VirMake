@@ -30,7 +30,7 @@ TAXONOMY_ARTIFACTS = (
         "performance-metrics",
         "vcontact3/exports/performance_metrics.csv",
         "core.tabular",
-        (),
+        ("realm", "rank"),
     ),
     (
         "provenance",

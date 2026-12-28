@@ -307,20 +307,27 @@ checkpoint combine_coverage:
             + "/mapping/pileup/{sample}/postfilter_coverage_binned.txt",
             sample=SAMPLE,
         ),
+        publisher=config["path"]["scripts"] + "/publish_mapping.py",
+        shared_publisher=config["path"]["scripts"] + "/publish_identification.py",
+        validator=config["path"]["scripts"] + "/mapping_validation.py",
     output:
         covstats=config["path"]["output"] + "/mapping/covstats.tsv",
         mapped_reads=config["path"]["output"] + "/mapping/mapped_reads_table.tsv",
         rel_abundance=config["path"]["output"] + "/mapping/rel_abundance_table.tsv",
+    log:
+        config["path"]["log"] + "/mapping/combine_coverage.log",
     benchmark:
         config["path"]["benchmark"] + "/combine_coverage.txt"
     conda:
-        config["path"]["envs"] + "/tidyverse.yaml"
+        config["path"]["envs"] + "/mapping_coverage.yaml"
     threads: 1
     resources:
         mem_mb=config["memory"]["normal"],
         runtime=config["time"]["tiny"],
     params:
         min_coverage=config["min_coverage"],
+        sample_ids=list(SAMPLE),
+        workdir=str(MAPPING_OUTPUT / "mapping/work/combine_coverage/cohort"),
     script:
         config["path"]["scripts"] + "/combine_coverage.R"
 
