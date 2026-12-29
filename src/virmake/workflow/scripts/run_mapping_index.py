@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 
 from mapping_validation import validate_bowtie2_index
+from assembly_provenance import tool_record
 
 
 def check_ancestors(path):
@@ -154,17 +155,7 @@ def run(args):
     files = validate_bowtie2_index(native)
 
     version_command = ["bowtie2-build", "--version"]
-    version_result = subprocess.run(
-        version_command,
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    version_output = (
-        version_result.stdout + version_result.stderr
-    ).strip()
-    if not version_output:
-        raise ValueError("bowtie2-build returned empty version evidence")
+    observed_tool = tool_record("bowtie2-build", version_command)
 
     write_json(
         native / "inventory.json",
@@ -193,10 +184,8 @@ def run(args):
                 "command": command,
                 "returncode": 0,
                 "tool": {
-                    "name": "bowtie2-build",
+                    **observed_tool,
                     "version_command": version_command,
-                    "version_output": version_output,
-                    "returncode": version_result.returncode,
                 },
             },
         },

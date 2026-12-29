@@ -17,7 +17,15 @@ def test_inventory_and_family_agree():
     singletons = spec["artifacts"][:-1]
     family = spec["artifacts"][-1]
 
-    declared_tables = [artifact["file"] for artifact in singletons]
+    provenance = next(
+        artifact for artifact in singletons if artifact["id"] == "mapping-provenance"
+    )
+    declared_tables = [
+        artifact["file"]
+        for artifact in singletons
+        if artifact["id"] != "mapping-provenance"
+    ]
+
     declared_profiles = [
         family["file"].replace("{sample}", sample) for sample in samples
     ]
@@ -33,9 +41,13 @@ def test_inventory_and_family_agree():
         *declared_profiles,
         *native_flagstat,
         *native_pileup,
+        provenance["file"],
     ]
     assert len(paths) == len(set(paths))
 
+    assert provenance["format"] == "json"
+    assert provenance["type"] == "virmake.mapping.provenance"
+    assert "summary" in provenance["criteria"]["keys"]
     assert family["for_each"] == {
         "dimension": "sample",
         "values": samples,

@@ -81,7 +81,8 @@ workdir <- snakemake@params[["workdir"]]
 destinations <- c(
   snakemake@output[["covstats"]],
   snakemake@output[["mapped_reads"]],
-  snakemake@output[["rel_abundance"]]
+  snakemake@output[["rel_abundance"]],
+  snakemake@output[["evidence"]]
 )
 
 dir.create(
@@ -97,7 +98,10 @@ run_publisher(c(
   as.vector(rbind(
     rep("--destination", length(destinations)),
     destinations
-  ))
+  )),
+  "--protected-input",
+  coverage_files,
+  binned_files
 ))
 
 # No failure cleanup: owned scratch remains available for diagnosis.
@@ -195,7 +199,12 @@ rel_abundance <-
 
 sources <- file.path(
   workdir,
-  c("covstats.tsv", "mapped_reads_table.tsv", "rel_abundance_table.tsv")
+  c(
+    "covstats.tsv",
+    "mapped_reads_table.tsv",
+    "rel_abundance_table.tsv",
+    "combine_coverage.json"
+  )
 )
 
 # Construct all tables before writing any publication sources.
@@ -203,7 +212,61 @@ write_tsv(cov_stats, sources[[1]])
 write_tsv(mapped_reads, sources[[2]])
 write_tsv(rel_abundance, sources[[3]])
 
-# The publisher stages every file before replacing any final destination.
+packages <- c(
+  "tidyverse",
+  "dplyr",
+  "readr",
+  "tidyr",
+  "jsonlite"
+)
+package_versions <- setNames(
+  lapply(packages, function(package) {
+    as.character(packageVersion(package))
+  }),
+  packages
+)
+
+evidence <- list(
+  schema_version = "1.0",
+  status = "completed",
+  tools = list(
+    R = list(
+      name = "R",
+      version = as.character(getRversion()),
+      version_output = R.version.string
+    ),
+    packages = package_versions
+  ),
+  inputs = list(
+    sample_ids = unname(as.list(sample_ids)),
+    covstats = unname(as.list(coverage_files)),
+    binned_coverage = unname(as.list(binned_files))
+  ),
+  parameters = list(
+    min_coverage = as.double(snakemake@params[["min_coverage"]])
+  ),
+  calculation = list(
+    breadth_filter = "Covered_percent >= min_coverage",
+    mapped_reads = "Plus_reads + Minus_reads after breadth filtering",
+    binned_statistic = "median(Cov) per sample_id/vOTU",
+    denominator =
+      "sum_of_breadth_filtered_median_binned_coverage_over_votu_reference",
+    denominator_na_rm = FALSE,
+    rounding_digits = 5L,
+    missing_bins = "preserved as unavailable by left join",
+    zero_denominator = "unavailable; not replaced with zero"
+  )
+)
+
+jsonlite::write_json(
+  evidence,
+  sources[[4]],
+  auto_unbox = TRUE,
+  pretty = TRUE,
+  na = "null"
+)
+
+# Stage every source before replacing any final destination.
 # Successful publication removes scratch; failures retain it.
 run_publisher(c(
   "publish",

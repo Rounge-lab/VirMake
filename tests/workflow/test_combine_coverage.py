@@ -1,6 +1,7 @@
 """Exercise real R coverage combination and Python publication.
 
-Requires Rscript with tidyverse installed. No scientific tools are executed.
+Requires Rscript with tidyverse and jsonlite installed.
+No scientific tools are executed.
 """
 
 import csv
@@ -33,6 +34,7 @@ OUTPUT_NAMES = [
     "covstats.tsv",
     "mapped_reads_table.tsv",
     "rel_abundance_table.tsv",
+    "combine_coverage.json",
 ]
 
 
@@ -40,19 +42,26 @@ OUTPUT_NAMES = [
 def rscript():
     executable = shutil.which("Rscript")
     if executable is None:
-        pytest.skip("Rscript is not installed")
+        pytest.fail("Rscript is required for coverage integration tests")
 
     result = subprocess.run(
         [
             executable,
             "-e",
-            'quit(status=if (requireNamespace("tidyverse", quietly=TRUE)) 0 else 1)',
+            (
+                "quit(status=if ("
+                'requireNamespace("tidyverse", quietly=TRUE) && '
+                'requireNamespace("jsonlite", quietly=TRUE)'
+                ") 0 else 1)"
+            ),
         ],
         capture_output=True,
         text=True,
     )
     if result.returncode != 0:
-        pytest.skip("R tidyverse is not installed")
+        pytest.fail(
+            "R tidyverse and jsonlite are required:\n" + result.stdout + result.stderr
+        )
 
     return executable
 
@@ -154,7 +163,8 @@ snakemake <- new(
   output = list(
     covstats = {_r_string(output / OUTPUT_NAMES[0])},
     mapped_reads = {_r_string(output / OUTPUT_NAMES[1])},
-    rel_abundance = {_r_string(output / OUTPUT_NAMES[2])}
+    rel_abundance = {_r_string(output / OUTPUT_NAMES[2])},
+    evidence = {_r_string(output / OUTPUT_NAMES[3])}
   ),
   params = list(
     sample_ids = {_r_vector(samples)},
@@ -227,6 +237,28 @@ def test_declared_samples_calculations_and_cleanup(rscript, tmp_path):
     assert [row["sample_id"] for row in rows] == ["B", "B", "A", "A"]
     assert not work.exists()
     assert list(output.glob(".*")) == []
+    document = json.loads(
+        (output / "combine_coverage.json").read_text(encoding="utf-8")
+    )
+
+    assert document["schema_version"] == "1.0"
+    assert document["status"] == "completed"
+    assert document["inputs"]["sample_ids"] == ["B", "A"]
+    assert document["inputs"]["covstats"] == [path.as_posix() for path in coverage]
+    assert document["inputs"]["binned_coverage"] == [path.as_posix() for path in bins]
+    assert document["parameters"]["min_coverage"] == 75
+    assert document["calculation"]["rounding_digits"] == 5
+    assert document["calculation"]["denominator_na_rm"] is False
+    assert document["tools"]["R"]["version"]
+    assert document["tools"]["R"]["version_output"]
+    assert set(document["tools"]["packages"]) == {
+        "tidyverse",
+        "dplyr",
+        "readr",
+        "tidyr",
+        "jsonlite",
+    }
+    assert all(document["tools"]["packages"].values())
 
 
 def test_five_decimal_rounding(rscript, tmp_path):
@@ -311,3 +343,25 @@ def test_input_count_mismatch_preserves_outputs(rscript, tmp_path):
     assert result.returncode != 0
     assert "unique declared mapping samples" in result.stdout + result.stderr
     _assert_preserved(output)
+
+
+def test_single_sample_evidence_preserves_arrays(rscript, tmp_path):
+    coverage, bins = _inputs(tmp_path)
+
+    result, output, work = _run(
+        rscript,
+        tmp_path,
+        coverage[:1],
+        bins[:1],
+        samples=("B",),
+    )
+    _assert_success(result)
+
+    document = json.loads(
+        (output / "combine_coverage.json").read_text(encoding="utf-8")
+    )
+
+    assert document["inputs"]["sample_ids"] == ["B"]
+    assert document["inputs"]["covstats"] == [coverage[0].as_posix()]
+    assert document["inputs"]["binned_coverage"] == [bins[0].as_posix()]
+    assert not work.exists()

@@ -50,6 +50,7 @@ def mapping_artifact_paths(sample_ids):
             for sample in sample_ids
             for filename in PILEUP_FILES
         ),
+        "mapping/provenance.json",
     ]
 
 
@@ -79,6 +80,30 @@ def build_mapping_spec(sample_ids, producer_version):
             }
         )
 
+    artifacts.append(
+        {
+            "file": "mapping/provenance.json",
+            "id": "mapping-provenance",
+            "type": "virmake.mapping.provenance",
+            "format": "json",
+            "module_id": "mapping",
+            "schema_version": "1.0",
+            "criteria": {
+                "keys": [
+                    "schema_version",
+                    "producer",
+                    "inputs",
+                    "parameters",
+                    "samples",
+                    "index",
+                    "coverage_combination",
+                    "artifacts",
+                    "summary",
+                    "scope",
+                ],
+            },
+        }
+    )
     artifacts.append(
         {
             "for_each": {"dimension": "sample", "values": sample_ids},
