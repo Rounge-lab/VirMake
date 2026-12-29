@@ -69,7 +69,7 @@ rule get_vOTU_stats:
         # instrain_by_genome=config["path"]["output"]+"/"
         # DRAM_annotations=config["path"]["output"]+"/DRAMv/annotations/annotations.tsv" if config["run_DRAMv"] else [],
         DRAM_distilled_stats=(
-            config["path"]["output"] + "/DRAMv/distilled/vMAG_stats.tsv"
+            rules.dramv_distill.output.dir
             if config["rule_inclusion"]["stats"]["dramv"]
             else []
         ),

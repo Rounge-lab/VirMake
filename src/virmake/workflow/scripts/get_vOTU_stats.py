@@ -166,8 +166,19 @@ def main():
         combined_table = pd.merge(left=combined_table, right=abundance_stats, how="outer", on=["vOTU"])
 
     if snakemake.input.DRAM_distilled_stats:
-        abundance_stats = get_dramv_summary(dramv_summary_file=snakemake.input.DRAM_distilled_stats)
-        combined_table = pd.merge(left=combined_table, right=abundance_stats, how="outer", on=["vOTU"])
+        dram_stats_path = (
+            Path(str(snakemake.input.DRAM_distilled_stats))
+            / "vMAG_stats.tsv"
+        )
+        dram_stats = get_dramv_summary(
+            dramv_summary_file=dram_stats_path,
+        )
+        combined_table = pd.merge(
+            left=combined_table,
+            right=dram_stats,
+            how="outer",
+            on=["vOTU"],
+        )
 
     publish_result(
         combined_table,
