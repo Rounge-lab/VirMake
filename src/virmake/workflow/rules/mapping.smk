@@ -603,6 +603,7 @@ rule instrain_compare:
         validator=config["path"]["scripts"] + "/mapping_validation.py",
         provenance=config["path"]["scripts"] + "/assembly_provenance.py",
         cohort_helper=config["path"]["scripts"] + "/cohort_state.py",
+        runner=config["path"]["scripts"] + "/run_instrain_compare.py",
     output:
         collection=directory(str(MAPPING_OUTPUT / "instrain/comparison")),
     log:

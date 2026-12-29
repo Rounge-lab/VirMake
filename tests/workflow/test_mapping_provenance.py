@@ -165,6 +165,70 @@ def _coverage_document():
     }
 
 
+def _empty_builder_inputs(tmp_path):
+    kwargs = _builder_inputs(tmp_path)
+
+    # Replace the selected reference and regenerate its scheduling record.
+    genomes = tmp_path / "reference.fasta"
+    genomes.write_bytes(b"")
+    write_cohort_state(genomes, kwargs["cohort_state"])
+
+    for key in (
+        "bowtie2_records",
+        "mapping_samtools_records",
+        "flagstat_records",
+        "pileup_records",
+    ):
+        kwargs[key] = {}
+
+    kwargs["index_execution"] = None
+    kwargs["index_inventory"] = None
+
+    coverage = _coverage_document()
+    coverage["status"] = "skipped_empty"
+    coverage["reason"] = "empty_votu_reference"
+    coverage["inputs"] = {
+        "sample_ids": kwargs["sample_ids"],
+        "covstats": [],
+        "binned_coverage": [],
+        "cohort_state": str(kwargs["cohort_state"]),
+        "genome_count": 0,
+    }
+    _write(kwargs["coverage_record"], coverage)
+
+    # Remove historical mapping outputs to prove the empty branch does not
+    # require flagstat, pileup, or an index.
+    completed_paths = provenance.mapping_artifact_paths(kwargs["sample_ids"])
+    empty_paths = provenance.mapping_artifact_paths(
+        kwargs["sample_ids"],
+        empty_reference=True,
+    )
+
+    for relative in set(completed_paths) - set(empty_paths):
+        (kwargs["output_dir"] / relative).unlink()
+
+    # Publish realistic header-only empty-contract tables.
+    for relative in empty_paths:
+        if relative == provenance.PROVENANCE_PATH:
+            continue
+
+        path = kwargs["output_dir"] / relative
+        if relative == "mapping/covstats.tsv":
+            text = "sample_id\tvOTU\n"
+        elif relative in {
+            "mapping/mapped_reads_table.tsv",
+            "mapping/rel_abundance_table.tsv",
+        }:
+            text = "vOTU\tB\tA\n"
+        else:
+            # The provenance builder checks existence, not table content.
+            text = "taxonomy\tabundance\n"
+
+        path.write_text(text, encoding="utf-8")
+
+    return kwargs
+
+
 def test_coverage_evidence_is_preserved(tmp_path):
     document = _coverage_document()
     path = _write(tmp_path / "coverage.json", document)
@@ -408,6 +472,175 @@ def test_invalid_evidence_preserves_existing_document(tmp_path):
     _write(kwargs["coverage_record"], document)
 
     with pytest.raises(ValueError, match="calculation policy"):
+        provenance.write_mapping_provenance(destination, **kwargs)
+
+    assert destination.read_bytes() == original
+
+
+def test_empty_builder_preserves_skip_evidence_and_inventory(tmp_path):
+    kwargs = _empty_builder_inputs(tmp_path)
+
+    document = provenance.build_mapping_provenance(**kwargs)
+
+    assert document["producer"] == {
+        "name": "virmake",
+        "version": "1.2.3",
+    }
+    assert document["inputs"]["sample_ids"] == ["B", "A"]
+    assert document["inputs"]["cohort_state"]["record"] == str(kwargs["cohort_state"])
+    assert document["inputs"]["cohort_state"]["assessment"]["state"] == "empty"
+
+    assert [sample["sample_id"] for sample in document["samples"]] == [
+        "B",
+        "A",
+    ]
+    for sample in document["samples"]:
+        for operation in ("read_mapping", "flagstat", "pileup"):
+            assert sample[operation]["status"] == "skipped_empty"
+
+    assert document["index"]["execution"] == {
+        "status": "skipped_empty",
+        "reason": "empty_votu_reference",
+    }
+    assert document["index"]["inventory"] == {
+        "index_extension": None,
+        "files": [],
+    }
+    assert document["summary"] == {
+        "sample_count": 2,
+        "genome_count": 0,
+        "index_extension": None,
+        "index_file_count": 0,
+        "coverage_status": "skipped_empty",
+    }
+
+    expected_paths = provenance.mapping_artifact_paths(
+        ["B", "A"],
+        empty_reference=True,
+    )
+    assert [artifact["path"] for artifact in document["artifacts"]] == expected_paths
+    assert not any(
+        path.startswith(("mapping/flagstat/", "mapping/pileup/"))
+        for path in expected_paths
+    )
+
+    coverage = json.loads(kwargs["coverage_record"].read_text(encoding="utf-8"))
+    assert document["coverage_combination"]["evidence"] == coverage
+    assert document["scope"]["optional_instrain_included"] is False
+
+    assert not (kwargs["output_dir"] / provenance.PROVENANCE_PATH).exists()
+
+
+@pytest.mark.parametrize(
+    "relative",
+    [
+        "mapping/covstats.tsv",
+        "mapping/mapped_reads_table.tsv",
+        "mapping/rel_abundance_table.tsv",
+        "mapping/abundance/B.taxonomy.tsv",
+    ],
+)
+def test_empty_builder_rejects_missing_retained_artifact(tmp_path, relative):
+    kwargs = _empty_builder_inputs(tmp_path)
+    (kwargs["output_dir"] / relative).unlink()
+
+    with pytest.raises(
+        ValueError,
+        match="missing retained mapping artifact",
+    ):
+        provenance.build_mapping_provenance(**kwargs)
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "bowtie2_records",
+        "mapping_samtools_records",
+        "flagstat_records",
+        "pileup_records",
+    ],
+)
+def test_empty_builder_rejects_tool_execution_records(tmp_path, key):
+    kwargs = _empty_builder_inputs(tmp_path)
+    kwargs[key] = {"B": tmp_path / "unexpected_execution.json"}
+
+    with pytest.raises(
+        ValueError,
+        match="tool execution records supplied for empty reference",
+    ):
+        provenance.build_mapping_provenance(**kwargs)
+
+
+@pytest.mark.parametrize("key", ["index_execution", "index_inventory"])
+def test_empty_builder_rejects_index_records(tmp_path, key):
+    kwargs = _empty_builder_inputs(tmp_path)
+    kwargs[key] = tmp_path / "unexpected_index.json"
+
+    with pytest.raises(
+        ValueError,
+        match="index records supplied for empty reference",
+    ):
+        provenance.build_mapping_provenance(**kwargs)
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("sample_ids", ["A", "B"]),
+        ("covstats", ["unexpected.stats.tsv"]),
+        ("binned_coverage", ["unexpected.bins.tsv"]),
+        ("genome_count", 1),
+        ("cohort_state", "another_cohort.json"),
+    ],
+)
+def test_empty_builder_rejects_coverage_input_mismatch(tmp_path, key, value):
+    kwargs = _empty_builder_inputs(tmp_path)
+    coverage = json.loads(kwargs["coverage_record"].read_text(encoding="utf-8"))
+    coverage["inputs"][key] = value
+    _write(kwargs["coverage_record"], coverage)
+
+    with pytest.raises(
+        ValueError,
+        match="empty coverage input evidence mismatch",
+    ):
+        provenance.build_mapping_provenance(**kwargs)
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("schema_version", "2.0"),
+        ("status", "completed"),
+        ("reason", "another_reason"),
+    ],
+)
+def test_empty_builder_requires_explicit_skip_evidence(tmp_path, key, value):
+    kwargs = _empty_builder_inputs(tmp_path)
+    coverage = json.loads(kwargs["coverage_record"].read_text(encoding="utf-8"))
+    coverage[key] = value
+    _write(kwargs["coverage_record"], coverage)
+
+    with pytest.raises(
+        ValueError,
+        match="expected explicit empty-reference coverage evidence",
+    ):
+        provenance.build_mapping_provenance(**kwargs)
+
+
+def test_invalid_empty_evidence_preserves_existing_provenance(tmp_path):
+    kwargs = _empty_builder_inputs(tmp_path)
+    destination = kwargs["output_dir"] / provenance.PROVENANCE_PATH
+    original = b"previous provenance\n"
+    destination.write_bytes(original)
+
+    coverage = json.loads(kwargs["coverage_record"].read_text(encoding="utf-8"))
+    coverage["inputs"]["sample_ids"] = ["A", "B"]
+    _write(kwargs["coverage_record"], coverage)
+
+    with pytest.raises(
+        ValueError,
+        match="empty coverage input evidence mismatch",
+    ):
         provenance.write_mapping_provenance(destination, **kwargs)
 
     assert destination.read_bytes() == original
