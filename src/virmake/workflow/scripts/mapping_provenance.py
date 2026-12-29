@@ -322,6 +322,15 @@ def build_mapping_provenance(
         for path in upstream_manifests.values():
             read_document(path)
 
+        for relative in artifact_paths:
+            if relative == PROVENANCE_PATH:
+                continue
+            path = output_dir / relative
+            if not path.is_file():
+                raise ValueError(
+                    f"missing retained mapping artifact: {path}"
+                )
+
         return build_empty_mapping_provenance(
             sample_ids=sample_ids,
             producer_version=producer_version,

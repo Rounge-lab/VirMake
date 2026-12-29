@@ -6,6 +6,7 @@ import json
 import pytest
 
 from virmake.workflow.scripts import mapping_provenance as provenance
+from virmake.workflow.scripts.cohort_state import write_cohort_state
 
 
 def _write(path, document):
@@ -25,6 +26,14 @@ def _tool(name, version):
 def _builder_inputs(tmp_path, *, extension=".bt2"):
     output = tmp_path / "output"
     sample_ids = ["B", "A"]
+
+    genomes = tmp_path / "reference.fasta"
+    genomes.write_text(
+        ">vOTU2\nACGT\n>vOTU1\nTGCA\n",
+        encoding="utf-8",
+    )
+    cohort_path = tmp_path / "cohort_state.json"
+    write_cohort_state(genomes, cohort_path)
 
     for relative in provenance.mapping_artifact_paths(sample_ids):
         if relative == provenance.PROVENANCE_PATH:
@@ -78,7 +87,7 @@ def _builder_inputs(tmp_path, *, extension=".bt2"):
         {
             "schema_version": "1.0",
             "producer": {"name": "virmake", "version": "1.2.3"},
-            "inputs": {"genomes": "reference.fasta"},
+            "inputs": {"genomes": str(genomes)},
             "parameters": {"threads": 4},
             "execution": {
                 "status": "completed",
@@ -86,7 +95,7 @@ def _builder_inputs(tmp_path, *, extension=".bt2"):
                     "bowtie2-build",
                     "--threads",
                     "4",
-                    "reference.fasta",
+                    str(genomes),
                     "scratch/native/mapping_index",
                 ],
                 "returncode": 0,
@@ -110,6 +119,7 @@ def _builder_inputs(tmp_path, *, extension=".bt2"):
             name: _write(tmp_path / f"{name}_manifest.json", {})
             for name in ("identification", "taxonomy")
         },
+        "cohort_state": cohort_path,
     }
 
 

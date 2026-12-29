@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from virmake import paths
+from virmake.workflow.scripts.cohort_state import write_cohort_state
 
 COVERAGE_HEADER = [
     "#ID",
@@ -133,11 +134,27 @@ def _inputs(tmp_path):
     return coverage, bins
 
 
-def _run(rscript, tmp_path, coverage, bins, *, samples=("B", "A")):
+def _run(
+    rscript,
+    tmp_path,
+    coverage,
+    bins,
+    *,
+    samples=("B", "A"),
+    empty_reference=False,
+):
     output = tmp_path / "published outputs"
     output.mkdir(exist_ok=True)
     work = tmp_path / "mapping/work/combine_coverage/cohort"
     log = tmp_path / "logs/combine_coverage.log"
+
+    genomes = tmp_path / "selected_votus.fasta"
+    genomes.write_text(
+        "" if empty_reference else ">vOTU2\nACGT\n>vOTU1\nTGCA\n",
+        encoding="utf-8",
+    )
+    cohort_path = tmp_path / "cohort_state.json"
+    write_cohort_state(genomes, cohort_path)
 
     scripts = paths.scripts_dir()
     harness = tmp_path / "run_coverage.R"
@@ -158,7 +175,8 @@ snakemake <- new(
   input = list(
     covstats = {_r_vector(coverage)},
     binned_coverage = {_r_vector(bins)},
-    publisher = {_r_string(scripts / "publish_mapping.py")}
+    publisher = {_r_string(scripts / "publish_mapping.py")},
+    cohort_state = {_r_string(cohort_path)}
   ),
   output = list(
     covstats = {_r_string(output / OUTPUT_NAMES[0])},
@@ -341,8 +359,46 @@ def test_input_count_mismatch_preserves_outputs(rscript, tmp_path):
     result, output, _ = _run(rscript, tmp_path, coverage[:1], bins)
 
     assert result.returncode != 0
-    assert "unique declared mapping samples" in result.stdout + result.stderr
+    assert (
+        "Coverage input counts disagree with selected-vOTU cohort state"
+        in result.stdout + result.stderr
+    )
     _assert_preserved(output)
+
+
+def test_empty_reference_preserves_declared_columns(rscript, tmp_path):
+    result, output, work = _run(
+        rscript,
+        tmp_path,
+        [],
+        [],
+        empty_reference=True,
+    )
+    _assert_success(result)
+
+    for name in (
+        "mapped_reads_table.tsv",
+        "rel_abundance_table.tsv",
+    ):
+        header, rows = _read(output / name)
+        assert header == ["vOTU", "B", "A"]
+        assert rows == []
+
+    header, rows = _read(output / "covstats.tsv")
+    assert header[:2] == ["sample_id", "vOTU"]
+    assert rows == []
+
+    document = json.loads(
+        (output / "combine_coverage.json").read_text(encoding="utf-8")
+    )
+    assert document["status"] == "skipped_empty"
+    assert document["reason"] == "empty_votu_reference"
+    assert document["inputs"]["sample_ids"] == ["B", "A"]
+    assert document["inputs"]["covstats"] == []
+    assert document["inputs"]["binned_coverage"] == []
+    assert document["inputs"]["genome_count"] == 0
+    assert not work.exists()
+    assert list(output.glob(".*")) == []
 
 
 def test_single_sample_evidence_preserves_arrays(rscript, tmp_path):

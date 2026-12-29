@@ -50,7 +50,9 @@ rule dramv_annotate:
         geometry=config["path"]["scripts"] + "/publish_mapping.py",
         provenance=config["path"]["scripts"] + "/assembly_provenance.py",
         mapping_validation=config["path"]["scripts"] + "/mapping_validation.py",
-        preparation_execution=rules.virsorter_for_dram.output.execution,
+        preparation_execution=str(
+            FUNCTION_OUTPUT / "identification/virsorter2_for_dram/execution.json"
+        ),
     output:
         dir=directory(config["path"]["output"] + "/DRAMv/annotations"),
         inventory=(config["path"]["output"] + "/function/annotations_inventory.json"),
@@ -149,8 +151,10 @@ rule write_function_provenance:
         contract=config["path"]["scripts"] + "/function_spec.py",
         json_writer=config["path"]["scripts"] + "/assembly_provenance.py",
         evidence_reader=config["path"]["scripts"] + "/identification_provenance.py",
-        preparation_execution=rules.virsorter_for_dram.output.execution,
-        cohort_state=rules.describe_votu_cohort.output.state,
+        preparation_execution=str(
+            FUNCTION_OUTPUT / "identification/virsorter2_for_dram/execution.json"
+        ),
+        cohort_state=str(FUNCTION_OUTPUT / "identification/galah/cohort_state.json"),
         cohort_helper=config["path"]["scripts"] + "/cohort_state.py",
     output:
         provenance=str(FUNCTION_OUTPUT / "function/provenance.json"),

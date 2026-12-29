@@ -455,7 +455,7 @@ checkpoint combine_coverage:
         publisher=config["path"]["scripts"] + "/publish_mapping.py",
         shared_publisher=config["path"]["scripts"] + "/publish_identification.py",
         validator=config["path"]["scripts"] + "/mapping_validation.py",
-        cohort_state=rules.describe_votu_cohort.output.state,
+        cohort_state=str(MAPPING_OUTPUT / "identification/galah/cohort_state.json"),
         calculation=config["path"]["scripts"] + "/combine_coverage.R",
     output:
         covstats=config["path"]["output"] + "/mapping/covstats.tsv",
@@ -491,7 +491,7 @@ rule write_mapping_provenance:
         json_writer=config["path"]["scripts"] + "/assembly_provenance.py",
         evidence_validator=(config["path"]["scripts"] + "/identification_provenance.py"),
         retained=mapping_provenance_dependencies,
-        cohort_state=rules.describe_votu_cohort.output.state,
+        cohort_state=str(MAPPING_OUTPUT / "identification/galah/cohort_state.json"),
         index_dir=mapping_index_inputs,
         bowtie2_versions=mapping_evidence_inputs("read_mapping", "bowtie2"),
         mapping_samtools_versions=mapping_evidence_inputs("read_mapping", "samtools"),
@@ -596,8 +596,7 @@ rule instrain_compare:
     input:
         profiles=samples_for_instrain,
         selection_record=rules.combine_coverage.output.evidence,
-        cohort_state=rules.describe_votu_cohort.output.state,
-        runner=config["path"]["scripts"] + "/run_instrain_compare.py",
+        cohort_state=str(MAPPING_OUTPUT / "identification/galah/cohort_state.json"),
         directory_publisher=config["path"]["scripts"] + "/run_mapping_index.py",
         geometry=config["path"]["scripts"] + "/publish_mapping.py",
         publisher=config["path"]["scripts"] + "/publish_identification.py",
