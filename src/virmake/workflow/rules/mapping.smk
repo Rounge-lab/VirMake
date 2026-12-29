@@ -124,6 +124,7 @@ rule verify_mapping:
         retained=mapping_dependencies,
         identification=str(MAPPING_OUTPUT / "identification_manifest.json"),
         taxonomy=str(MAPPING_OUTPUT / "taxonomy_manifest.json"),
+        verifier=config["path"]["scripts"] + "/verify_stage.py",
     output:
         manifest=str(MAPPING_OUTPUT / "mapping_manifest.json"),
     log:
@@ -137,11 +138,13 @@ rule verify_mapping:
     params:
         run_id=config["run_id"],
     shell:
-        """
-        workflow-coda verify {output.manifest:q} \
+        r"""
+        set -euo pipefail
+
+        python -u {input.verifier:q} \
+            --manifest {output.manifest:q} \
             --spec {input.spec:q} \
             --run-id {params.run_id:q} \
-            --on-failure fail \
             >{log:q} 2>&1
         """
 

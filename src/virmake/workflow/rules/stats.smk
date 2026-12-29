@@ -212,6 +212,7 @@ rule verify_stats:
     input:
         spec=rules.write_stats_spec.output.spec,
         retained=stats_retained_dependencies,
+        verifier=config["path"]["scripts"] + "/verify_stage.py",
     output:
         manifest=str(STATS_OUTPUT / "stats_manifest.json"),
     log:
@@ -225,10 +226,12 @@ rule verify_stats:
     params:
         run_id=config["run_id"],
     shell:
-        """
-        workflow-coda verify {output.manifest:q} \
+        r"""
+        set -euo pipefail
+
+        python -u {input.verifier:q} \
+            --manifest {output.manifest:q} \
             --spec {input.spec:q} \
             --run-id {params.run_id:q} \
-            --on-failure fail \
             >{log:q} 2>&1
         """

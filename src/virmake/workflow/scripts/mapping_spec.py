@@ -1,4 +1,8 @@
-"""Verification declarations for core mapping tables and sample profiles."""
+"""Coda declarations for core mapping aggregates and taxonomy profiles.
+
+Flagstat and pileup outputs are additional nonempty-reference DAG dependencies,
+but are not declared as coda-verified artifacts by this specification.
+"""
 
 from .mapping_abundance import RANKS
 
