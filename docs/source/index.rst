@@ -7,8 +7,9 @@ VirMake: a Snakemake pipeline for viral metagenomic data analysis
 -----------------------------------------------------------------
 
 **VirMake** is a `Snakemake <https://snakemake.readthedocs.io/en/stable/>`_
-based pipeline that offers viral metagenomic data analysis on paired-end data.
-It offers taxonomic and functional annotation, supports offline running and has
+based pipeline that offers viral metagenomic data analysis of short-read data
+and supplied assemblies.  It offers taxonomic and functional annotation,
+supports offline running and has
 support for HPC cluster execution. It is made for Linux based systems and has
 been tested on x86_64-based Linux.
 

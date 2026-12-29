@@ -43,7 +43,7 @@ Trying **VirMake** on the bundled test data
 
           virmake run testrun qc --cores 4
 
-   .. step:: Review the resuls
+   .. step:: Review the results
 
       Open the generated HTML report ``testrun/results/output/report.html`` to
       review the QC results. The underlying QC files are retained in
@@ -393,8 +393,12 @@ Where the results end up
 Results are written to ``results/output/``, with one subdirectory per step.
 The main output tables most users are interested in are:
 
+``results/output/vcontact3/vOTU_assignments.csv``
+   taxonomy assignments selected for the representative vOTUs
+
 ``results/output/mapping/rel_abundance_table.tsv``
-   relative abundance of each vOTU per sample
+   per-sample relative abundance of each vOTU, calculated from
+   breadth-filtered median binned coverage and rounded to five decimals
 
 ``results/output/statistics/sample_stats.tsv``
    per-sample summary
