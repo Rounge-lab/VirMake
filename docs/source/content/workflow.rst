@@ -325,9 +325,13 @@ taxonomy results.
 
 .. important::
 
-   Mapping requires at least one read-bearing sample and a non-empty
-   representative vOTU FASTA. Identification can complete with an empty
-   vOTU FASTA, but mapping does not support that case.
+   Mapping requires at least one sample with reads.
+
+   If identification retains no representative vOTUs, VirMake skips
+   read mapping and produces abundance tables containing only their
+   headers. No mapping summaries or coverage measurements are produced.
+   This is an empty result, not evidence of zero abundance for individual
+   viruses.
 
 Coverage and abundance
 ^^^^^^^^^^^^^^^^^^^^^^
@@ -361,6 +365,8 @@ The main retained outputs are:
     results/output/mapping/pileup/{sample}/postfilter_coverage_stats.txt
     results/output/mapping/pileup/{sample}/postfilter_coverage_binned.txt
 
+Per-sample mapping summaries, coverage files and the Bowtie2 index are
+produced only when representative vOTUs are available.
 Sample taxonomy-abundance profiles combine mapping abundance with
 the taxonomy assignments.
 
@@ -420,14 +426,18 @@ Optional microdiversity analysis
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Strain-level diversity can be analysed with `inStrain
-<https://github.com/MrOlm/instrain>`_. Comparison results are stored at:
+<https://github.com/MrOlm/instrain>`_. VirMake selects samples with at
+least one vOTU showing positive relative abundance for this analysis.
+
+When samples are selected, comparison results are stored at:
 
 .. code-block:: text
 
     results/output/instrain/comparison/output/comparison_comparisonsTable.tsv
 
-Optional inStrain results are outside the core mapping provenance
-and verification contract.
+If no samples are selected, VirMake records that comparison was skipped.
+No comparison table is produced.
+Optional inStrain results are separate from the core mapping results.
 
 .. tip::
 
@@ -454,11 +464,15 @@ To run this stage:
 This also schedules the required upstream processing, identification
 and database setup and validation.
 
-.. important::
+.. note::
 
-   Taxonomy requires a non-empty representative vOTU FASTA.
-   Identification can complete successfully with an empty FASTA, but
-   taxonomy does not support that case.
+   If identification retains no representative vOTUs, VirMake skips
+   taxonomic classification and produces tables containing only their
+   headers. The taxonomy stage can still complete successfully.
+
+   These empty tables mean that no retained vOTUs were available for
+   classification. They do not establish that the original samples
+   contained no viruses.
 
 Classification outputs
 ^^^^^^^^^^^^^^^^^^^^^^
@@ -471,11 +485,18 @@ The retained classification outputs are:
     results/output/vcontact3/vOTU_assignments.csv
     results/output/vcontact3/exports/performance_metrics.csv
 
-``final_assignments.csv`` preserves the full native assignment export.
-``vOTU_assignments.csv`` selects assignment lines whose first comma-separated
-field matches the configured vOTU naming pattern. The selection uses
-``dereplication.vOTU_prefix`` and ``dereplication.vOTU_suffix`` and preserves
-the native row order and CSV serialization.
+When classification runs, ``final_assignments.csv`` contains the full
+assignment export. ``vOTU_assignments.csv`` contains the assignments
+selected for the representative vOTUs, using
+``dereplication.vOTU_prefix`` and ``dereplication.vOTU_suffix``.
+
+Assignment tables include ``Genome`` and predicted taxonomy columns
+from realm through genus. ``performance_metrics.csv`` contains the
+classification performance export.
+
+When classification is skipped because there are no representative
+vOTUs, these files contain only their headers. No classification
+performance measurements are produced.
 
 Assignment tables include ``Genome`` and predicted taxonomy columns from
 realm through genus. ``performance_metrics.csv`` preserves the native
@@ -502,11 +523,9 @@ The retained provenance record is:
 
     results/output/taxonomy/provenance.json
 
-It records the input FASTA and identification manifest reference,
-observed vConTACT3 version, completed execution status, database setup
-metadata and validation assessment, resolved database release, thread
-count, assignment-selection policy, output inventory and assignment
-row counts.
+It records the input sequences, analysis settings, database release,
+available software version information and whether classification
+completed or was skipped because there were no representative vOTUs.
 
 Database validation must report a passed integrity check before
 classification starts. Provenance records the validation method and
@@ -531,13 +550,61 @@ classification.
 Functional Annotation
 ---------------------
 
-Before annotation, vOTUs are re-run through VirSorter2 with the
-``--prep-for-dramv`` option and the configured cutoffs
-(``virsorter2.for_dramv.min_length`` and ``virsorter2.for_dramv.min_score``),
-and checked with CheckV. Annotation is done with `DRAM-v
-<https://github.com/BortonWrightonLabs/DRAM>`_ using its default databases; the
-minimum contig size is set by ``min_contig_size``. The output is stored in
-``results/output/DRAMv/distilled/vMAG_stats.tsv``.
+VirMake prepares representative vOTUs with VirSorter2 before annotating
+them with `DRAM-v <https://github.com/BortonWrightonLabs/DRAM>`_.
+The preparation cutoffs are controlled by
+``virsorter2.for_dramv.min_length`` and
+``virsorter2.for_dramv.min_score``. DRAM-v uses the configured databases
+and ``min_contig_size`` setting.
+
+To run this stage:
+
+.. code-block:: console
+
+    virmake run myrun function --dryrun
+    virmake run myrun function --cores 8
+
+This also runs any required upstream processing.
+
+The main annotation and summary tables are:
+
+.. code-block:: text
+
+    results/output/DRAMv/annotations/annotations.tsv
+    results/output/DRAMv/distilled/amg_summary.tsv
+    results/output/DRAMv/distilled/vMAG_stats.tsv
+
+When annotation runs, additional outputs include predicted gene
+sequences and gene annotations. Distillation also produces
+``results/output/DRAMv/distilled/product.html``.
+
+.. note::
+
+   If identification retains no representative vOTUs, VirMake skips
+   VirSorter2 preparation and DRAM-v analysis. The annotation and
+   summary tables contain only their headers; gene files and the
+   HTML product report are not produced.
+
+   Empty tables mean that there were no retained vOTUs to analyse.
+   They do not establish that the samples contain no viral genes or
+   functions.
+
+   Required software environments and database preparation may still
+   be needed even when annotation is skipped. An empty result does
+   not necessarily make the first run quick or avoid database downloads.
+
+Completion
+^^^^^^^^^^
+
+VirMake checks the required functional results before marking the
+stage as complete. Successful verification writes:
+
+.. code-block:: text
+
+    results/output/function_manifest.json
+
+These checks confirm that the expected results were produced, not
+that the functional predictions are biologically correct.
 
 .. tip::
 
@@ -552,6 +619,12 @@ Summary Statistics
 Sample-wise and vOTU-wise summary tables are generated in
 ``results/output/statistics/sample_stats.tsv`` and
 ``results/output/statistics/vOTU_stats.tsv``.
+
+If no representative vOTUs are retained, the vOTU summary contains
+only its headers. Sample summaries can still describe the input
+samples, but measurements from analyses that were skipped remain
+unavailable. Unavailable measurements should not be interpreted as
+zero.
 
 Output Files
 ^^^^^^^^^^^^

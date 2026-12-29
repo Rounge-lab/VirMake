@@ -1,7 +1,8 @@
 """Run vConTACT3 in owned scratch and publish the static taxonomy contract.
 
-Empty input is explicitly unsupported. Header-only exports from a successful
-nonempty-input execution are accepted. Failed execution scratch is retained.
+Empty input produces header-only contract tables and explicit skipped_empty
+evidence. Header-only exports from successful nonempty-input execution remain
+completed results. Failed execution scratch is retained.
 """
 
 import argparse
@@ -12,6 +13,7 @@ import subprocess
 from pathlib import Path
 
 from assembly_provenance import tool_record, write_json
+from cohort_state import count_fasta_records
 from publish_identification import publish_files
 from taxonomy_spec import (
     ASSIGNMENT_COLUMNS,
@@ -100,12 +102,8 @@ def run(args):
     # Inputs are read directly; never copied, renamed, or deleted.
     if not args.genomes.is_file():
         raise ValueError(f"missing genome input: {args.genomes}")
-    if args.genomes.stat().st_size == 0:
-        raise ValueError(
-            "TAXONOMY does not support an empty vOTU FASTA; "
-            "no vConTACT3 execution or fallback results were produced"
-        )
 
+    empty_reference = count_fasta_records(args.genomes) == 0
     metadata = read_object(args.database_metadata)
     check = read_object(args.database_check)
     read_object(args.identification_manifest)
@@ -141,48 +139,74 @@ def run(args):
         "--force-overwrite",
         "--verbose",
     ]
-    print(
-        f"[taxonomy runner] Starting vConTACT3; scratch={workdir}",
-        flush=True,
-    )
-    result = subprocess.run(command, check=False)
-    print(
-        f"[taxonomy runner] vConTACT3 returned {result.returncode}",
-        flush=True,
-    )
-    result.check_returncode()
-
-    print(
-        "[taxonomy runner] Capturing tool version and validating exports",
-        flush=True,
-    )
-
-    tool = tool_record("vcontact3", ["vcontact3", "version"])
     final = native / "exports/final_assignments.csv"
     metrics = native / "exports/performance_metrics.csv"
     selected = workdir / "vOTU_assignments.csv"
 
-    final_rows = validate_csv(final, ASSIGNMENT_COLUMNS)
-    validate_csv(
-        metrics,
-        required_columns=("realm", "rank"),
-        allow_unnamed_index=True,
-    )
-
-    # Preserve historical awk selection and record the exact expression.
-    # No Python-regex substitution or CSV reserialization.
     expression = "^" + args.prefix + ".*" + args.suffix + "$"
-    with selected.open("wb") as stream:
-        subprocess.run(
-            [
-                "awk", "-F,", "-v", "selection=" + expression,
-                "NR==1 || $1 ~ selection",
-                str(final),
-            ],
-            stdout=stream,
-            check=True,
+
+    if empty_reference:
+        print(
+            "[taxonomy runner] Empty vOTU reference; "
+            "vConTACT3 execution skipped.",
+            flush=True,
         )
-    selected_rows = validate_csv(selected, ASSIGNMENT_COLUMNS)
+
+        final.parent.mkdir(parents=True, exist_ok=True)
+
+        # These are workflow-owned empty contract tables, not native
+        # vConTACT3 exports or fabricated performance measurements.
+        for path, columns in (
+            (final, ASSIGNMENT_COLUMNS),
+            (selected, ASSIGNMENT_COLUMNS),
+            (metrics, ("realm", "rank")),
+        ):
+            with path.open(
+                "w", encoding="utf-8", newline=""
+            ) as stream:
+                csv.writer(stream).writerow(columns)
+
+        status = "skipped_empty"
+        tool = None
+        final_rows = 0
+        selected_rows = 0
+        serialization = "workflow-owned header-only CSV contract"
+    else:
+        print(
+            f"[taxonomy runner] Starting vConTACT3; scratch={workdir}",
+            flush=True,
+        )
+        result = subprocess.run(command, check=False)
+        print(
+            f"[taxonomy runner] vConTACT3 returned {result.returncode}",
+            flush=True,
+        )
+        result.check_returncode()
+
+        tool = tool_record("vcontact3", ["vcontact3", "version"])
+
+        final_rows = validate_csv(final, ASSIGNMENT_COLUMNS)
+        validate_csv(
+            metrics,
+            required_columns=("realm", "rank"),
+            allow_unnamed_index=True,
+        )
+
+        # Preserve historical selection for completed native exports.
+        with selected.open("wb") as stream:
+            subprocess.run(
+                [
+                    "awk", "-F,", "-v", "selection=" + expression,
+                    "NR==1 || $1 ~ selection",
+                    str(final),
+                ],
+                stdout=stream,
+                check=True,
+            )
+
+        selected_rows = validate_csv(selected, ASSIGNMENT_COLUMNS)
+        status = "completed"
+        serialization = "native CSV; selected lines preserved by awk"
 
     provenance = workdir / "provenance.json"
     write_json(
@@ -205,7 +229,16 @@ def run(args):
                     "validation and execution."
                 ),
             },
-            "execution": {"status": "completed", "tool": tool},
+            "execution": {
+                "status": status,
+                "tool": tool,
+                "command": command if status == "completed" else None,
+                "reason": (
+                    "empty_votu_reference"
+                    if status == "skipped_empty"
+                    else None
+                ),
+            },
             "parameters": {
                 "db_domain": "prokaryotes",
                 "resolved_release": release,
@@ -216,15 +249,17 @@ def run(args):
                     "prefix": args.prefix,
                     "suffix": args.suffix,
                 },
-                "serialization": "native CSV; selected lines preserved by awk",
+                "serialization": serialization,
             },
             "artifacts": [
                 {"role": role, "path": path, "format": artifact_format}
                 for role, path, artifact_format, _ in TAXONOMY_ARTIFACTS
             ],
             "summary": {
-                "execution_status": "completed",
-                "tool_version": tool["version"],
+                "execution_status": status,
+                "tool_version": (
+                    tool["version"] if tool is not None else None
+                ),
                 "resolved_database_release": release,
                 "final_assignment_rows": final_rows,
                 "votu_assignment_rows": selected_rows,

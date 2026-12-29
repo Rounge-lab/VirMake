@@ -30,6 +30,7 @@ rule vcontact3:
         publisher=config["path"]["scripts"] + "/publish_identification.py",
         tool_provenance=config["path"]["scripts"] + "/assembly_provenance.py",
         contract=config["path"]["scripts"] + "/taxonomy_spec.py",
+        cohort_helper=config["path"]["scripts"] + "/cohort_state.py",
     output:
         artifacts=[str(OUTPUT / path) for path in taxonomy_artifact_paths()],
     log:
@@ -85,6 +86,7 @@ rule verify_taxonomy:
         spec=rules.write_taxonomy_spec.output.spec,
         retained=taxonomy_dependencies,
         identification=str(OUTPUT / "identification_manifest.json"),
+        verifier=config["path"]["scripts"] + "/verify_stage.py",
     output:
         manifest=str(OUTPUT / "taxonomy_manifest.json"),
     log:
@@ -98,10 +100,12 @@ rule verify_taxonomy:
     params:
         run_id=config["run_id"],
     shell:
-        """
-        workflow-coda verify {output.manifest:q} \
+        r"""
+        set -euo pipefail
+
+        python -u {input.verifier:q} \
+            --manifest {output.manifest:q} \
             --spec {input.spec:q} \
             --run-id {params.run_id:q} \
-            --on-failure fail \
             >{log:q} 2>&1
         """

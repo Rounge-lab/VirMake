@@ -184,16 +184,26 @@ def test_success_publication_provenance_and_cleanup(
     )
 
 
-def test_empty_input_is_explicitly_unsupported(tmp_path, monkeypatch, runner):
+def test_empty_input_publishes_skip_without_tool_execution(
+    tmp_path, monkeypatch, runner
+):
     args = _args(tmp_path)
     args.genomes.write_bytes(b"")
     calls = _mock_execution(monkeypatch, runner)
 
-    with pytest.raises(ValueError, match="does not support an empty"):
-        runner.run(args)
+    runner.run(args)
 
+    # No external commands were executed.
     assert calls == []
-    assert not (args.output / "taxonomy/provenance.json").exists()
+
+    # The workflow still publishes its declared empty outputs.
+    assert all((args.output / path).is_file() for path in taxonomy_artifact_paths())
+    assert (args.output / "vcontact3/vOTU_assignments.csv").read_text() == _csv(())
+
+    document = json.loads((args.output / "taxonomy/provenance.json").read_text())
+    assert document["execution"]["status"] == "skipped_empty"
+    assert document["summary"]["final_assignment_rows"] == 0
+    assert document["summary"]["votu_assignment_rows"] == 0
 
 
 def test_successful_header_only_results(tmp_path, monkeypatch, runner, require_awk):

@@ -1,8 +1,10 @@
 from pathlib import Path
+import re
 import shlex
 import yaml
 
 from virmake import __version__
+from scripts.cohort_state import read_cohort_state
 from scripts.workflow_utils import (
     get_samples,
     read_sample_ids,
@@ -17,10 +19,6 @@ SAMPLE = read_sample_ids(sample_table)
 MAPPING_OUTPUT = Path(config["path"]["output"])
 
 
-def mapping_dependencies(wildcards):
-    return [str(MAPPING_OUTPUT / path) for path in mapping_artifact_paths(SAMPLE)]
-
-
 def mapping_arguments(wildcards, input):
     reads = list(input.reads)
     if len(reads) == 1:
@@ -30,24 +28,95 @@ def mapping_arguments(wildcards, input):
     raise ValueError(f"sample {wildcards.sample!r}: mapping requires one or two mates")
 
 
-def mapping_provenance_dependencies(wildcards):
+def mapping_cohort():
+    job = checkpoints.describe_votu_cohort.get()
+    return read_cohort_state(job.output.state)
+
+
+def coverage_stats_inputs(wildcards):
+    if mapping_cohort()["state"] == "empty":
+        return []
+    return expand(
+        config["path"]["output"]
+        + "/mapping/pileup/{sample}/postfilter_coverage_stats.txt",
+        sample=SAMPLE,
+    )
+
+
+def coverage_binned_inputs(wildcards):
+    if mapping_cohort()["state"] == "empty":
+        return []
+    return expand(
+        config["path"]["output"]
+        + "/mapping/pileup/{sample}/postfilter_coverage_binned.txt",
+        sample=SAMPLE,
+    )
+
+
+def mapping_dependencies(wildcards):
+    empty = mapping_cohort()["state"] == "empty"
     return [
         str(MAPPING_OUTPUT / path)
-        for path in mapping_artifact_paths(SAMPLE)
-        if path != "mapping/provenance.json"
+        for path in mapping_artifact_paths(SAMPLE, empty_reference=empty)
     ]
 
 
+def mapping_provenance_dependencies(wildcards):
+    return [
+        path
+        for path in mapping_dependencies(wildcards)
+        if path != str(MAPPING_OUTPUT / "mapping/provenance.json")
+    ]
+
+
+def mapping_index_inputs(wildcards):
+    if mapping_cohort()["state"] == "empty":
+        return []
+    return [str(MAPPING_OUTPUT / "mapping/index")]
+
+
+def mapping_evidence_inputs(kind, tool):
+    def inputs(wildcards):
+        if mapping_cohort()["state"] == "empty":
+            return []
+        return [
+            str(MAPPING_OUTPUT / f"mapping/evidence/{kind}/{sample}.{tool}.json")
+            for sample in SAMPLE
+        ]
+
+    return inputs
+
+
+def optional_instrain_dependencies(wildcards):
+    if not config["rule_inclusion"]["all"]["instrain"]:
+        return []
+    return [rules.instrain_compare.output.collection]
+
+
 # MAPPING
+checkpoint describe_votu_cohort:
+    """Publish explicit reference state for downstream dependency selection."""
+    input:
+        genomes=str(MAPPING_OUTPUT / "identification/galah/vOTUs.fasta"),
+        helper=config["path"]["scripts"] + "/cohort_state.py",
+        json_writer=config["path"]["scripts"] + "/assembly_provenance.py",
+    output:
+        state=str(MAPPING_OUTPUT / "identification/galah/cohort_state.json"),
+    conda:
+        config["path"]["envs"] + "/galah.yaml"
+    threads: 1
+    shell:
+        """
+        python {input.helper:q} \
+            --genomes {input.genomes:q} \
+            --output {output.state:q}
+        """
+
+
 rule MAPPING:
     input:
         str(MAPPING_OUTPUT / "mapping_manifest.json"),
-        str(
-            MAPPING_OUTPUT
-            / "instrain/comparison/output/comparison_comparisonsTable.tsv"
-        )
-        if config["rule_inclusion"]["all"]["instrain"]
-        else [],
+        optional_instrain_dependencies,
 
 
 rule write_mapping_spec:
@@ -75,6 +144,7 @@ rule verify_mapping:
         retained=mapping_dependencies,
         identification=str(MAPPING_OUTPUT / "identification_manifest.json"),
         taxonomy=str(MAPPING_OUTPUT / "taxonomy_manifest.json"),
+        verifier=config["path"]["scripts"] + "/verify_stage.py",
     output:
         manifest=str(MAPPING_OUTPUT / "mapping_manifest.json"),
     log:
@@ -88,11 +158,13 @@ rule verify_mapping:
     params:
         run_id=config["run_id"],
     shell:
-        """
-        workflow-coda verify {output.manifest:q} \
+        r"""
+        set -euo pipefail
+
+        python -u {input.verifier:q} \
+            --manifest {output.manifest:q} \
             --spec {input.spec:q} \
             --run-id {params.run_id:q} \
-            --on-failure fail \
             >{log:q} 2>&1
         """
 
@@ -398,19 +470,13 @@ checkpoint combine_coverage:
     prepeares for making the relative abundance
     """
     input:
-        covstats=expand(
-            config["path"]["output"]
-            + "/mapping/pileup/{sample}/postfilter_coverage_stats.txt",
-            sample=SAMPLE,
-        ),
-        binned_coverage=expand(
-            config["path"]["output"]
-            + "/mapping/pileup/{sample}/postfilter_coverage_binned.txt",
-            sample=SAMPLE,
-        ),
+        covstats=coverage_stats_inputs,
+        binned_coverage=coverage_binned_inputs,
         publisher=config["path"]["scripts"] + "/publish_mapping.py",
         shared_publisher=config["path"]["scripts"] + "/publish_identification.py",
         validator=config["path"]["scripts"] + "/mapping_validation.py",
+        cohort_state=str(MAPPING_OUTPUT / "identification/galah/cohort_state.json"),
+        calculation=config["path"]["scripts"] + "/combine_coverage.R",
     output:
         covstats=config["path"]["output"] + "/mapping/covstats.tsv",
         mapped_reads=config["path"]["output"] + "/mapping/mapped_reads_table.tsv",
@@ -445,27 +511,12 @@ rule write_mapping_provenance:
         json_writer=config["path"]["scripts"] + "/assembly_provenance.py",
         evidence_validator=(config["path"]["scripts"] + "/identification_provenance.py"),
         retained=mapping_provenance_dependencies,
-        index_dir=rules.build_index.output.index_dir,
-        bowtie2_versions=expand(
-            str(
-                MAPPING_OUTPUT / "mapping/evidence/read_mapping/{sample}.bowtie2.json"
-            ),
-            sample=SAMPLE,
-        ),
-        mapping_samtools_versions=expand(
-            str(
-                MAPPING_OUTPUT / "mapping/evidence/read_mapping/{sample}.samtools.json"
-            ),
-            sample=SAMPLE,
-        ),
-        flagstat_versions=expand(
-            str(MAPPING_OUTPUT / "mapping/evidence/flagstat/{sample}.samtools.json"),
-            sample=SAMPLE,
-        ),
-        pileup_versions=expand(
-            str(MAPPING_OUTPUT / "mapping/evidence/pileup/{sample}.bbtools.json"),
-            sample=SAMPLE,
-        ),
+        cohort_state=str(MAPPING_OUTPUT / "identification/galah/cohort_state.json"),
+        index_dir=mapping_index_inputs,
+        bowtie2_versions=mapping_evidence_inputs("read_mapping", "bowtie2"),
+        mapping_samtools_versions=mapping_evidence_inputs("read_mapping", "samtools"),
+        flagstat_versions=mapping_evidence_inputs("flagstat", "samtools"),
+        pileup_versions=mapping_evidence_inputs("pileup", "bbtools"),
         coverage_evidence=str(MAPPING_OUTPUT / "mapping/evidence/combine_coverage.json"),
         identification=str(MAPPING_OUTPUT / "identification_manifest.json"),
         taxonomy=str(MAPPING_OUTPUT / "taxonomy_manifest.json"),
@@ -474,22 +525,34 @@ rule write_mapping_provenance:
     params:
         producer_version=__version__,
     run:
-        index_dir = Path(input.index_dir)
+        cohort = read_cohort_state(input.cohort_state)
+        empty = cohort["state"] == "empty"
+        evidence_samples = [] if empty else list(SAMPLE)
+        index_dir = Path(input.index_dir[0]) if input.index_dir else None
         write_mapping_provenance(
             output.provenance,
+            cohort_state=input.cohort_state,
             sample_ids=list(SAMPLE),
             producer_version=params.producer_version,
             output_dir=MAPPING_OUTPUT,
-            bowtie2_records=dict(zip(SAMPLE, input.bowtie2_versions, strict=True)),
+            bowtie2_records=dict(
+                zip(evidence_samples, input.bowtie2_versions, strict=True)
+            ),
             mapping_samtools_records=dict(
-                zip(SAMPLE, input.mapping_samtools_versions, strict=True)
+                zip(evidence_samples, input.mapping_samtools_versions, strict=True)
             ),
             flagstat_records=dict(
-                zip(SAMPLE, input.flagstat_versions, strict=True)
+                zip(evidence_samples, input.flagstat_versions, strict=True)
             ),
-            pileup_records=dict(zip(SAMPLE, input.pileup_versions, strict=True)),
-            index_execution=index_dir / "execution.json",
-            index_inventory=index_dir / "inventory.json",
+            pileup_records=dict(
+                zip(evidence_samples, input.pileup_versions, strict=True)
+            ),
+            index_execution=(
+                index_dir / "execution.json" if index_dir is not None else None
+            ),
+            index_inventory=(
+                index_dir / "inventory.json" if index_dir is not None else None
+            ),
             coverage_record=input.coverage_evidence,
             upstream_manifests={
                 "identification": str(input.identification),
@@ -499,9 +562,6 @@ rule write_mapping_provenance:
 
 
 rule instrain_profile:
-    """
-    Create inStrain profiles
-    """
     input:
         genome=config["path"]["output"] + "/identification/galah/vOTUs.fasta",
         mapping=rules.read_mapping.output.bam,
@@ -511,6 +571,13 @@ rule instrain_profile:
         config["path"]["log"] + "/instrain/{sample}.log",
     benchmark:
         config["path"]["benchmark"] + "/instrain/{sample}.txt"
+    # Create inStrain profiles
+    wildcard_constraints:
+        sample=(
+            "(?:" + "|".join(re.escape(sample) for sample in SAMPLE) + ")"
+            if SAMPLE
+            else r"(?!)"
+        ),
     conda:
         config["path"]["envs"] + "/instrain.yaml"
     threads: 8
@@ -526,26 +593,43 @@ rule instrain_profile:
 
 
 def samples_for_instrain(wildcards):
-    rel_abundance_file = checkpoints.combine_coverage.get(
-        **wildcards
-    ).output.rel_abundance
-    abundance_summary = process_abundance_data(rel_abundance_file)
+    job = checkpoints.combine_coverage.get()
+    abundance_summary = process_abundance_data(job.output.rel_abundance)
 
-    inst_samples = abundance_summary.loc[
-        abundance_summary["n_present"] > 0, "sample_id"
+    selected = abundance_summary.loc[
+        abundance_summary["n_present"] > 0,
+        "sample_id",
+    ].tolist()
+
+    if len(selected) != len(set(selected)):
+        raise ValueError("duplicate inStrain sample selection")
+    if not set(selected).issubset(SAMPLE):
+        raise ValueError("unknown sample in inStrain selection")
+
+    # Preserve declared sample order.
+    selected = set(selected)
+    return [
+        str(MAPPING_OUTPUT / f"instrain/{sample}")
+        for sample in SAMPLE
+        if sample in selected
     ]
-    return [config["path"]["output"] + f"/instrain/{sa}/" for sa in inst_samples]
 
 
 rule instrain_compare:
-    """
-    Compare inStrain profiles
-    """
+    """Compare selected profiles or record an empty-selection skip."""
     input:
-        lambda w: samples_for_instrain(w),
+        profiles=samples_for_instrain,
+        selection_record=rules.combine_coverage.output.evidence,
+        cohort_state=str(MAPPING_OUTPUT / "identification/galah/cohort_state.json"),
+        directory_publisher=config["path"]["scripts"] + "/run_mapping_index.py",
+        geometry=config["path"]["scripts"] + "/publish_mapping.py",
+        publisher=config["path"]["scripts"] + "/publish_identification.py",
+        validator=config["path"]["scripts"] + "/mapping_validation.py",
+        provenance=config["path"]["scripts"] + "/assembly_provenance.py",
+        cohort_helper=config["path"]["scripts"] + "/cohort_state.py",
+        runner=config["path"]["scripts"] + "/run_instrain_compare.py",
     output:
-        instrain_genome_summary=config["path"]["output"]
-        + "/instrain/comparison/output/comparison_comparisonsTable.tsv",
+        collection=directory(str(MAPPING_OUTPUT / "instrain/comparison")),
     log:
         config["path"]["log"] + "/instrain/compare.log",
     benchmark:
@@ -557,12 +641,20 @@ rule instrain_compare:
         mem_mb=config["memory"]["enormous"],
         runtime=config["time"]["long"],
     params:
-        dir=config["path"]["output"] + "/instrain/comparison",
-    message:
-        "[instrain_compare] Comparing inStrain profiles..."
+        workdir=str(MAPPING_OUTPUT / "instrain/work/compare/cohort"),
+        profiles=lambda wildcards, input: " ".join(
+            "--profile " + shlex.quote(str(path)) for path in input.profiles
+        ),
     shell:
-        """
-        mkdir -p {params.dir}
-        inStrain compare --force_compress -i {input} -o {params.dir} -p {threads} &>{log}
-        gzip -d {output.instrain_genome_summary}.gz
+        r"""
+        set -euo pipefail
+
+        python -u {input.runner:q} \
+            --workdir {params.workdir:q} \
+            --destination {output.collection:q} \
+            --selection-record {input.selection_record:q} \
+            --cohort-state {input.cohort_state:q} \
+            --threads {threads} \
+            {params.profiles} \
+            >{log:q} 2>&1
         """

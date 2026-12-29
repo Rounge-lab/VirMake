@@ -387,6 +387,11 @@ measurements follow the configured minimum contig length.
 
 You can customize the report using ``config/report_layout.yml``.
 
+Some analyses may be skipped because no viral sequences remain after
+selection. In that case, result tables may contain only their headers,
+and measurements from skipped analyses are unavailable. This does
+not mean that the original samples contained no viruses.
+
 Where the results end up
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -429,6 +434,15 @@ installed into per-tool conda environments, and the viral databases (CheckV,
 DRAM-v, vConTACT3, ...) are downloaded once into the database directory chosen
 during preparation. Nothing needs to be done manually: environments are created
 on first use, and missing databases are downloaded by the workflow itself.
+
+.. note::
+
+   If identification retains no representative vOTUs, VirMake can
+   complete downstream stages with empty result tables instead of
+   running mapping, taxonomy or functional annotation. Required
+   software environments and databases may still be prepared, so
+   empty results do not necessarily avoid the initial setup time
+   or downloads.
 
 To prefetch everything ahead of time:
 
@@ -624,6 +638,14 @@ If Snakemake reports incomplete outputs, request their regeneration:
 .. code-block:: console
 
     virmake run myrun qc --rerun-incomplete
+
+A step that needs to run again may restart its analysis rather than
+continue from the point where its tool stopped. Keep the original
+input files available until the workflow has finished.
+
+After an unsuccessful rerun, files from an earlier attempt may still
+be present. Their presence alone does not mean that the latest
+analysis completed successfully.
 
 If the run directory is locked, first confirm that no Snakemake
 controller or submitted job is still writing to it. Only then remove a

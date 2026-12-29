@@ -493,3 +493,194 @@ def test_explicit_database_verification_closes_only_database_dag(
 
     # A dry run must not acquire or publish a shared installation.
     assert not (tmp_path / "db").exists()
+
+
+@pytest.mark.parametrize("empty_reference", [True, False])
+def test_resolved_cohort_selects_mapping_dependencies(tmp_path, empty_reference):
+    reads = tmp_path / "reads"
+    reads.mkdir()
+    for sample in ("A", "B"):
+        for mate in ("1", "2"):
+            (reads / f"{sample}_{mate}.fastq").write_text("")
+
+    run = tmp_path / "run"
+    prepared = CliRunner().invoke(
+        cli,
+        [
+            "prep",
+            str(run),
+            "--reads",
+            str(reads),
+            "--db-dir",
+            str(tmp_path / "db"),
+            "--envs-dir",
+            str(tmp_path / "envs"),
+        ],
+    )
+    assert prepared.exit_code == 0, prepared.output
+
+    output = run / "results/output"
+    genomes = output / "identification/galah/vOTUs.fasta"
+    genomes.parent.mkdir(parents=True, exist_ok=True)
+    genomes.write_text(
+        "" if empty_reference else ">vOTU00001\nACGT\n",
+        encoding="utf-8",
+    )
+
+    # Supply QC files so this isolated mapping test does not schedule fastp.
+    qc = output / "reads/reads_qc"
+    qc.mkdir(parents=True, exist_ok=True)
+    for sample in ("A", "B"):
+        for mate in ("1", "2"):
+            (qc / f"{sample}_{mate}.fastq.gz").write_bytes(b"")
+
+    cohort = output / "identification/galah/cohort_state.json"
+
+    # Execute the real checkpoint, but exclude upstream scientific producers.
+    # The helper's name is historical: without "-n", it executes Snakemake.
+    completed = _snakemake_dryrun(
+        run,
+        str(cohort),
+        "--allowed-rules",
+        "describe_votu_cohort",
+        "--rerun-triggers",
+        "mtime",
+    )
+    combined = completed.stdout + completed.stderr
+    assert completed.returncode == 0, combined
+    assert cohort.is_file(), combined
+
+    from virmake.workflow.scripts.cohort_state import read_cohort_state
+
+    assert read_cohort_state(cohort)["state"] == (
+        "empty" if empty_reference else "nonempty"
+    )
+
+    # Leave coverage absent so Snakemake must evaluate its input functions.
+    proc = _snakemake_dryrun(
+        run,
+        str(output / "mapping/rel_abundance_table.tsv"),
+        "-n",
+        "--allowed-rules",
+        "describe_votu_cohort",
+        "combine_coverage",
+        "build_index",
+        "read_mapping",
+        "pileup",
+        "--rerun-triggers",
+        "mtime",
+    )
+    combined = proc.stdout + proc.stderr
+    assert proc.returncode == 0, combined
+
+    scheduled = _job_rules(proc)
+    assert "combine_coverage" in scheduled, combined
+
+    mapping_rules = {"build_index", "read_mapping", "pileup"}
+    if empty_reference:
+        assert scheduled.isdisjoint(mapping_rules), combined
+    else:
+        assert mapping_rules <= scheduled, combined
+
+    # Coverage was only dry-run: no measurements or aggregates were produced.
+    assert not (output / "mapping/rel_abundance_table.tsv").exists()
+    assert not (tmp_path / "db").exists()
+
+    if not empty_reference:
+        return
+
+    # Execute the real empty-reference coverage checkpoint.
+    # No pileup/index/mapping rules are allowed or needed.
+    coverage = _snakemake_dryrun(
+        run,
+        str(output / "mapping/rel_abundance_table.tsv"),
+        "--allowed-rules",
+        "describe_votu_cohort",
+        "combine_coverage",
+        "--rerun-triggers",
+        "mtime",
+    )
+    combined = coverage.stdout + coverage.stderr
+    assert coverage.returncode == 0, combined
+
+    abundance = output / "mapping/rel_abundance_table.tsv"
+    assert abundance.read_text(encoding="utf-8").splitlines() == ["vOTU\tA\tB"]
+
+    import json
+
+    evidence_path = output / "mapping/evidence/combine_coverage.json"
+    evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
+    assert evidence["status"] == "skipped_empty"
+    assert evidence["inputs"]["sample_ids"] == ["A", "B"]
+    assert evidence["inputs"]["covstats"] == []
+    assert evidence["inputs"]["binned_coverage"] == []
+
+    comparison = output / "instrain/comparison"
+
+    # Resolve the completed coverage checkpoint through the real
+    # samples_for_instrain() input function.
+    selection = _snakemake_dryrun(
+        run,
+        str(comparison),
+        "-n",
+        "--printshellcmds",
+        "--allowed-rules",
+        "describe_votu_cohort",
+        "combine_coverage",
+        "instrain_compare",
+        "instrain_profile",
+        "read_mapping",
+        "build_index",
+        "--rerun-triggers",
+        "mtime",
+    )
+    combined = selection.stdout + selection.stderr
+    assert selection.returncode == 0, combined
+
+    scheduled = _job_rules(selection)
+    assert "instrain_compare" in scheduled, combined
+    assert scheduled.isdisjoint(
+        {
+            "instrain_profile",
+            "read_mapping",
+            "build_index",
+            "pileup",
+            "flagstat",
+        }
+    ), combined
+
+    assert str(paths.scripts_dir() / "run_instrain_compare.py") in combined
+    assert "--profile " not in combined
+
+    # Actually execute the comparison skip publisher through Snakemake.
+    # Excluding scientific producers makes accidental profile selection fail.
+    published = _snakemake_dryrun(
+        run,
+        str(comparison),
+        "--allowed-rules",
+        "describe_votu_cohort",
+        "combine_coverage",
+        "instrain_compare",
+        "--rerun-triggers",
+        "mtime",
+    )
+    combined = published.stdout + published.stderr
+    assert published.returncode == 0, combined
+
+    document = json.loads((comparison / "execution.json").read_text(encoding="utf-8"))
+    assert document["execution"] == {
+        "status": "skipped_empty",
+        "reason": "no_profiles_selected",
+        "command": None,
+        "returncode": None,
+    }
+    assert document["inputs"]["profiles"] == []
+    assert document["artifacts"] == []
+
+    assert not (comparison / "output").exists()
+    assert not (output / "instrain/A").exists()
+    assert not (output / "instrain/B").exists()
+    assert not (output / "mapping/index").exists()
+    assert not (output / "mapping/pileup").exists()
+    assert not (output / "instrain/work/compare/cohort").exists()
+    assert not (tmp_path / "db").exists()

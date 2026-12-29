@@ -13,6 +13,8 @@ REPORT_STAGE_MANIFESTS = [
     str(REPORT_OUTPUT / "identification_manifest.json"),
     str(REPORT_OUTPUT / "taxonomy_manifest.json"),
     str(REPORT_OUTPUT / "mapping_manifest.json"),
+    str(REPORT_OUTPUT / "function_manifest.json"),
+    str(REPORT_OUTPUT / "stats_manifest.json"),
 ]
 
 REPORT_TARGET = config.get("report_target", "all")
@@ -46,13 +48,12 @@ def report_stage_completion(stage):
     if stage == "mapping":
         completion = [str(REPORT_OUTPUT / "mapping_manifest.json")]
         if config["rule_inclusion"]["all"]["instrain"]:
-            completion.append(
-                str(
-                    REPORT_OUTPUT
-                    / "instrain/comparison/output/comparison_comparisonsTable.tsv"
-                )
-            )
+            completion.append(str(REPORT_OUTPUT / "instrain/comparison"))
         return completion
+    if stage == "function":
+        return [str(REPORT_OUTPUT / "function_manifest.json")]
+    if stage == "stats":
+        return [str(REPORT_OUTPUT / "stats_manifest.json")]
     return [config["path"]["temp"] + "/finished_" + stage.upper()]
 
 

@@ -599,6 +599,12 @@ rule virsorter_for_dram:
         genomes=(config["path"]["output"] + "/identification/galah/vOTUs.fasta"),
         database_check=VS2_CHECK,
         publish=config["path"]["scripts"] + "/publish_identification.py",
+        cohort_state=str(OUTPUT / "identification/galah/cohort_state.json"),
+        runner=config["path"]["scripts"] + "/run_dram_preparation.py",
+        cohort_helper=config["path"]["scripts"] + "/cohort_state.py",
+        geometry=config["path"]["scripts"] + "/publish_mapping.py",
+        mapping_validation=config["path"]["scripts"] + "/mapping_validation.py",
+        provenance=config["path"]["scripts"] + "/assembly_provenance.py",
     output:
         vs_annotations=(
             config["path"]["output"]
@@ -614,6 +620,10 @@ rule virsorter_for_dram:
             config["path"]["output"]
             + "/identification/work/votu_checkv_inputs"
             + "/final-viral-combined.fa"
+        ),
+        execution=(
+            config["path"]["output"]
+            + "/identification/virsorter2_for_dram/execution.json"
         ),
     log:
         config["path"]["log"] + "/virsorter_for_dram.log",
@@ -633,33 +643,22 @@ rule virsorter_for_dram:
         db_dir=VS2_DATA,
     shell:
         r"""
-        (
-            set -euo pipefail
+        set -euo pipefail
 
-            rm -rf -- {params.workdir:q}
-            mkdir -p {params.workdir:q}
-
-            virsorter run \
-                -w {params.workdir:q} \
-                -j {threads} \
-                --include-groups {params.groups:q} \
-                --seqname-suffix-off \
-                --viral-gene-enrich-off \
-                --prep-for-dramv \
-                --min-length {params.cutoff_length} \
-                --min-score {params.cutoff_score} \
-                --keep-original-seq all \
-                --db-dir {params.db_dir:q} \
-                -i {input.genomes:q}
-
-            python {input.publish:q} virsorter-for-dram \
-                --workdir {params.workdir:q} \
-                --annotations {output.vs_annotations:q} \
-                --dram-fasta {output.vs_seqs:q} \
-                --checkv-fasta {output.checkv_seqs:q}
-
-            rm -rf -- {params.workdir:q}
-        ) >{log:q} 2>&1
+        python -u {input.runner:q} \
+            --genomes {input.genomes:q} \
+            --cohort-state {input.cohort_state:q} \
+            --workdir {params.workdir:q} \
+            --annotations {output.vs_annotations:q} \
+            --dram-fasta {output.vs_seqs:q} \
+            --checkv-fasta {output.checkv_seqs:q} \
+            --execution {output.execution:q} \
+            --database {params.db_dir:q} \
+            --threads {threads} \
+            --groups {params.groups:q} \
+            --min-length {params.cutoff_length} \
+            --min-score {params.cutoff_score} \
+            >{log:q} 2>&1
         """
 
 
@@ -848,6 +847,7 @@ rule verify_identification:
         retained=identification_verification_inputs,
         qc=IDENTIFICATION_QC_INPUTS,
         assembly=str(OUTPUT / "assembly_manifest.json"),
+        verifier=config["path"]["scripts"] + "/verify_stage.py",
     output:
         manifest=str(OUTPUT / "identification_manifest.json"),
     log:
@@ -862,11 +862,13 @@ rule verify_identification:
         spec=str(OUTPUT / "identification_spec.yaml"),
         run_id=config["run_id"],
     shell:
-        """
-        workflow-coda verify {output.manifest:q} \
+        r"""
+        set -euo pipefail
+
+        python -u {input.verifier:q} \
+            --manifest {output.manifest:q} \
             --spec {params.spec:q} \
             --run-id {params.run_id:q} \
-            --on-failure fail \
             >{log:q} 2>&1
         """
 

@@ -67,7 +67,7 @@ From a GitHub Release
 
 .. note::
 
-   Requires ``Python>=3.12``
+   Requires ``Python>=3.11``
 
 Each release publishes a source archive on the `GitHub releases page
 <https://github.com/Rounge-lab/VirMake/releases>`_.

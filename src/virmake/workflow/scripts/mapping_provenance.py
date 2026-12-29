@@ -7,6 +7,7 @@ Optional inStrain results are outside this core provenance contract.
 from pathlib import Path
 
 from .assembly_provenance import write_json
+from .cohort_state import read_cohort_state
 from .identification_provenance import read_document, validate_tool
 from .mapping_spec import mapping_artifact_paths
 
@@ -20,6 +21,102 @@ def read_tool(path, expected_name):
         expected_name,
         str(path),
     )
+
+
+def build_empty_mapping_provenance(
+    *,
+    sample_ids,
+    producer_version,
+    cohort_state,
+    cohort,
+    coverage_record,
+    upstream_manifests,
+    artifact_paths,
+):
+    coverage = read_document(coverage_record)
+
+    if (
+        coverage.get("schema_version") != "1.0"
+        or coverage.get("status") != "skipped_empty"
+        or coverage.get("reason") != "empty_votu_reference"
+    ):
+        raise ValueError("expected explicit empty-reference coverage evidence")
+
+    inputs = coverage.get("inputs")
+    if (
+        not isinstance(inputs, dict)
+        or inputs.get("sample_ids") != sample_ids
+        or inputs.get("covstats") != []
+        or inputs.get("binned_coverage") != []
+        or inputs.get("genome_count") != 0
+        or not isinstance(inputs.get("cohort_state"), str)
+        or Path(inputs["cohort_state"]).absolute()
+        != Path(cohort_state).absolute()
+    ):
+        raise ValueError("empty coverage input evidence mismatch")
+
+    return {
+        "schema_version": "1.0",
+        "producer": {
+            "name": "virmake",
+            "version": producer_version.strip(),
+        },
+        "inputs": {
+            "sample_ids": sample_ids,
+            "cohort_state": {
+                "record": str(cohort_state),
+                "assessment": cohort,
+            },
+            "upstream_manifests": {
+                name: str(path)
+                for name, path in upstream_manifests.items()
+            },
+        },
+        "parameters": {
+            "coverage": coverage["parameters"],
+            "calculation": coverage["calculation"],
+        },
+        "samples": [
+            {
+                "sample_id": sample,
+                "read_mapping": {"status": "skipped_empty"},
+                "flagstat": {"status": "skipped_empty"},
+                "pileup": {"status": "skipped_empty"},
+            }
+            for sample in sample_ids
+        ],
+        "index": {
+            "execution": {
+                "status": "skipped_empty",
+                "reason": "empty_votu_reference",
+            },
+            "inventory": {
+                "index_extension": None,
+                "files": [],
+            },
+        },
+        "coverage_combination": {
+            "record": str(coverage_record),
+            "evidence": coverage,
+        },
+        "artifacts": [{"path": path} for path in artifact_paths],
+        "summary": {
+            "sample_count": len(sample_ids),
+            "genome_count": 0,
+            "index_extension": None,
+            "index_file_count": 0,
+            "coverage_status": "skipped_empty",
+        },
+        "scope": {
+            "module": "core mapping",
+            "optional_instrain_included": False,
+            "limitations": [
+                "Read totals and mapped-read percentages are unavailable; "
+                "mapping and flagstat were not executed.",
+                "Upstream manifests are referenced, not reverified.",
+            ],
+        },
+    }
 
 
 def require_record_samples(records, sample_ids, context):
@@ -186,18 +283,63 @@ def build_mapping_provenance(
     index_inventory,
     coverage_record,
     upstream_manifests,
+    cohort_state,
 ):
     sample_ids = list(sample_ids)
     output_dir = Path(output_dir)
 
     # The inventory helper validates sample IDs, duplicates, and participation.
-    artifact_paths = mapping_artifact_paths(sample_ids)
+    cohort = read_cohort_state(cohort_state)
+    empty = cohort["state"] == "empty"
+    artifact_paths = mapping_artifact_paths(
+        sample_ids, empty_reference=empty
+    )
 
     if (
         not isinstance(producer_version, str)
         or not producer_version.strip()
     ):
         raise ValueError("producer_version must be non-blank")
+
+    if empty:
+        for records in (
+            bowtie2_records,
+            mapping_samtools_records,
+            flagstat_records,
+            pileup_records,
+        ):
+            if records:
+                raise ValueError(
+                    "tool execution records supplied for empty reference"
+                )
+
+        if index_execution is not None or index_inventory is not None:
+            raise ValueError("index records supplied for empty reference")
+
+        if set(upstream_manifests) != {"identification", "taxonomy"}:
+            raise ValueError("mapping upstream manifest set mismatch")
+
+        for path in upstream_manifests.values():
+            read_document(path)
+
+        for relative in artifact_paths:
+            if relative == PROVENANCE_PATH:
+                continue
+            path = output_dir / relative
+            if not path.is_file():
+                raise ValueError(
+                    f"missing retained mapping artifact: {path}"
+                )
+
+        return build_empty_mapping_provenance(
+            sample_ids=sample_ids,
+            producer_version=producer_version,
+            cohort_state=cohort_state,
+            cohort=cohort,
+            coverage_record=coverage_record,
+            upstream_manifests=upstream_manifests,
+            artifact_paths=artifact_paths,
+        )
 
     for records, context in (
         (bowtie2_records, "Bowtie2"),
