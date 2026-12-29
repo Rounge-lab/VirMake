@@ -50,7 +50,7 @@ def calculate_n50(lengths):
     else:
         return 0
 
-def get_virus_id_stats(virus_id_file, sample_id):
+def get_virus_id_stats(virus_id_file, sample_id, provirus_mask):
     virus_id_stats = pd.read_csv(virus_id_file, sep="\t", index_col=False)
     stats = {
         'sample_id': sample_id,
@@ -59,7 +59,7 @@ def get_virus_id_stats(virus_id_file, sample_id):
         'genome_min_length': virus_id_stats["length"].min(),
         'genome_max_length': virus_id_stats["length"].max(),
         'genomes_N50': calculate_n50(virus_id_stats["length"]),
-        'n_provirus': ((virus_id_stats["provirus"] == "Yes") | (virus_id_stats["vir_id_provirus_assignment"] == "TRUE")).sum(),
+        "n_provirus": int(provirus_mask(virus_id_stats).sum()),
         'checkv_complete': (virus_id_stats["checkv_quality"] == "Complete").sum(),
         'checkv_high_quality': (virus_id_stats["checkv_quality"] == "High-quality").sum(),
         'checkv_medium_quality': (virus_id_stats["checkv_quality"] == "Medium-quality").sum(),
@@ -67,13 +67,19 @@ def get_virus_id_stats(virus_id_file, sample_id):
     }
     return pd.DataFrame([stats])
 
-def summarize_virus_id_stats(stats_files, sample_ids):
+def summarize_virus_id_stats(stats_files, sample_ids, provirus_mask):
     virus_id_summaries = []
 
     for vir_id_file, sample_id in bind_sample_inputs(
         stats_files, sample_ids, "viral identification statistics"
     ):
-        virus_id_summaries.append(get_virus_id_stats(vir_id_file, sample_id))
+        virus_id_summaries.append(
+            get_virus_id_stats(
+                vir_id_file,
+                sample_id,
+                provirus_mask,
+            )
+        )
 
     if not virus_id_summaries:
         raise ValueError("STATS requires at least one declared sample")
@@ -159,10 +165,16 @@ def process_mapping_stats(flagstat_files, sample_ids):
     return mapping_summary
 
 def main():
+    sys.path.insert(
+        0,
+        str(Path(snakemake.input.provirus_helper).parent),
+    )
+    from stats_provirus import provirus_mask
 
     samplewise_summary = summarize_virus_id_stats(
         snakemake.input.virus_id_tables,
         snakemake.params.sample_ids,
+        provirus_mask=provirus_mask,
     )
 
     if snakemake.input.mq_report:

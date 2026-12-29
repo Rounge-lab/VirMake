@@ -51,6 +51,7 @@ rule get_vOTU_stats:
         publication_helper=config["path"]["scripts"] + "/stats_execution.py",
         publisher=config["path"]["scripts"] + "/publish_identification.py",
         json_writer=config["path"]["scripts"] + "/assembly_provenance.py",
+        provirus_helper=config["path"]["scripts"] + "/stats_provirus.py",
     output:
         vOTU_stats=config["path"]["output"] + "/statistics/vOTU_stats.tsv",
         execution=(config["path"]["output"] + "/statistics/vOTU_stats.execution.json"),
@@ -89,6 +90,7 @@ rule get_sample_stats:
         publication_helper=config["path"]["scripts"] + "/stats_execution.py",
         publisher=config["path"]["scripts"] + "/publish_identification.py",
         json_writer=config["path"]["scripts"] + "/assembly_provenance.py",
+        provirus_helper=config["path"]["scripts"] + "/stats_provirus.py",
     output:
         sample_stats=config["path"]["output"] + "/statistics/sample_stats.tsv",
         execution=(config["path"]["output"] + "/statistics/sample_stats.execution.json"),

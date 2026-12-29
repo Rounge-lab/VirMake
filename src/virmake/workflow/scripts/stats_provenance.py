@@ -154,6 +154,16 @@ def build_stats_provenance(
         },
         "parameters": {
             "inclusion": dict(inclusion),
+            "provirus": {
+                "positive": (
+                    "CheckV provirus == Yes OR "
+                    "identification assignment == true"
+                ),
+                "missing_assignment": (
+                    "no positive identification evidence"
+                ),
+                "unknown_nonempty_assignment": "error",
+            },
         },
         "executions": executions,
         "artifacts": [
@@ -169,8 +179,6 @@ def build_stats_provenance(
             "limitations": [
                 "Declared input paths and retained results are recorded; "
                 "upstream manifests are not reverified.",
-                "Scientific calculations retain their existing implementation, "
-                "including the inconsistent provirus assignment comparisons.",
             ],
         },
     }

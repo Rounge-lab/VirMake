@@ -212,10 +212,22 @@ rule verify_function:
         spec=str(FUNCTION_OUTPUT / "function_spec.yaml"),
         run_id=config["run_id"],
     shell:
-        """
-        workflow-coda verify {output.manifest:q} \
+        r"""
+        set -euo pipefail
+
+        temporary=$(mktemp -d "$(dirname {output.manifest:q})/.function-verify.XXXXXX")
+        trap 'rm -rf -- "$temporary"' EXIT
+
+        # The temporary manifest must be beside the public manifest so
+        # recorded artifact paths have the same base directory.
+        candidate="$(dirname {output.manifest:q})/$(basename "$temporary").json"
+        trap 'rm -rf -- "$temporary"; rm -f -- "$candidate"' EXIT
+
+        workflow-coda verify "$candidate" \
             --spec {params.spec:q} \
             --run-id {params.run_id:q} \
             --on-failure fail \
             >{log:q} 2>&1
+
+        mv -f -- "$candidate" {output.manifest:q}
         """

@@ -21,6 +21,16 @@ REQUIRED_FILES = {
     "distill": {"amg_summary.tsv", "vMAG_stats.tsv", "product.html"},
 }
 
+REPORT_COLUMNS = {
+    "DRAMv/distilled/vMAG_stats.tsv": [
+        "Gene count",
+        "Strand switches",
+        "potential AMG count",
+        "Transposase present",
+        "Possible Non-Viral Contig",
+    ],
+}
+
 
 def relative_filename(value):
     if not isinstance(value, str) or not value:
@@ -92,10 +102,6 @@ def read_function_inventory(output_dir, operation):
         size = record.get("size_bytes")
         if type(size) is not int or size < 0:
             raise ValueError(f"{inventory_path}: invalid file size")
-        path = output_dir / COLLECTIONS[operation] / name
-        require_regular(path)
-        if path.stat().st_size != size:
-            raise ValueError(f"{path}: inventory size mismatch")
         names.append(name)
 
     if len(names) != len(set(names)):
@@ -145,13 +151,13 @@ def build_function_spec(artifacts, producer_version):
     for artifact in artifacts:
         kind = artifact["kind"]
         if kind == "opaque":
-            continue
-
-        path = artifact["path"]
-        if kind == "tabular":
+            artifact_format = "bytes"
+            criteria = None
+        elif kind == "tabular":
             artifact_format = "core.tabular"
-            # Preserve native unnamed index columns. Do not normalize TSVs.
             criteria = {"sep": "\t", "header": True, "min_rows": 0}
+        if kind == "tabular" and path in REPORT_COLUMNS:
+            criteria["columns"] = REPORT_COLUMNS[path]
         elif kind == "inventory":
             artifact_format = "json"
             criteria = {
