@@ -2,6 +2,25 @@
 script to retrieve sample statistics
 """
 import pandas as pd
+import sys
+from pathlib import Path
+
+
+def publish_result(table, destination, evidence, *, key, producer):
+    # Import helpers from the explicitly declared workflow scripts directory.
+    helper_directory = str(
+        Path(snakemake.input.publication_helper).parent
+    )
+    sys.path.insert(0, helper_directory)
+    from stats_execution import publish_stats_table
+
+    publish_stats_table(
+        table,
+        destination,
+        evidence,
+        key=key,
+        producer=producer,
+    )
 
 
 def bind_sample_inputs(paths, sample_ids, context):
@@ -161,7 +180,13 @@ def main():
         )
         samplewise_summary = pd.merge(left=samplewise_summary, right=mapping_stats, how="outer", on=["sample_id"])
 
-    samplewise_summary.to_csv(snakemake.output.sample_stats, sep="\t", index=False)
+    publish_result(
+        samplewise_summary,
+        snakemake.output.sample_stats,
+        snakemake.output.execution,
+        key="sample_id",
+        producer="get_sample_stats.py",
+    )
 
 if __name__ == "__main__":
     main()

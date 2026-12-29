@@ -48,8 +48,12 @@ rule get_vOTU_stats:
             if config["rule_inclusion"]["stats"]["dramv"]
             else []
         ),
+        publication_helper=config["path"]["scripts"] + "/stats_execution.py",
+        publisher=config["path"]["scripts"] + "/publish_identification.py",
+        json_writer=config["path"]["scripts"] + "/assembly_provenance.py",
     output:
         vOTU_stats=config["path"]["output"] + "/statistics/vOTU_stats.tsv",
+        execution=(config["path"]["output"] + "/statistics/vOTU_stats.execution.json"),
     script:
         config["path"]["scripts"] + "/get_vOTU_stats.py"
 
@@ -82,8 +86,12 @@ rule get_sample_stats:
             if config["rule_inclusion"]["stats"]["mapping"]
             else []
         ),
+        publication_helper=config["path"]["scripts"] + "/stats_execution.py",
+        publisher=config["path"]["scripts"] + "/publish_identification.py",
+        json_writer=config["path"]["scripts"] + "/assembly_provenance.py",
     output:
         sample_stats=config["path"]["output"] + "/statistics/sample_stats.tsv",
+        execution=(config["path"]["output"] + "/statistics/sample_stats.execution.json"),
     params:
         sample_ids=list(SAMPLE),
         mapping_sample_ids=(
@@ -113,6 +121,8 @@ rule write_stats_provenance:
         rel_abund=rules.get_sample_stats.input.rel_abund,
         flagstat=rules.get_sample_stats.input.flagstat,
         dram_stats=rules.get_vOTU_stats.input.DRAM_distilled_stats,
+        votu_execution=rules.get_vOTU_stats.output.execution,
+        sample_execution=rules.get_sample_stats.output.execution,
     output:
         provenance=str(STATS_OUTPUT / "statistics/provenance.json"),
     params:
@@ -149,6 +159,10 @@ rule write_stats_provenance:
                 "dram_statistics": (
                     [str(input.dram_stats)] if input.dram_stats else []
                 ),
+            },
+            execution_records={
+                "votu-stats": str(input.votu_execution),
+                "sample-stats": str(input.sample_execution),
             },
         )
 

@@ -2,6 +2,25 @@
 script to retrieve statistics for the viral genomes
 """
 import pandas as pd
+import sys
+from pathlib import Path
+
+
+def publish_result(table, destination, evidence, *, key, producer):
+    # Import helpers from the explicitly declared workflow scripts directory.
+    helper_directory = str(
+        Path(snakemake.input.publication_helper).parent
+    )
+    sys.path.insert(0, helper_directory)
+    from stats_execution import publish_stats_table
+
+    publish_stats_table(
+        table,
+        destination,
+        evidence,
+        key=key,
+        producer=producer,
+    )
 
 
 def process_taxonomy_info(taxonomy_file):
@@ -39,6 +58,19 @@ def process_derep_virus_specs(specs_file, derep_file, id_file):
 
     combined_virus_pred_data = pd.merge(left=specs, right=derep, how="left", on="virus_id")
 
+    if derep.empty:
+        return pd.DataFrame(columns=[
+            "vOTU",
+            "n_genomes",
+            "vOTU_length",
+            "vOTU_provirus",
+            "vOTU_checkv_quality",
+            "vOTU_checkv_completeness",
+            "pangenome_median_length",
+            "pangenome_min_length",
+            "pangenome_max_length",
+            "pangenome_n_provirus",
+        ])
     derep_proc_specs = combined_virus_pred_data.groupby("vOTU").apply(lambda grp: pd.Series({
         'n_genomes': len(grp),
         'vOTU_length': grp.loc[grp["virus_id"] == grp["old_id"].iloc[0], "length"].iloc[0],
@@ -105,7 +137,13 @@ def main():
         abundance_stats = get_dramv_summary(dramv_summary_file=snakemake.input.DRAM_distilled_stats)
         combined_table = pd.merge(left=combined_table, right=abundance_stats, how="outer", on=["vOTU"])
 
-    combined_table.to_csv(snakemake.output.vOTU_stats, sep="\t", index=False)
+    publish_result(
+        combined_table,
+        snakemake.output.vOTU_stats,
+        snakemake.output.execution,
+        key="vOTU",
+        producer="get_vOTU_stats.py",
+    )
 
 
 if __name__ == "__main__":

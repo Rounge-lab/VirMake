@@ -5,6 +5,41 @@ from pathlib import Path
 
 from .assembly_provenance import write_json
 from .stats_spec import STATS_TABLES, stats_artifact_paths
+from .identification_provenance import read_document
+
+
+def read_stats_execution(path, expected_producer, expected_output, summary):
+    path = Path(path)
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f"missing regular STATS execution evidence: {path}")
+
+    document = read_document(path)
+    if (
+        document.get("schema_version") != "1.0"
+        or document.get("status") != "completed"
+        or document.get("producer") != expected_producer
+    ):
+        raise ValueError(f"{path}: invalid STATS execution evidence")
+
+    runtime = document.get("runtime")
+    if not isinstance(runtime, dict):
+        raise ValueError(f"{path}: missing observed runtime")
+    for name in ("python", "pandas"):
+        value = runtime.get(name)
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{path}: missing observed {name} version")
+
+    output = document.get("output")
+    if (
+        not isinstance(output, dict)
+        or output.get("path") != str(Path(expected_output).absolute())
+        or type(output.get("row_count")) is not int
+        or output["row_count"] != summary["row_count"]
+        or output.get("columns") != summary["columns"]
+    ):
+        raise ValueError(f"{path}: evidence/table mismatch")
+
+    return {"record": str(path), "evidence": document}
 
 
 def table_summary(path, key):
@@ -51,6 +86,7 @@ def build_stats_provenance(
     mapping_sample_ids,
     inclusion,
     declared_inputs,
+    execution_records,
 ):
     if not isinstance(producer_version, str) or not producer_version.strip():
         raise ValueError("producer_version must be non-blank")
@@ -88,6 +124,23 @@ def build_stats_provenance(
     if set(tables["sample-stats"]["identities"]) != set(sample_ids):
         raise ValueError("sample statistics membership differs from declarations")
 
+    if set(execution_records) != {"votu-stats", "sample-stats"}:
+        raise ValueError("STATS execution record set mismatch")
+
+    executions = {}
+    for identity, relative, _ in STATS_TABLES:
+        producer = (
+            "get_vOTU_stats.py"
+            if identity == "votu-stats"
+            else "get_sample_stats.py"
+        )
+        executions[identity] = read_stats_execution(
+            execution_records[identity],
+            producer,
+            output_dir / relative,
+            tables[identity],
+        )
+
     return {
         "schema_version": "1.0",
         "producer": {
@@ -102,6 +155,7 @@ def build_stats_provenance(
         "parameters": {
             "inclusion": dict(inclusion),
         },
+        "executions": executions,
         "artifacts": [
             {"path": path}
             for path in stats_artifact_paths()
@@ -115,7 +169,6 @@ def build_stats_provenance(
             "limitations": [
                 "Declared input paths and retained results are recorded; "
                 "upstream manifests are not reverified.",
-                "Observed Python and pandas versions are not recorded.",
                 "Scientific calculations retain their existing implementation, "
                 "including the inconsistent provirus assignment comparisons.",
             ],
