@@ -1,14 +1,15 @@
-"""Run DRAM in owned scratch and publish native scientific collections.
+"""Run DRAM in owned scratch and publish scientific collections.
 
-Scientific collection replacement is atomic at the directory-rename level,
-but collection, native log, and inventory publication are not one transaction.
-A failed attempt retains execution scratch and does not publish completion
-evidence. File symlinks are materialized; directory symlinks are rejected.
+Collection publication uses staged directory replacement with backup/rollback.
+Collection, operational log, and inventory publication are not one transaction.
+Failed attempts retain execution scratch and do not publish completion evidence.
+File symlinks are materialized; directory symlinks are rejected.
 """
 
 import argparse
 import csv
 import os
+import json
 import shutil
 import subprocess
 import tempfile
@@ -63,6 +64,65 @@ REQUIRED_COLUMNS = {
 NATIVE_LOG = {
     "annotate": "annotate.log",
     "distill": "distill.log",
+}
+
+EMPTY_TABLE_HEADERS = {
+    "annotate": {
+        "annotations.tsv": (
+            "",
+            "fasta",
+            "scaffold",
+            "gene_position",
+            "start_position",
+            "end_position",
+            "strandedness",
+            "rank",
+            "ko_id",
+            "kegg_hit",
+            "viral_id",
+            "viral_hit",
+            "viral_RBH",
+            "viral_identity",
+            "viral_bitScore",
+            "viral_eVal",
+            "pfam_hits",
+            "vogdb_id",
+            "vogdb_hits",
+            "vogdb_categories",
+            "heme_regulatory_motif_count",
+            "virsorter_category",
+            "auxiliary_score",
+            "is_transposon",
+            "amg_flags",
+        ),
+    },
+    "distill": {
+        # Workflow-owned empty contract; not a claimed native export.
+        "amg_summary.tsv": (
+            "gene",
+            "gene_id",
+            "scaffold",
+            "auxiliary_score",
+            "amg_flags",
+            "potential_amg",
+        ),
+        "vMAG_stats.tsv": (
+            "",
+            "VIRSorter category",
+            "Circular",
+            "Prophage",
+            "Gene count",
+            "Strand switches",
+            "potential AMG count",
+            "Transposase present",
+            "Possible Non-Viral Contig",
+            "Viral hypothetical genes",
+            "Viral genes with host benefits",
+            "Viral structure genes",
+            "Viral replication genes",
+            "Viral genes with unknown function",
+        ),
+    },
 }
 
 
@@ -217,6 +277,157 @@ def publish_collection(source, destination, files):
         # retained rather than destroyed in a failure handler.
 
 
+def read_upstream_execution(path, operation, input_path, viral_annotations=None):
+    document = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(document, dict):
+        raise ValueError(f"{path}: expected upstream evidence object")
+
+    expected_operation = "prepare" if operation == "annotate" else "annotate"
+    if (
+        document.get("schema_version") != "1.0"
+        or document.get("operation") != expected_operation
+    ):
+        raise ValueError(f"{path}: unexpected upstream evidence identity")
+
+    execution = document.get("execution")
+    if not isinstance(execution, dict):
+        raise ValueError(f"{path}: missing upstream execution")
+
+    status = execution.get("status")
+    if status == "completed":
+        if (
+            type(execution.get("returncode")) is not int
+            or execution["returncode"] != 0
+        ):
+            raise ValueError(f"{path}: unsuccessful upstream execution")
+    elif status == "skipped_empty":
+        if (
+            execution.get("reason") != "empty_votu_reference"
+            or execution.get("command") is not None
+            or execution.get("returncode") is not None
+            or execution.get("tool") is not None
+        ):
+            raise ValueError(f"{path}: invalid upstream skip evidence")
+    else:
+        raise ValueError(f"{path}: unsupported upstream status")
+
+    if operation == "annotate":
+        outputs = document.get("outputs")
+        if not isinstance(outputs, dict):
+            raise ValueError(f"{path}: missing preparation outputs")
+
+        expected_outputs = {
+            "dram_fasta": input_path,
+            "viral_annotations": viral_annotations,
+        }
+        for key, expected in expected_outputs.items():
+            recorded = outputs.get(key)
+            if (
+                not isinstance(recorded, str)
+                or not recorded
+                or Path(recorded).resolve() != expected.resolve()
+            ):
+                raise ValueError(f"{path}: preparation input identity mismatch")
+    else:
+        collection = document.get("collection")
+        if (
+            not isinstance(collection, str)
+            or not collection
+            or (Path(collection) / "annotations.tsv").resolve()
+            != input_path.resolve()
+        ):
+            raise ValueError(f"{path}: annotation input identity mismatch")
+
+    return execution
+
+
+def publish_skipped(
+    args,
+    workdir,
+    collection,
+    inventory,
+    native_log,
+    upstream,
+):
+    native = workdir / "native"
+    native.mkdir()
+
+    scientific_files = []
+    table_rows = {}
+
+    for name, header in EMPTY_TABLE_HEADERS[args.operation].items():
+        path = native / name
+        with path.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.writer(
+                handle,
+                delimiter="\t",
+                lineterminator="\n",
+            )
+            writer.writerow(header)
+
+        scientific_files.append(path)
+        table_rows[name] = validate_table(
+            path,
+            REQUIRED_COLUMNS[name],
+            indexed=name in {"annotations.tsv", "vMAG_stats.tsv"},
+        )
+
+    records = [
+        {
+            "path": path.relative_to(native).as_posix(),
+            "size_bytes": path.stat().st_size,
+        }
+        for path in scientific_files
+    ]
+
+    publish_collection(native, collection, scientific_files)
+
+    # Operational workflow message, not a native DRAM log.
+    source_log = workdir / "skipped.log"
+    source_log.write_text(
+        "DRAM execution skipped: empty selected-vOTU reference.\n",
+        encoding="utf-8",
+    )
+    publish_files(
+        [(source_log, native_log)],
+        required_nonempty=[source_log],
+    )
+
+    write_json(inventory, {
+        "schema_version": "1.0",
+        "operation": args.operation,
+        "collection": str(collection),
+        "files": records,
+        "tables": table_rows,
+        "native_log": str(native_log),
+        "execution": {
+            "status": "skipped_empty",
+            "reason": "empty_votu_reference",
+            "command": None,
+            "returncode": None,
+            "tool": None,
+            "upstream": {
+                "record": str(args.upstream_execution.absolute()),
+                "status": upstream["status"],
+            },
+        },
+        "publication": {
+            "stale_artifact_policy": "replace_complete_producer_collection",
+            "serialization": "workflow-owned header-only contract tables",
+            "log_origin": "workflow",
+            "file_symlinks": "materialized",
+            "directory_symlinks": "rejected",
+            "transaction_scope": (
+                "staged collection replacement with backup/rollback; "
+                "log and evidence published separately"
+            ),
+        },
+    })
+
+    # Failures retain scratch; cleanup occurs only after success.
+    shutil.rmtree(workdir)
+
+
 def run(args):
     workdir = args.workdir.absolute()
     collection = args.collection.absolute()
@@ -226,6 +437,7 @@ def run(args):
     if args.operation == "annotate":
         inputs.append(args.viral_annotations.absolute())
 
+    inputs.append(args.upstream_execution.absolute())
     validate_paths(workdir, collection, inventory, native_log, inputs)
 
     # Invalidate prior completion evidence before starting a new attempt.
@@ -234,6 +446,47 @@ def run(args):
     if workdir.exists():
         shutil.rmtree(workdir)
     workdir.mkdir(parents=True)
+
+    upstream = read_upstream_execution(
+        args.upstream_execution.absolute(),
+        args.operation,
+        args.input.absolute(),
+        (
+            args.viral_annotations.absolute()
+            if args.operation == "annotate"
+            else None
+        ),
+    )
+
+    if upstream["status"] == "skipped_empty":
+        if args.operation == "annotate":
+            if (
+                args.input.stat().st_size != 0
+                or args.viral_annotations.stat().st_size != 0
+            ):
+                raise ValueError(
+                    "skipped preparation must publish empty operational inputs"
+                )
+        else:
+            input_rows = validate_table(
+                args.input.absolute(),
+                REQUIRED_COLUMNS["annotations.tsv"],
+                indexed=True,
+            )
+            if input_rows != 0:
+                raise ValueError(
+                    "skipped annotation evidence has nonempty annotation input"
+                )
+
+        publish_skipped(
+            args,
+            workdir,
+            collection,
+            inventory,
+            native_log,
+            upstream,
+        )
+        return
 
     native = workdir / "native"
     command = [
@@ -352,13 +605,18 @@ def run(args):
             "tool": tool,
             "started_at": started_at,
             "completed_at": completed_at,
+            "upstream": {
+                "record": str(args.upstream_execution.absolute()),
+                "status": upstream["status"],
+            },
         },
         "publication": {
             "stale_artifact_policy": "replace_complete_producer_collection",
             "file_symlinks": "materialized",
             "directory_symlinks": "rejected",
             "transaction_scope": (
-                "collection rename only; log and evidence published separately"
+                "staged collection replacement with backup/rollback; "
+                "log and evidence published separately"
             ),
         },
     })
@@ -379,6 +637,11 @@ def main():
     parser.add_argument("--collection", type=Path, required=True)
     parser.add_argument("--inventory", type=Path, required=True)
     parser.add_argument("--native-log", type=Path, required=True)
+    parser.add_argument(
+        "--upstream-execution",
+        type=Path,
+        required=True,
+    )
     args = parser.parse_args()
 
     if args.operation == "annotate" and (

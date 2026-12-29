@@ -50,6 +50,7 @@ rule dramv_annotate:
         geometry=config["path"]["scripts"] + "/publish_mapping.py",
         provenance=config["path"]["scripts"] + "/assembly_provenance.py",
         mapping_validation=config["path"]["scripts"] + "/mapping_validation.py",
+        preparation_execution=rules.virsorter_for_dram.output.execution,
     output:
         dir=directory(config["path"]["output"] + "/DRAMv/annotations"),
         inventory=(config["path"]["output"] + "/function/annotations_inventory.json"),
@@ -79,6 +80,7 @@ rule dramv_annotate:
             --collection {output.dir:q} \
             --inventory {output.inventory:q} \
             --native-log {params.native_log:q} \
+            --upstream-execution {input.preparation_execution:q} \
             >{log:q} 2>&1
         """
 
@@ -120,6 +122,7 @@ rule dramv_distill:
             --collection {output.dir:q} \
             --inventory {output.inventory:q} \
             --native-log {params.native_log:q} \
+            --upstream-execution {input.annotation_inventory:q} \
             >{log:q} 2>&1
         """
 
@@ -146,6 +149,9 @@ rule write_function_provenance:
         contract=config["path"]["scripts"] + "/function_spec.py",
         json_writer=config["path"]["scripts"] + "/assembly_provenance.py",
         evidence_reader=config["path"]["scripts"] + "/identification_provenance.py",
+        preparation_execution=rules.virsorter_for_dram.output.execution,
+        cohort_state=rules.describe_votu_cohort.output.state,
+        cohort_helper=config["path"]["scripts"] + "/cohort_state.py",
     output:
         provenance=str(FUNCTION_OUTPUT / "function/provenance.json"),
     params:

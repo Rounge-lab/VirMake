@@ -593,12 +593,37 @@ rule dereplication:
         """
 
 
+checkpoint describe_votu_cohort:
+    """Publish explicit reference state for downstream dependency selection."""
+    input:
+        genomes=rules.dereplication.output.genomes,
+        helper=config["path"]["scripts"] + "/cohort_state.py",
+        json_writer=config["path"]["scripts"] + "/assembly_provenance.py",
+    output:
+        state=str(OUTPUT / "identification/galah/cohort_state.json"),
+    conda:
+        config["path"]["envs"] + "/galah.yaml"
+    threads: 1
+    shell:
+        """
+        python {input.helper:q} \
+            --genomes {input.genomes:q} \
+            --output {output.state:q}
+        """
+
+
 rule virsorter_for_dram:
     """Prepare vOTUs for DRAMv and the post-VirSorter2 CheckV pass."""
     input:
         genomes=(config["path"]["output"] + "/identification/galah/vOTUs.fasta"),
         database_check=VS2_CHECK,
         publish=config["path"]["scripts"] + "/publish_identification.py",
+        cohort_state=rules.describe_votu_cohort.output.state,
+        runner=config["path"]["scripts"] + "/run_dram_preparation.py",
+        cohort_helper=config["path"]["scripts"] + "/cohort_state.py",
+        geometry=config["path"]["scripts"] + "/publish_mapping.py",
+        mapping_validation=config["path"]["scripts"] + "/mapping_validation.py",
+        provenance=config["path"]["scripts"] + "/assembly_provenance.py",
     output:
         vs_annotations=(
             config["path"]["output"]
@@ -614,6 +639,10 @@ rule virsorter_for_dram:
             config["path"]["output"]
             + "/identification/work/votu_checkv_inputs"
             + "/final-viral-combined.fa"
+        ),
+        execution=(
+            config["path"]["output"]
+            + "/identification/virsorter2_for_dram/execution.json"
         ),
     log:
         config["path"]["log"] + "/virsorter_for_dram.log",
@@ -633,33 +662,22 @@ rule virsorter_for_dram:
         db_dir=VS2_DATA,
     shell:
         r"""
-        (
-            set -euo pipefail
+        set -euo pipefail
 
-            rm -rf -- {params.workdir:q}
-            mkdir -p {params.workdir:q}
-
-            virsorter run \
-                -w {params.workdir:q} \
-                -j {threads} \
-                --include-groups {params.groups:q} \
-                --seqname-suffix-off \
-                --viral-gene-enrich-off \
-                --prep-for-dramv \
-                --min-length {params.cutoff_length} \
-                --min-score {params.cutoff_score} \
-                --keep-original-seq all \
-                --db-dir {params.db_dir:q} \
-                -i {input.genomes:q}
-
-            python {input.publish:q} virsorter-for-dram \
-                --workdir {params.workdir:q} \
-                --annotations {output.vs_annotations:q} \
-                --dram-fasta {output.vs_seqs:q} \
-                --checkv-fasta {output.checkv_seqs:q}
-
-            rm -rf -- {params.workdir:q}
-        ) >{log:q} 2>&1
+        python -u {input.runner:q} \
+            --genomes {input.genomes:q} \
+            --cohort-state {input.cohort_state:q} \
+            --workdir {params.workdir:q} \
+            --annotations {output.vs_annotations:q} \
+            --dram-fasta {output.vs_seqs:q} \
+            --checkv-fasta {output.checkv_seqs:q} \
+            --execution {output.execution:q} \
+            --database {params.db_dir:q} \
+            --threads {threads} \
+            --groups {params.groups:q} \
+            --min-length {params.cutoff_length} \
+            --min-score {params.cutoff_score} \
+            >{log:q} 2>&1
         """
 
 

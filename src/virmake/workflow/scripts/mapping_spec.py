@@ -31,9 +31,9 @@ def _sample_ids(sample_ids):
     return sample_ids
 
 
-def mapping_artifact_paths(sample_ids):
+def mapping_artifact_paths(sample_ids, *, empty_reference=False):
     sample_ids = _sample_ids(sample_ids)
-    return [
+    paths = [
         "mapping/covstats.tsv",
         "mapping/mapped_reads_table.tsv",
         "mapping/rel_abundance_table.tsv",
@@ -41,17 +41,20 @@ def mapping_artifact_paths(sample_ids):
             f"mapping/abundance/{sample}.taxonomy.tsv"
             for sample in sample_ids
         ),
-        *(
+    ]
+
+    if not empty_reference:
+        paths.extend(
             f"mapping/flagstat/{sample}_flagstat.txt"
             for sample in sample_ids
-        ),
-        *(
+        )
+        paths.extend(
             f"mapping/pileup/{sample}/{filename}"
             for sample in sample_ids
             for filename in PILEUP_FILES
-        ),
-        "mapping/provenance.json",
-    ]
+        )
+
+    return [*paths, "mapping/provenance.json"]
 
 
 def build_mapping_spec(sample_ids, producer_version):

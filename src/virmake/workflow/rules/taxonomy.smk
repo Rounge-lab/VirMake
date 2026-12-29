@@ -30,6 +30,7 @@ rule vcontact3:
         publisher=config["path"]["scripts"] + "/publish_identification.py",
         tool_provenance=config["path"]["scripts"] + "/assembly_provenance.py",
         contract=config["path"]["scripts"] + "/taxonomy_spec.py",
+        cohort_helper=config["path"]["scripts"] + "/cohort_state.py",
     output:
         artifacts=[str(OUTPUT / path) for path in taxonomy_artifact_paths()],
     log:

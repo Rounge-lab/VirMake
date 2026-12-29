@@ -18,15 +18,52 @@ binned_files <- unlist(
   use.names = FALSE
 )
 
+cohort_state_file <- snakemake@input[["cohort_state"]]
+cohort_state <- jsonlite::read_json(
+  cohort_state_file,
+  simplifyVector = FALSE
+)
+
+genome_count <- cohort_state[["genome_count"]]
+state <- cohort_state[["state"]]
+
+if (
+  !identical(cohort_state[["schema_version"]], "1.0") ||
+  length(genome_count) != 1L ||
+  !is.numeric(genome_count) ||
+  is.na(genome_count) ||
+  !is.finite(genome_count) ||
+  genome_count < 0 ||
+  genome_count != floor(genome_count) ||
+  !identical(
+    state,
+    if (genome_count == 0) "empty" else "nonempty"
+  )
+) {
+  stop("Invalid selected-vOTU cohort state")
+}
+
+empty_reference <- identical(state, "empty")
+
 if (
   length(sample_ids) == 0L ||
   anyNA(sample_ids) ||
   any(!nzchar(trimws(sample_ids))) ||
   anyDuplicated(sample_ids) > 0L ||
-  length(coverage_files) != length(sample_ids) ||
-  length(binned_files) != length(sample_ids)
+  "vOTU" %in% sample_ids
 ) {
-  stop("Coverage inputs must correspond to unique declared mapping samples")
+  stop("Coverage aggregation requires unique declared mapping samples")
+}
+
+expected_input_count <- if (empty_reference) 0L else length(sample_ids)
+
+if (
+  length(coverage_files) != expected_input_count ||
+  length(binned_files) != expected_input_count
+) {
+  stop(
+    "Coverage input counts disagree with selected-vOTU cohort state"
+  )
 }
 
 # Check subprocess failures explicitly. system2 arguments must be quoted.
@@ -100,11 +137,46 @@ run_publisher(c(
     destinations
   )),
   "--protected-input",
+  cohort_state_file,
   coverage_files,
   binned_files
 ))
 
 # No failure cleanup: owned scratch remains available for diagnosis.
+if (empty_reference) {
+  # Workflow-owned empty contract tables.
+  # No index, mapping, pileup, or coverage measurements are fabricated.
+  cov_stats <- tibble(
+    sample_id = character(),
+    vOTU = character(),
+    Avg_fold = double(),
+    Length = double(),
+    Ref_GC = double(),
+    Covered_percent = double(),
+    Covered_bases = double(),
+    Plus_reads = double(),
+    Minus_reads = double(),
+    Read_GC = double(),
+    Median_fold = double(),
+    Std_Dev = double(),
+    median_binned = double()
+  )
+
+  empty_matrix <- function(sample_ids) {
+    columns <- c(
+      list(vOTU = character()),
+      setNames(
+        lapply(sample_ids, function(sample_id) double()),
+        sample_ids
+      )
+    )
+    tibble::as_tibble(columns, .name_repair = "check_unique")
+  }
+
+  mapped_reads <- empty_matrix(sample_ids)
+  rel_abundance <- empty_matrix(sample_ids)
+} else {
+
 cov_stats <-
   Map(function(covstats, sample_id) {
     table <- read_tsv(covstats, show_col_types = FALSE) %>%
@@ -196,6 +268,7 @@ rel_abundance <-
   ungroup() %>%
   select(sample_id, vOTU, rel_median) %>%
   pivot_wider(names_from = sample_id, values_from = rel_median)
+}
 
 sources <- file.path(
   workdir,
@@ -228,7 +301,8 @@ package_versions <- setNames(
 
 evidence <- list(
   schema_version = "1.0",
-  status = "completed",
+  status = if (empty_reference) "skipped_empty" else "completed",
+  reason = if (empty_reference) "empty_votu_reference" else NULL,
   tools = list(
     R = list(
       name = "R",
@@ -240,7 +314,9 @@ evidence <- list(
   inputs = list(
     sample_ids = unname(as.list(sample_ids)),
     covstats = unname(as.list(coverage_files)),
-    binned_coverage = unname(as.list(binned_files))
+    binned_coverage = unname(as.list(binned_files)),
+    cohort_state = cohort_state_file,
+    genome_count = genome_count
   ),
   parameters = list(
     min_coverage = as.double(snakemake@params[["min_coverage"]])
@@ -255,6 +331,11 @@ evidence <- list(
     rounding_digits = 5L,
     missing_bins = "preserved as unavailable by left join",
     zero_denominator = "unavailable; not replaced with zero"
+  ),
+  empty_reference_policy = list(
+    tables = "header-only; declared sample columns preserved",
+    measurements = "none fabricated",
+    coverage_calculation = "not executed"
   )
 )
 

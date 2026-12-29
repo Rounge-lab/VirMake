@@ -66,6 +66,15 @@ def publish_directory(source, destination):
     """
     check_directory(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
+    check_directory(source)
+
+    for root, directories, _ in os.walk(source, followlinks=False):
+        for name in directories:
+            path = Path(root) / name
+            if path.is_symlink():
+                raise ValueError(
+                    f"directory symlink is unsupported: {path}"
+                )
 
     container = Path(
         tempfile.mkdtemp(
@@ -94,8 +103,8 @@ def publish_directory(source, destination):
                     os.replace(backup, destination)
                 except OSError as rollback_error:
                     raise RuntimeError(
-                        "Index publication and rollback failed; "
-                        f"previous index retained at {backup}; "
+                        "Directory publication and rollback failed; "
+                        f"previous collection retained at {backup}; "
                         f"publication error: {publication_error}"
                     ) from rollback_error
             raise
@@ -103,7 +112,7 @@ def publish_directory(source, destination):
         # Never delete a previous index that could not be restored.
         if backup.exists() and not destination.exists():
             print(
-                f"[index runner] Recovery directory retained: {container}",
+                f"[directory publisher] Recovery directory retained: {container}",
                 flush=True,
             )
         else:

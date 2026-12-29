@@ -185,12 +185,36 @@ def main():
         abundance_stats = process_abundance_data(abundance_file=snakemake.input.rel_abund)
         samplewise_summary = pd.merge(left=samplewise_summary, right=abundance_stats, how="outer", on=["sample_id"])
 
-    if snakemake.input.flagstat:
-        mapping_stats = process_mapping_stats(
-            flagstat_files=snakemake.input.flagstat,
-            sample_ids=snakemake.params.mapping_sample_ids,
+    if snakemake.input.mapping_cohort:
+        helper_directory = str(
+            Path(snakemake.input.cohort_helper).parent
         )
-        samplewise_summary = pd.merge(left=samplewise_summary, right=mapping_stats, how="outer", on=["sample_id"])
+        sys.path.insert(0, helper_directory)
+        from cohort_state import read_cohort_state
+
+        cohort = read_cohort_state(
+            snakemake.input.mapping_cohort[0]
+        )
+
+        if cohort["state"] == "empty":
+            if snakemake.input.flagstat:
+                raise ValueError(
+                    "flagstat inputs supplied for an empty reference"
+                )
+
+            mapping_stats = process_mapping_stats([], [])
+        else:
+            mapping_stats = process_mapping_stats(
+                flagstat_files=snakemake.input.flagstat,
+                sample_ids=snakemake.params.mapping_sample_ids,
+            )
+
+        samplewise_summary = pd.merge(
+            left=samplewise_summary,
+            right=mapping_stats,
+            how="outer",
+            on=["sample_id"],
+        )
 
     publish_result(
         samplewise_summary,

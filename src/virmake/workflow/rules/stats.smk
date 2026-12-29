@@ -4,6 +4,7 @@ from pathlib import Path
 import yaml
 
 from virmake import __version__
+from scripts.cohort_state import read_cohort_state
 from scripts.stats_spec import build_stats_spec, stats_artifact_paths
 from scripts.stats_provenance import write_stats_provenance
 
@@ -16,6 +17,30 @@ def stats_retained_dependencies(wildcards):
 
 sample_table, SAMPLE = get_samples(config["path"]["samples"])
 MAPPING_SAMPLE = read_sample_ids(sample_table)
+
+
+def stats_flagstat_inputs(wildcards):
+    if not config["rule_inclusion"]["stats"]["mapping"]:
+        return []
+
+    job = checkpoints.describe_votu_cohort.get()
+    cohort = read_cohort_state(job.output.state)
+
+    if cohort["state"] == "empty":
+        return []
+
+    return [
+        str(STATS_OUTPUT / f"mapping/flagstat/{sample}_flagstat.txt")
+        for sample in MAPPING_SAMPLE
+    ]
+
+
+def stats_mapping_cohort_inputs(wildcards):
+    if not config["rule_inclusion"]["stats"]["mapping"]:
+        return []
+
+    job = checkpoints.describe_votu_cohort.get()
+    return [str(job.output.state)]
 
 
 rule STATS:
@@ -79,14 +104,9 @@ rule get_sample_stats:
             if config["rule_inclusion"]["stats"]["mapping"]
             else []
         ),
-        flagstat=(
-            expand(
-                config["path"]["output"] + "/mapping/flagstat/{sample}_flagstat.txt",
-                sample=MAPPING_SAMPLE,
-            )
-            if config["rule_inclusion"]["stats"]["mapping"]
-            else []
-        ),
+        flagstat=stats_flagstat_inputs,
+        mapping_cohort=stats_mapping_cohort_inputs,
+        cohort_helper=config["path"]["scripts"] + "/cohort_state.py",
         publication_helper=config["path"]["scripts"] + "/stats_execution.py",
         publisher=config["path"]["scripts"] + "/publish_identification.py",
         json_writer=config["path"]["scripts"] + "/assembly_provenance.py",
@@ -125,6 +145,7 @@ rule write_stats_provenance:
         dram_stats=rules.get_vOTU_stats.input.DRAM_distilled_stats,
         votu_execution=rules.get_vOTU_stats.output.execution,
         sample_execution=rules.get_sample_stats.output.execution,
+        mapping_cohort=rules.get_sample_stats.input.mapping_cohort,
     output:
         provenance=str(STATS_OUTPUT / "statistics/provenance.json"),
     params:
@@ -161,6 +182,7 @@ rule write_stats_provenance:
                 "dram_statistics": (
                     [str(input.dram_stats)] if input.dram_stats else []
                 ),
+                "mapping_cohort": list(input.mapping_cohort),
             },
             execution_records={
                 "votu-stats": str(input.votu_execution),
