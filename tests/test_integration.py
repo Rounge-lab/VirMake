@@ -399,26 +399,33 @@ class TestVcontact3DatabaseRouting:
         identification = output / "identification_manifest.json"
         identification.write_text("{}\n", encoding="utf-8")
 
-        proc = _snakemake_dryrun(
-            run,
-            "TAXONOMY",
-            "-n",
-            "--printshellcmds",
-            "--omit-from",
-            str(genomes),
-            str(identification),
-        )
-        combined = proc.stdout + proc.stderr
-
-        assert proc.returncode == 0, combined
-        assert _job_rules(proc) == {
+        # Restrict producer lookup during DAG construction. Existing
+        # upstream files alone do not prevent Snakemake from inspecting
+        # their identification/assembly producers.
+        #
+        # This tests the taxonomy/database sub-DAG, not the full
+        # upstream analysis chain.
+        expected_rules = {
             "install_vcontact3",
             "verify_vcontact3",
             "vcontact3",
             "write_taxonomy_spec",
             "verify_taxonomy",
             "TAXONOMY",
-        }, combined
+        }
+
+        proc = _snakemake_dryrun(
+            run,
+            "TAXONOMY",
+            "-n",
+            "--printshellcmds",
+            "--allowed-rules",
+            *sorted(expected_rules),
+        )
+        combined = proc.stdout + proc.stderr
+
+        assert proc.returncode == 0, combined
+        assert _job_rules(proc) == expected_rules, combined
 
         database_check = output / "database_checks/vcontact3.json"
         database_metadata = output / "database_setup/vcontact3.json"
