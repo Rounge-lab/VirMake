@@ -45,13 +45,6 @@ module identification:
         config
 
 
-module mapping:
-    snakefile:
-        "rules/mapping.smk"
-    config:
-        config
-
-
 module taxonomy:
     snakefile:
         "rules/taxonomy.smk"
@@ -62,13 +55,6 @@ module taxonomy:
 module function:
     snakefile:
         "rules/function.smk"
-    config:
-        config
-
-
-module stats:
-    snakefile:
-        "rules/stats.smk"
     config:
         config
 
@@ -85,7 +71,7 @@ use rule * from assembly
 use rule * from identification
 
 
-use rule * from mapping
+include: "rules/mapping.smk"
 
 
 use rule * from taxonomy
@@ -94,9 +80,7 @@ use rule * from taxonomy
 use rule * from function
 
 
-use rule * from stats
-
-
+include: "rules/stats.smk"
 include: "rules/report.smk"
 
 

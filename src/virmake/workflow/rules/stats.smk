@@ -15,8 +15,8 @@ def stats_retained_dependencies(wildcards):
     return [str(STATS_OUTPUT / path) for path in stats_artifact_paths()]
 
 
-sample_table, SAMPLE = get_samples(config["path"]["samples"])
-MAPPING_SAMPLE = read_sample_ids(sample_table)
+stats_sample_table, STATS_SAMPLE = get_samples(config["path"]["samples"])
+MAPPING_SAMPLE = read_sample_ids(stats_sample_table)
 
 
 def stats_flagstat_inputs(wildcards):
@@ -92,7 +92,7 @@ rule get_sample_stats:
         virus_id_tables=expand(
             config["path"]["output"]
             + "/identification/predictions/{sample}/gathered_quality_tables.tsv",
-            sample=SAMPLE,
+            sample=STATS_SAMPLE,
         ),
         mq_report=(
             config["path"]["output"] + "/assembly/metaquast/report.tsv"
@@ -115,7 +115,7 @@ rule get_sample_stats:
         sample_stats=config["path"]["output"] + "/statistics/sample_stats.tsv",
         execution=(config["path"]["output"] + "/statistics/sample_stats.execution.json"),
     params:
-        sample_ids=list(SAMPLE),
+        sample_ids=list(STATS_SAMPLE),
         mapping_sample_ids=(
             list(MAPPING_SAMPLE)
             if config["rule_inclusion"]["stats"]["mapping"]
@@ -150,7 +150,7 @@ rule write_stats_provenance:
         provenance=str(STATS_OUTPUT / "statistics/provenance.json"),
     params:
         producer_version=__version__,
-        sample_ids=list(SAMPLE),
+        sample_ids=list(STATS_SAMPLE),
         mapping_sample_ids=(
             list(MAPPING_SAMPLE)
             if config["rule_inclusion"]["stats"]["mapping"]
