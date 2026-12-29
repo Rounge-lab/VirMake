@@ -145,15 +145,18 @@ rule build_index:
 
 rule read_mapping:
     """
-    performs read mapping between original sample and vOTUs
+    Maps reads in owned scratch and publishes a validated temporary BAM.
     """
     input:
         reads=lambda w: resolved_qc_reads(
             w.sample, sample_table, config["path"]["output"]
         ),
         index_dir=rules.build_index.output.index_dir,
+        publisher=config["path"]["scripts"] + "/publish_mapping.py",
+        shared_publisher=config["path"]["scripts"] + "/publish_identification.py",
+        validator=config["path"]["scripts"] + "/mapping_validation.py",
     output:
-        temp(config["path"]["output"] + "/mapping/BAM/{sample}.map.bam"),
+        bam=temp(config["path"]["output"] + "/mapping/work/bam_inputs/{sample}.map.bam"),
     log:
         bowtie2=config["path"]["log"] + "/bowtie2_mapping/{sample}.log",
         samtools=config["path"]["log"] + "/sam_to_bam/{sample}.log",
@@ -167,14 +170,33 @@ rule read_mapping:
         runtime=config["time"]["tiny"],
     params:
         reads=mapping_arguments,
+        workdir=str(MAPPING_OUTPUT / "mapping/work/read_mapping/{sample}"),
     shell:
-        """
+        r"""
+        set -euo pipefail
+
+        python {input.publisher:q} prepare \
+            --workdir {params.workdir:q} \
+            --destination {output.bam:q} \
+            --protected-input {input.index_dir:q} \
+            {input.reads:q}
+
         bowtie2 -p {threads} \
             -x {input.index_dir:q}/mapping_index \
             {params.reads} \
             2>{log.bowtie2:q} \
-            | samtools view --threads 4 -b -o {output:q} - \
+            | samtools view --threads 4 -b \
+                -o {params.workdir:q}/mapping.bam - \
                 >{log.samtools:q} 2>&1
+
+        samtools quickcheck -v \
+            {params.workdir:q}/mapping.bam \
+            >>{log.samtools:q} 2>&1
+
+        python {input.publisher:q} publish \
+            --workdir {params.workdir:q} \
+            --pair {params.workdir:q}/mapping.bam {output.bam:q} \
+            >>{log.samtools:q} 2>&1
         """
 
 
@@ -183,7 +205,7 @@ rule flagstat:
     Creates a read mapping summary for each sample
     """
     input:
-        bam=rules.read_mapping.output,
+        bam=rules.read_mapping.output.bam,
         publisher=config["path"]["scripts"] + "/publish_mapping.py",
         shared_publisher=config["path"]["scripts"] + "/publish_identification.py",
         validator=config["path"]["scripts"] + "/mapping_validation.py",
@@ -229,7 +251,7 @@ rule pileup:
     """
     input:
         genomes=config["path"]["output"] + "/identification/galah/vOTUs.fasta",
-        bam=rules.read_mapping.output,
+        bam=rules.read_mapping.output.bam,
         publisher=config["path"]["scripts"] + "/publish_mapping.py",
         shared_publisher=config["path"]["scripts"] + "/publish_identification.py",
         validator=config["path"]["scripts"] + "/mapping_validation.py",
@@ -348,7 +370,7 @@ rule instrain_profile:
     """
     input:
         genome=config["path"]["output"] + "/identification/galah/vOTUs.fasta",
-        mapping=rules.read_mapping.output,
+        mapping=rules.read_mapping.output.bam,
     output:
         directory(config["path"]["output"] + "/instrain/{sample}/"),
     log:

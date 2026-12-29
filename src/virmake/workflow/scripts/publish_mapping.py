@@ -47,9 +47,11 @@ def validate_geometry(workdir, destinations):
         raise ValueError("duplicate publication destination")
 
 
-def prepare(workdir, destinations):
+def prepare(workdir, destinations, protected_inputs=()):
     """Start a clean attempt, deleting only this producer's scratch."""
     validate_geometry(workdir, destinations)
+    validate_protected_inputs(workdir, destinations, protected_inputs)
+
     if workdir.exists():
         shutil.rmtree(workdir)
     workdir.mkdir(parents=True)
@@ -86,6 +88,32 @@ def publish(workdir, pairs, kind=None):
     shutil.rmtree(workdir)
 
 
+def validate_protected_inputs(workdir, destinations, protected_inputs):
+    """Reject cleanup/publication overlap with declared upstream inputs."""
+    resolved_work = workdir.resolve()
+    resolved_destinations = [Path(path).resolve() for path in destinations]
+
+    for path in protected_inputs:
+        resolved = Path(path).resolve()
+
+        if (
+            resolved == resolved_work
+            or resolved_work in resolved.parents
+            or resolved in resolved_work.parents
+        ):
+            raise ValueError(f"protected input overlaps scratch: {path}")
+
+        for destination in resolved_destinations:
+            if (
+                resolved == destination
+                or resolved in destination.parents
+                or destination in resolved.parents
+            ):
+                raise ValueError(
+                    f"protected input overlaps publication destination: {path}"
+                )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=["prepare", "publish"])
@@ -98,6 +126,12 @@ def main():
         action="append",
         default=[],
     )
+    parser.add_argument(
+        "--protected-input",
+        type=Path,
+        nargs="+",
+        default=[],
+    )
     parser.add_argument("--kind", choices=["flagstat", "pileup"])
     args = parser.parse_args()
 
@@ -105,10 +139,16 @@ def main():
     if args.operation == "prepare":
         if args.pair or not args.destination:
             parser.error("prepare requires --destination and no --pair")
-        prepare(workdir, args.destination)
+        prepare(
+            workdir,
+            args.destination,
+            protected_inputs=args.protected_input,
+        )
     else:
-        if args.destination or not args.pair:
-            parser.error("publish requires --pair and no --destination")
+        if args.destination or not args.pair or args.protected_input:
+            parser.error(
+                "publish requires --pair and no --destination or --protected-input"
+            )
         publish(workdir, args.pair, kind=args.kind)
 
 
