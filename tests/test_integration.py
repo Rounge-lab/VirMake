@@ -375,11 +375,17 @@ class TestVcontact3DatabaseRouting:
     def test_taxonomy_requires_verification_and_resolved_metadata(self, tmp_path):
         run = tmp_path / "run"
         db = tmp_path / "db"
+        contigs = tmp_path / "contigs"
+        contigs.mkdir()
+        (contigs / "A.fasta").write_text(">A\nACGT\n", encoding="utf-8")
+
         prepared = CliRunner().invoke(
             cli,
             [
                 "prep",
                 str(run),
+                "--contigs",
+                str(contigs),
                 "--db-dir",
                 str(db),
                 "--envs-dir",
@@ -389,13 +395,10 @@ class TestVcontact3DatabaseRouting:
         assert prepared.exit_code == 0, prepared.output
 
         output = run / "results/output"
+        identification = output / "identification_manifest.json"
 
-        # Supply the immediate analysis input to isolate taxonomy from the
-        # identification and dereplication producer DAGs.
-        genomes = output / "identification/galah/vOTUs.fasta"
-        genomes.parent.mkdir(parents=True, exist_ok=True)
-        genomes.write_text(">vOTU001\nACGT\n", encoding="utf-8")
-
+        # Exercise taxonomy routing with a valid supplied-contigs sample,
+        # including required upstream analysis dependencies.
         proc = _snakemake_dryrun(
             run,
             "TAXONOMY",
@@ -404,19 +407,36 @@ class TestVcontact3DatabaseRouting:
         )
         combined = proc.stdout + proc.stderr
 
-        assert proc.returncode == 0, combined
-        assert _job_rules(proc) == {
+        required_rules = {
             "install_vcontact3",
             "verify_vcontact3",
             "vcontact3",
+            "write_taxonomy_spec",
+            "verify_taxonomy",
             "TAXONOMY",
-        }, combined
+        }
 
-        assert str(output / "database_checks/vcontact3.json") in combined
-        assert str(output / "database_setup/vcontact3.json") in combined
+        assert proc.returncode == 0, combined
+        assert required_rules <= _job_rules(proc), combined
+
+        database_check = output / "database_checks/vcontact3.json"
+        database_metadata = output / "database_setup/vcontact3.json"
+
+        assert str(database_check) in combined
+        assert str(database_metadata) in combined
         assert str(db / "vcontact3/data") in combined
-        assert '["resolved_release"]' in combined
-        assert '--db-version "$db_version"' in combined
+
+        # Taxonomy delegates release consumption and execution to its runner.
+        assert str(paths.scripts_dir() / "run_taxonomy.py") in combined
+        assert f"--database-metadata {database_metadata}" in combined
+        assert f"--database-check {database_check}" in combined
+        assert f"--identification-manifest {identification}" in combined
+
+        assert str(output / "taxonomy/provenance.json") in combined
+        assert str(output / "taxonomy_manifest.json") in combined
+
+        # A dry run must not acquire or publish a shared installation.
+        assert not db.exists()
 
 
 @pytest.mark.parametrize(

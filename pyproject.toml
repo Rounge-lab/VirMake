@@ -106,10 +106,15 @@ virmake = { path = ".", editable = true, extras = ["dev"] }
 virmake = { path = ".", editable = true, extras = ["docs"] }
 
 [tool.pixi.environments]
-default = { features = [], solve-group = "default" }
+default = { features = ["r-tests"], solve-group = "default" }
 docs = { features = ["docs"], solve-group = "docs" }
 dbtools = { features = ["dbtools"], no-default-feature = true }
 devtools = { features = ["devtools"], solve-group = "default" }
+
+[tool.pixi.feature.r-tests.dependencies]
+r-base = "*"
+r-tidyverse = "*"
+r-jsonlite = "*"
 
 [tool.pixi.feature.dbtools.dependencies]
 python = "3.14.*"

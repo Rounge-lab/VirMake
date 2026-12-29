@@ -303,20 +303,135 @@ and quality assessments before interpreting downstream results.
 Mapping & Microdiversity
 ------------------------
 
-If reads were provided, quality-controlled reads are mapped to the
-representative vOTUs with `Bowtie2 <https://github.com/BenLangmead/bowtie2>`_
-and coverage computed with `BBTools pileup
-<https://github.com/bbushnell/BBTools>`_. A genome is considered present if its
-coverage exceeds ``min_coverage``. The relative abundance table is stored at
-``results/output/mapping/rel_abundance_table.tsv``.
+VirMake maps declared single-end or paired-end short reads to the
+representative vOTUs using `Bowtie2
+<https://github.com/BenLangmead/bowtie2>`_. Raw reads use the generated
+quality-controlled files; supplied-QC reads are used directly.
+Contigs-only samples do not participate in mapping.
 
-Strain-level diversity is analysed with `InStrain
-<https://github.com/MrOlm/instrain>`_; results are stored in
-``results/output/instrain/comparison/output/comparison_comparisonsTable.tsv``.
+Coverage is computed with `BBTools pileup
+<https://github.com/bbushnell/BBTools>`_, and SAMtools produces per-sample
+mapping summaries.
+
+To run this stage:
+
+.. code-block:: console
+
+    virmake run myrun mapping --dryrun
+    virmake run myrun mapping --cores 8
+
+This also schedules required upstream processing, identification and
+taxonomy results.
+
+.. important::
+
+   Mapping requires at least one read-bearing sample and a non-empty
+   representative vOTU FASTA. Identification can complete with an empty
+   vOTU FASTA, but mapping does not support that case.
+
+Coverage and abundance
+^^^^^^^^^^^^^^^^^^^^^^
+
+``min_coverage`` is a coverage-breadth threshold expressed as a percentage,
+not a sequencing-depth threshold. Features with ``Covered_percent``
+below this threshold receive zero filtered mapped reads and zero
+filtered median binned coverage. Features exactly at the threshold
+are retained.
+
+Filtered mapped reads are calculated as ``Plus_reads + Minus_reads``.
+Relative abundance is calculated from the median binned coverage after
+breadth filtering, normalized by its sum across the vOTU reference for
+each sample, and rounded to five decimal places.
+
+Missing binned coverage remains unavailable. The normalization sum
+does not discard missing values, and a zero denominator remains
+unavailable rather than being converted to zero.
+
+The main retained outputs are:
+
+.. code-block:: text
+
+    results/output/mapping/covstats.tsv
+    results/output/mapping/mapped_reads_table.tsv
+    results/output/mapping/rel_abundance_table.tsv
+    results/output/mapping/abundance/{sample}.taxonomy.tsv
+    results/output/mapping/flagstat/{sample}_flagstat.txt
+    results/output/mapping/pileup/{sample}/postfilter_base_coverage.txt.gz
+    results/output/mapping/pileup/{sample}/postfilter_coverage_histogram.txt
+    results/output/mapping/pileup/{sample}/postfilter_coverage_stats.txt
+    results/output/mapping/pileup/{sample}/postfilter_coverage_binned.txt
+
+Sample taxonomy-abundance profiles combine mapping abundance with
+the taxonomy assignments.
+
+Index and temporary files
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The validated Bowtie2 index and its execution and inventory records are
+retained under:
+
+.. code-block:: text
+
+    results/output/mapping/index/
+
+Mapping BAMs are temporary inputs shared by downstream consumers.
+Snakemake may remove them after all scheduled consumers finish; they
+are not retained core mapping results.
+
+Provenance and completion
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Producer evidence is retained under:
+
+.. code-block:: text
+
+    results/output/mapping/evidence/
+
+The consolidated record is:
+
+.. code-block:: text
+
+    results/output/mapping/provenance.json
+
+It records declared sample order, observed mapping-tool and R/package
+versions, index execution and file inventory, coverage calculation
+settings, references to identification and taxonomy manifests, and
+the retained core result inventory.
+
+Sample tool-version records are not complete command or execution
+audits. Index inventory checks establish filenames and file sizes,
+not binary integrity. The consolidated record is not an exhaustive
+inventory of every file under ``mapping/``.
+
+VirMake verifies the core mapping tables, taxonomy-abundance profiles
+and consolidated provenance with ``workflow-coda``. Successful
+verification writes:
+
+.. code-block:: text
+
+    results/output/mapping_manifest.json
+
+Native mapping summaries and pileup outputs are validated during
+publication and remain declared completion dependencies.
+Missing or invalid required results prevent successful completion.
+Verification does not establish biological correctness.
+
+Optional microdiversity analysis
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Strain-level diversity can be analysed with `inStrain
+<https://github.com/MrOlm/instrain>`_. Comparison results are stored at:
+
+.. code-block:: text
+
+    results/output/instrain/comparison/output/comparison_comparisonsTable.tsv
+
+Optional inStrain results are outside the core mapping provenance
+and verification contract.
 
 .. tip::
 
-   InStrain can lead to high resource usage. Disable it by setting
+   inStrain can require substantial resources. Disable it by setting
    ``rule_inclusion.all.instrain`` to ``false``.
 
 ----
@@ -324,11 +439,92 @@ Strain-level diversity is analysed with `InStrain
 Taxonomy
 --------
 
-Dereplicated vOTUs are classified with `vConTACT3
-<https://bitbucket.org/MAVERICLab/vcontact3/src>`_ using the default
-``prokaryotes`` ``--db-domain`` option. The database version and export formats
-are set through ``vcontact3.*``. Assignments are stored in
-``results/output/vcontact3/vOTU_assignments.csv``.
+Dereplicated representative vOTUs are classified with `vConTACT3
+<https://bitbucket.org/MAVERICLab/vcontact3/src>`_. VirMake runs
+classification with ``--db-domain prokaryotes`` and the numeric database
+release resolved during database setup.
+
+To run this stage:
+
+.. code-block:: console
+
+    virmake run myrun taxonomy --dryrun
+    virmake run myrun taxonomy --cores 8
+
+This also schedules the required upstream processing, identification
+and database setup and validation.
+
+.. important::
+
+   Taxonomy requires a non-empty representative vOTU FASTA.
+   Identification can complete successfully with an empty FASTA, but
+   taxonomy does not support that case.
+
+Classification outputs
+^^^^^^^^^^^^^^^^^^^^^^
+
+The retained classification outputs are:
+
+.. code-block:: text
+
+    results/output/vcontact3/exports/final_assignments.csv
+    results/output/vcontact3/vOTU_assignments.csv
+    results/output/vcontact3/exports/performance_metrics.csv
+
+``final_assignments.csv`` preserves the full native assignment export.
+``vOTU_assignments.csv`` selects assignment lines whose first comma-separated
+field matches the configured vOTU naming pattern. The selection uses
+``dereplication.vOTU_prefix`` and ``dereplication.vOTU_suffix`` and preserves
+the native row order and CSV serialization.
+
+Assignment tables include ``Genome`` and predicted taxonomy columns from
+realm through genus. ``performance_metrics.csv`` preserves the native
+performance export.
+
+.. note::
+
+   Assignment selection uses an awk regular expression constructed as
+   ``^<prefix>.*<suffix>$``. Prefix and suffix values are not escaped as
+   literal text. Prefer simple naming values without regular-expression
+   metacharacters.
+
+Taxonomy assignments describe the representative vOTUs.
+Per-sample taxonomy-abundance profiles under
+``results/output/mapping/abundance/`` are mapping-derived outputs,
+not outputs of taxonomy classification alone.
+
+Provenance and completion
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The retained provenance record is:
+
+.. code-block:: text
+
+    results/output/taxonomy/provenance.json
+
+It records the input FASTA and identification manifest reference,
+observed vConTACT3 version, completed execution status, database setup
+metadata and validation assessment, resolved database release, thread
+count, assignment-selection policy, output inventory and assignment
+row counts.
+
+Database validation must report a passed integrity check before
+classification starts. Provenance records the validation method and
+assumes that shared database contents remain unchanged between
+validation and execution.
+
+VirMake validates required CSV columns and row widths before publication.
+It then verifies the three retained CSV tables and provenance record
+with ``workflow-coda``. Successful verification writes:
+
+.. code-block:: text
+
+    results/output/taxonomy_manifest.json
+
+Missing or invalid required results prevent successful completion.
+Verification checks declared formats and required fields; it does not
+establish biological correctness or require every vOTU to receive a
+classification.
 
 ----
 

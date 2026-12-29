@@ -35,8 +35,10 @@ Common settings
      - Keep workflow-generated contigs after downstream processing.
        Supplied contigs are not affected.
    * - ``min_coverage``
-     - Coverage threshold above which a viral genome counts as present
-       in a sample (default 75).
+     - Minimum coverage breadth percentage used to retain a vOTU's
+       mapped reads and median binned coverage during abundance
+       calculation (default 75). Features exactly at the threshold
+       are retained. This is not a sequencing-depth threshold.
    * - ``min_contig_size``
      - Minimum contig length used for MetaQUAST evaluation and
        downstream sequence filtering (default 1000).
@@ -52,7 +54,9 @@ Common settings
      - VirSorter2 cutoffs for identification, and the more permissive
        cutoffs used when preparing sequences for DRAM-v.
    * - ``vcontact3.db_version``
-     - vConTACT3 database version to use.
+     - vConTACT3 database version requested during database setup.
+       Taxonomy execution uses the resolved numeric release recorded
+       in setup metadata, with the fixed ``prokaryotes`` database domain.
    * - ``dereplication.*``
      - vOTU clustering thresholds (ANI, precluster ANI, minimal aligned
        fraction) and vOTU naming (``vOTU_prefix``, ``vOTU_suffix``,

@@ -35,7 +35,7 @@ Hardware
 Installation
 ------------
 
-**VirMake** can be installed one of in three ways. The workflow's tool
+**VirMake** can be installed in one of in three ways. The workflow's tool
 environments (fastp, metaSPAdes, VirSorter2, ...) are downloaded and created
 through conda automatically the first time **VirMake** is run (see
 :doc:`usage`).
