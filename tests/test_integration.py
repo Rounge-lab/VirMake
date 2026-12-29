@@ -375,11 +375,17 @@ class TestVcontact3DatabaseRouting:
     def test_taxonomy_requires_verification_and_resolved_metadata(self, tmp_path):
         run = tmp_path / "run"
         db = tmp_path / "db"
+        contigs = tmp_path / "contigs"
+        contigs.mkdir()
+        (contigs / "A.fasta").write_text(">A\nACGT\n", encoding="utf-8")
+
         prepared = CliRunner().invoke(
             cli,
             [
                 "prep",
                 str(run),
+                "--contigs",
+                str(contigs),
                 "--db-dir",
                 str(db),
                 "--envs-dir",
@@ -389,23 +395,19 @@ class TestVcontact3DatabaseRouting:
         assert prepared.exit_code == 0, prepared.output
 
         output = run / "results/output"
-
-        # Supply both immediate upstream inputs to isolate taxonomy from
-        # identification and dereplication producers.
-        genomes = output / "identification/galah/vOTUs.fasta"
-        genomes.parent.mkdir(parents=True, exist_ok=True)
-        genomes.write_text(">vOTU001\nACGT\n", encoding="utf-8")
-
         identification = output / "identification_manifest.json"
-        identification.write_text("{}\n", encoding="utf-8")
 
-        # Restrict producer lookup during DAG construction. Existing
-        # upstream files alone do not prevent Snakemake from inspecting
-        # their identification/assembly producers.
-        #
-        # This tests the taxonomy/database sub-DAG, not the full
-        # upstream analysis chain.
-        expected_rules = {
+        # Exercise taxonomy routing with a valid supplied-contigs sample,
+        # including required upstream analysis dependencies.
+        proc = _snakemake_dryrun(
+            run,
+            "TAXONOMY",
+            "-n",
+            "--printshellcmds",
+        )
+        combined = proc.stdout + proc.stderr
+
+        required_rules = {
             "install_vcontact3",
             "verify_vcontact3",
             "vcontact3",
@@ -414,18 +416,8 @@ class TestVcontact3DatabaseRouting:
             "TAXONOMY",
         }
 
-        proc = _snakemake_dryrun(
-            run,
-            "TAXONOMY",
-            "-n",
-            "--printshellcmds",
-            "--allowed-rules",
-            *sorted(expected_rules),
-        )
-        combined = proc.stdout + proc.stderr
-
         assert proc.returncode == 0, combined
-        assert _job_rules(proc) == expected_rules, combined
+        assert required_rules <= _job_rules(proc), combined
 
         database_check = output / "database_checks/vcontact3.json"
         database_metadata = output / "database_setup/vcontact3.json"
@@ -434,7 +426,7 @@ class TestVcontact3DatabaseRouting:
         assert str(database_metadata) in combined
         assert str(db / "vcontact3/data") in combined
 
-        # Taxonomy delegates release resolution and execution to its runner.
+        # Taxonomy delegates release consumption and execution to its runner.
         assert str(paths.scripts_dir() / "run_taxonomy.py") in combined
         assert f"--database-metadata {database_metadata}" in combined
         assert f"--database-check {database_check}" in combined
