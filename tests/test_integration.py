@@ -390,11 +390,14 @@ class TestVcontact3DatabaseRouting:
 
         output = run / "results/output"
 
-        # Supply the immediate analysis input to isolate taxonomy from the
-        # identification and dereplication producer DAGs.
+        # Supply both immediate upstream inputs to isolate taxonomy from
+        # identification and dereplication producers.
         genomes = output / "identification/galah/vOTUs.fasta"
         genomes.parent.mkdir(parents=True, exist_ok=True)
         genomes.write_text(">vOTU001\nACGT\n", encoding="utf-8")
+
+        identification = output / "identification_manifest.json"
+        identification.write_text("{}\n", encoding="utf-8")
 
         proc = _snakemake_dryrun(
             run,
@@ -409,14 +412,29 @@ class TestVcontact3DatabaseRouting:
             "install_vcontact3",
             "verify_vcontact3",
             "vcontact3",
+            "write_taxonomy_spec",
+            "verify_taxonomy",
             "TAXONOMY",
         }, combined
 
-        assert str(output / "database_checks/vcontact3.json") in combined
-        assert str(output / "database_setup/vcontact3.json") in combined
+        database_check = output / "database_checks/vcontact3.json"
+        database_metadata = output / "database_setup/vcontact3.json"
+
+        assert str(database_check) in combined
+        assert str(database_metadata) in combined
         assert str(db / "vcontact3/data") in combined
-        assert '["resolved_release"]' in combined
-        assert '--db-version "$db_version"' in combined
+
+        # Taxonomy delegates release resolution and execution to its runner.
+        assert str(paths.scripts_dir() / "run_taxonomy.py") in combined
+        assert f"--database-metadata {database_metadata}" in combined
+        assert f"--database-check {database_check}" in combined
+        assert f"--identification-manifest {identification}" in combined
+
+        assert str(output / "taxonomy/provenance.json") in combined
+        assert str(output / "taxonomy_manifest.json") in combined
+
+        # A dry run must not acquire or publish a shared installation.
+        assert not db.exists()
 
 
 @pytest.mark.parametrize(
