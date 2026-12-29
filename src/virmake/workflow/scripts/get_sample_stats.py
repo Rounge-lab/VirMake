@@ -2,19 +2,23 @@
 script to retrieve sample statistics
 """
 import pandas as pd
-import re
 
-def get_sample_ids_from_path(path, pre_string, post_string):
-    pre_string = re.escape(pre_string)
-    post_string = re.escape(post_string)
 
-    sample_pattern = f'{pre_string}(.*?){post_string}'
-    match = re.search(sample_pattern, path)
+def bind_sample_inputs(paths, sample_ids, context):
+    """Bind declared inputs to sample identities without inspecting paths."""
+    paths = list(paths)
+    sample_ids = list(sample_ids)
+    if len(paths) != len(sample_ids):
+        raise ValueError(f"{context}: input/sample count mismatch")
+    if any(
+        not isinstance(sample_id, str) or not sample_id
+        for sample_id in sample_ids
+    ):
+        raise ValueError(f"{context}: invalid sample identity")
+    if len(sample_ids) != len(set(sample_ids)):
+        raise ValueError(f"{context}: duplicate sample identity")
+    return zip(paths, sample_ids, strict=True)
 
-    if match:
-        return match.group(1)
-    else:
-        return None
 
 def calculate_n50(lengths):
     """Calculate the N50 for a sequence of lengths."""
@@ -44,16 +48,16 @@ def get_virus_id_stats(virus_id_file, sample_id):
     }
     return pd.DataFrame([stats])
 
-def summarize_virus_id_stats(stats_files):
-    pre = "identification/predictions/"
-    post = "/gathered_quality_tables.tsv"
-    sample_ids = [get_sample_ids_from_path(s, pre, post) for s in stats_files]
-
+def summarize_virus_id_stats(stats_files, sample_ids):
     virus_id_summaries = []
 
-    for vir_id_file, sample_id in zip(stats_files, sample_ids):
+    for vir_id_file, sample_id in bind_sample_inputs(
+        stats_files, sample_ids, "viral identification statistics"
+    ):
         virus_id_summaries.append(get_virus_id_stats(vir_id_file, sample_id))
 
+    if not virus_id_summaries:
+        raise ValueError("STATS requires at least one declared sample")
     virus_id_summary = pd.concat(virus_id_summaries, ignore_index=True)
 
     return virus_id_summary
@@ -114,23 +118,33 @@ def process_abundance_data(abundance_file):
 
     return(abundance_summary)
 
-def process_mapping_stats(flagstat_files):
-    pre = "flagstat/"
-    post = "_flagstat.txt"
-    sample_ids = [get_sample_ids_from_path(s, pre, post) for s in flagstat_files]
-
+def process_mapping_stats(flagstat_files, sample_ids):
     mapping_summaries = []
 
-    for stat_file, sample_id in zip(flagstat_files, sample_ids):
+    for stat_file, sample_id in bind_sample_inputs(
+        flagstat_files, sample_ids, "mapping statistics"
+    ):
         mapping_summaries.append(process_flagstat(stat_file, sample_id))
 
+    if not mapping_summaries:
+        return pd.DataFrame(
+            columns=[
+                "sample_id",
+                "total_reads",
+                "mapped_reads",
+                "mapped_percent",
+            ]
+        )
     mapping_summary = pd.concat(mapping_summaries, ignore_index=True)
 
     return mapping_summary
 
 def main():
 
-    samplewise_summary = summarize_virus_id_stats(snakemake.input.virus_id_tables)
+    samplewise_summary = summarize_virus_id_stats(
+        snakemake.input.virus_id_tables,
+        snakemake.params.sample_ids,
+    )
 
     if snakemake.input.mq_report:
         mq_stats = process_metaquast(mq_file=snakemake.input.mq_report)
@@ -141,7 +155,10 @@ def main():
         samplewise_summary = pd.merge(left=samplewise_summary, right=abundance_stats, how="outer", on=["sample_id"])
 
     if snakemake.input.flagstat:
-        mapping_stats = process_mapping_stats(flagstat_files=snakemake.input.flagstat)
+        mapping_stats = process_mapping_stats(
+            flagstat_files=snakemake.input.flagstat,
+            sample_ids=snakemake.params.mapping_sample_ids,
+        )
         samplewise_summary = pd.merge(left=samplewise_summary, right=mapping_stats, how="outer", on=["sample_id"])
 
     samplewise_summary.to_csv(snakemake.output.sample_stats, sep="\t", index=False)
