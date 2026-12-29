@@ -108,10 +108,12 @@ rule export_mapping_taxonomy_abundance:
 
 rule build_index:
     """
-    Builds an index to prepare for mapping
+    Builds and publishes a validated Bowtie2 index.
     """
     input:
-        config["path"]["output"] + "/identification/galah/vOTUs.fasta",
+        genomes=config["path"]["output"] + "/identification/galah/vOTUs.fasta",
+        runner=config["path"]["scripts"] + "/run_mapping_index.py",
+        validator=config["path"]["scripts"] + "/mapping_validation.py",
     output:
         index_dir=directory(config["path"]["output"] + "/mapping/index"),
     log:
@@ -124,12 +126,20 @@ rule build_index:
     resources:
         mem_mb=config["memory"]["tiny"],
         runtime=config["time"]["tiny"],
+    params:
+        output_root=str(MAPPING_OUTPUT),
+        producer_version=__version__,
     message:
         "[build_index] Building index for mapping..."
     shell:
-        """
-        mkdir -p {output.index_dir}
-        bowtie2-build --threads {threads} {input} {output.index_dir}/mapping_index &>{log}
+        r"""
+        set -euo pipefail
+        python {input.runner:q} \
+            --output {params.output_root:q} \
+            --genomes {input.genomes:q} \
+            --threads {threads} \
+            --producer-version {params.producer_version:q} \
+            >{log:q} 2>&1
         """
 
 

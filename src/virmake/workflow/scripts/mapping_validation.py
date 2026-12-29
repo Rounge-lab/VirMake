@@ -201,3 +201,52 @@ def validate_pileup(workdir):
     # unavailable median coverage. Do not silently turn it into zero.
     if not binned.issubset(stats) or not bases.issubset(stats):
         raise ValueError("pileup output contains an unknown feature")
+
+
+INDEX_PARTS = ("1", "2", "3", "4", "rev.1", "rev.2")
+
+
+def validate_bowtie2_index(directory):
+    """Return one complete native Bowtie2 index family in stable order.
+
+    Both small (.bt2) and large (.bt2l) indexes are supported. The native
+    execution directory must contain exactly the selected six regular,
+    nonempty files. Inventory and provenance are generated after validation.
+    """
+    root = Path(directory)
+
+    for ancestor in root.parents:
+        if ancestor.is_symlink():
+            raise ValueError(f"directory symlink is unsupported: {ancestor}")
+
+    if root.is_symlink() or not root.is_dir():
+        raise ValueError(f"expected regular index directory: {root}")
+
+    families = {
+        extension: [
+            f"mapping_index.{part}.{extension}"
+            for part in INDEX_PARTS
+        ]
+        for extension in ("bt2", "bt2l")
+    }
+    actual = {entry.name for entry in root.iterdir()}
+
+    selected = [
+        extension
+        for extension, names in families.items()
+        if actual == set(names)
+    ]
+    if len(selected) != 1:
+        raise ValueError(
+            "expected exactly one complete Bowtie2 index family "
+            "(.bt2 or .bt2l), without extra files"
+        )
+
+    files = [root / name for name in families[selected[0]]]
+    for path in files:
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"expected regular index file: {path}")
+        if path.stat().st_size == 0:
+            raise ValueError(f"empty index file: {path}")
+
+    return files
