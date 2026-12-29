@@ -135,11 +135,12 @@ internet access, prefetch both from the login node first (see
 Resuming and re-running
 -----------------------
 
-**VirMake** records finished steps as it goes: an interrupted run is
-simply started again with the same command, and only the remaining jobs
-run (``rerun-incomplete`` and ``restart-times`` are already set in the
-profiles). If a run crashed hard while holding the lock, pass Snakemake's
-unlock option:
+To resume an interrupted analysis, run the same command against the
+same run directory. VirMake reuses completed results where possible
+and reruns steps whose outputs are missing, incomplete or outdated.
+The generated profiles already enable retries and regeneration of
+incomplete outputs. If a run crashed hard while holding the lock,
+pass Snakemake's unlock option:
 
 .. code-block:: console
 
