@@ -276,3 +276,27 @@ def test_abundance_presence_counts_positive_values_only(tmp_path):
     assert summary["sample_id"].tolist() == ["B", "A", "C"]
     assert summary["n_present"].tolist() == [2, 0, 0]
     assert summary.loc[summary["n_present"] > 0, "sample_id"].tolist() == ["B"]
+
+
+def test_mapping_report_waits_for_comparison_collection(tmp_path):
+    namespace = {
+        "config": {
+            "path": {
+                "output": str(tmp_path / "output"),
+                "samples": str(tmp_path / "samples.tsv"),
+                "temp": str(tmp_path / "temp"),
+            },
+            "rule_inclusion": {"all": {"instrain": True}},
+        }
+    }
+    report = paths.snakefile().parent / "rules/report.smk"
+    helpers = report.read_text(encoding="utf-8").split(
+        "\nrule combine_report_manifest:", 1
+    )[0]
+    exec(compile(helpers, str(report), "exec"), namespace)
+
+    completion = namespace["report_stage_completion"]("mapping")
+    assert completion == [
+        str(tmp_path / "output/mapping_manifest.json"),
+        str(tmp_path / "output/instrain/comparison"),
+    ]

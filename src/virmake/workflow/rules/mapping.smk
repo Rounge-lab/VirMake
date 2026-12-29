@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import shlex
 import yaml
 
@@ -561,9 +562,6 @@ rule write_mapping_provenance:
 
 
 rule instrain_profile:
-    """
-    Create inStrain profiles
-    """
     input:
         genome=config["path"]["output"] + "/identification/galah/vOTUs.fasta",
         mapping=rules.read_mapping.output.bam,
@@ -573,6 +571,13 @@ rule instrain_profile:
         config["path"]["log"] + "/instrain/{sample}.log",
     benchmark:
         config["path"]["benchmark"] + "/instrain/{sample}.txt"
+    # Create inStrain profiles
+    wildcard_constraints:
+        sample=(
+            "(?:" + "|".join(re.escape(sample) for sample in SAMPLE) + ")"
+            if SAMPLE
+            else r"(?!)"
+        ),
     conda:
         config["path"]["envs"] + "/instrain.yaml"
     threads: 8
