@@ -14,6 +14,105 @@ def _write(path, document):
     return path
 
 
+def _tool(name, version):
+    return {
+        "name": name,
+        "version": version,
+        "version_output": f"{name} {version}",
+    }
+
+
+def _builder_inputs(tmp_path, *, extension=".bt2"):
+    output = tmp_path / "output"
+    sample_ids = ["B", "A"]
+
+    for relative in provenance.mapping_artifact_paths(sample_ids):
+        if relative == provenance.PROVENANCE_PATH:
+            continue
+        path = output / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"synthetic retained artifact\n")
+
+    evidence = output / "mapping/evidence"
+    records = {}
+
+    for key, name in (
+        ("bowtie2_records", "bowtie2"),
+        ("mapping_samtools_records", "samtools"),
+        ("flagstat_records", "samtools"),
+        ("pileup_records", "bbtools"),
+    ):
+        records[key] = {
+            sample_id: _write(
+                evidence / key / f"{sample_id}.json",
+                _tool(name, version),
+            )
+            for sample_id, version in zip(sample_ids, ["1.2.3", "2.3.4"], strict=True)
+        }
+
+    index = output / "mapping/index"
+    index.mkdir(parents=True)
+    files = []
+
+    for part in ("1", "2", "3", "4", "rev.1", "rev.2"):
+        path = index / f"mapping_index.{part}{extension}"
+        path.write_bytes(b"synthetic index bytes\n")
+        files.append(
+            {
+                "path": path.name,
+                "size_bytes": path.stat().st_size,
+            }
+        )
+
+    index_inventory = _write(
+        index / "inventory.json",
+        {
+            "schema_version": "1.0",
+            "index_prefix": "mapping_index",
+            "index_extension": extension,
+            "files": files,
+        },
+    )
+    index_execution = _write(
+        index / "execution.json",
+        {
+            "schema_version": "1.0",
+            "producer": {"name": "virmake", "version": "1.2.3"},
+            "inputs": {"genomes": "reference.fasta"},
+            "parameters": {"threads": 4},
+            "execution": {
+                "status": "completed",
+                "command": [
+                    "bowtie2-build",
+                    "--threads",
+                    "4",
+                    "reference.fasta",
+                    "scratch/native/mapping_index",
+                ],
+                "returncode": 0,
+                "tool": _tool("bowtie2-build", "2.5.1"),
+            },
+        },
+    )
+
+    return {
+        "sample_ids": sample_ids,
+        "producer_version": " 1.2.3 ",
+        "output_dir": output,
+        **records,
+        "index_execution": index_execution,
+        "index_inventory": index_inventory,
+        "coverage_record": _write(
+            evidence / "combine_coverage.json",
+            _coverage_document(),
+        ),
+        "upstream_manifests": {
+            name: _write(tmp_path / f"{name}_manifest.json", {})
+            for name in ("identification", "taxonomy")
+        },
+    }
+
+
 def _coverage_document():
     return {
         "schema_version": "1.0",
@@ -163,3 +262,142 @@ def test_writer_persists_completed_document(tmp_path, monkeypatch):
 
     assert json.loads(destination.read_text(encoding="utf-8")) == document
     assert list(destination.parent.glob(f".{destination.name}.*")) == []
+
+
+@pytest.mark.parametrize("extension", [".bt2", ".bt2l"])
+def test_full_builder_preserves_order_evidence_and_inventory(tmp_path, extension):
+    kwargs = _builder_inputs(tmp_path, extension=extension)
+
+    document = provenance.build_mapping_provenance(**kwargs)
+
+    assert document["producer"] == {
+        "name": "virmake",
+        "version": "1.2.3",
+    }
+    assert document["inputs"]["sample_ids"] == ["B", "A"]
+    assert [sample["sample_id"] for sample in document["samples"]] == ["B", "A"]
+    assert [
+        sample["read_mapping"]["bowtie2"]["tool"]["version"]
+        for sample in document["samples"]
+    ] == ["1.2.3", "2.3.4"]
+
+    assert document["summary"] == {
+        "sample_count": 2,
+        "index_extension": extension,
+        "index_file_count": 6,
+        "coverage_status": "completed",
+    }
+    assert document["coverage_combination"]["evidence"] == (_coverage_document())
+    assert document["inputs"]["upstream_manifests"] == {
+        name: str(path) for name, path in kwargs["upstream_manifests"].items()
+    }
+    assert [artifact["path"] for artifact in document["artifacts"]] == (
+        provenance.mapping_artifact_paths(["B", "A"])
+    )
+    assert document["scope"]["optional_instrain_included"] is False
+
+    # Building provenance must not require or create its own output.
+    destination = kwargs["output_dir"] / provenance.PROVENANCE_PATH
+    assert not destination.exists()
+
+
+def test_full_builder_rejects_missing_retained_artifact(tmp_path):
+    kwargs = _builder_inputs(tmp_path)
+    missing = kwargs["output_dir"] / "mapping/covstats.tsv"
+    missing.unlink()
+
+    with pytest.raises(ValueError, match="missing retained mapping artifact"):
+        provenance.build_mapping_provenance(**kwargs)
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "bowtie2_records",
+        "mapping_samtools_records",
+        "flagstat_records",
+        "pileup_records",
+    ],
+)
+@pytest.mark.parametrize("change", ["missing", "extra"])
+def test_full_builder_rejects_record_membership(tmp_path, key, change):
+    kwargs = _builder_inputs(tmp_path)
+
+    if change == "missing":
+        del kwargs[key]["A"]
+    else:
+        kwargs[key]["extra"] = kwargs[key]["B"]
+
+    with pytest.raises(ValueError, match="record sample mismatch"):
+        provenance.build_mapping_provenance(**kwargs)
+
+
+def test_full_builder_rejects_wrong_tool(tmp_path):
+    kwargs = _builder_inputs(tmp_path)
+    _write(kwargs["pileup_records"]["B"], _tool("other", "39.01"))
+
+    with pytest.raises(ValueError, match="unexpected tool name"):
+        provenance.build_mapping_provenance(**kwargs)
+
+
+def test_full_builder_rejects_changed_index_size(tmp_path):
+    kwargs = _builder_inputs(tmp_path)
+    path = kwargs["index_inventory"].parent / "mapping_index.1.bt2"
+    path.write_bytes(b"changed\n")
+
+    with pytest.raises(ValueError, match="index artifact size mismatch"):
+        provenance.build_mapping_provenance(**kwargs)
+
+
+def test_full_builder_rejects_missing_index_file(tmp_path):
+    kwargs = _builder_inputs(tmp_path)
+    path = kwargs["index_inventory"].parent / "mapping_index.rev.2.bt2"
+    path.unlink()
+
+    with pytest.raises(ValueError, match="missing regular index artifact"):
+        provenance.build_mapping_provenance(**kwargs)
+
+
+def test_full_builder_rejects_coverage_order_mismatch(tmp_path):
+    kwargs = _builder_inputs(tmp_path)
+    document = _coverage_document()
+    document["inputs"]["sample_ids"] = ["A", "B"]
+    _write(kwargs["coverage_record"], document)
+
+    with pytest.raises(ValueError, match="sample order mismatch"):
+        provenance.build_mapping_provenance(**kwargs)
+
+
+def test_full_builder_requires_both_upstream_manifests(tmp_path):
+    kwargs = _builder_inputs(tmp_path)
+    del kwargs["upstream_manifests"]["taxonomy"]
+
+    with pytest.raises(ValueError, match="upstream manifest set mismatch"):
+        provenance.build_mapping_provenance(**kwargs)
+
+
+def test_full_writer_persists_document(tmp_path):
+    kwargs = _builder_inputs(tmp_path)
+    destination = kwargs["output_dir"] / provenance.PROVENANCE_PATH
+    expected = provenance.build_mapping_provenance(**kwargs)
+
+    provenance.write_mapping_provenance(destination, **kwargs)
+
+    assert json.loads(destination.read_text(encoding="utf-8")) == expected
+    assert list(destination.parent.glob(f".{destination.name}.*")) == []
+
+
+def test_invalid_evidence_preserves_existing_document(tmp_path):
+    kwargs = _builder_inputs(tmp_path)
+    destination = kwargs["output_dir"] / provenance.PROVENANCE_PATH
+    original = b"previous provenance\n"
+    destination.write_bytes(original)
+
+    document = _coverage_document()
+    document["calculation"]["rounding_digits"] = 4
+    _write(kwargs["coverage_record"], document)
+
+    with pytest.raises(ValueError, match="calculation policy"):
+        provenance.write_mapping_provenance(destination, **kwargs)
+
+    assert destination.read_bytes() == original
