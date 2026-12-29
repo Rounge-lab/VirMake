@@ -404,6 +404,9 @@ class TestVcontact3DatabaseRouting:
             "TAXONOMY",
             "-n",
             "--printshellcmds",
+            "--omit-from",
+            str(genomes),
+            str(identification),
         )
         combined = proc.stdout + proc.stderr
 
