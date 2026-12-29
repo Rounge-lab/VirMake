@@ -593,32 +593,13 @@ rule dereplication:
         """
 
 
-checkpoint describe_votu_cohort:
-    """Publish explicit reference state for downstream dependency selection."""
-    input:
-        genomes=rules.dereplication.output.genomes,
-        helper=config["path"]["scripts"] + "/cohort_state.py",
-        json_writer=config["path"]["scripts"] + "/assembly_provenance.py",
-    output:
-        state=str(OUTPUT / "identification/galah/cohort_state.json"),
-    conda:
-        config["path"]["envs"] + "/galah.yaml"
-    threads: 1
-    shell:
-        """
-        python {input.helper:q} \
-            --genomes {input.genomes:q} \
-            --output {output.state:q}
-        """
-
-
 rule virsorter_for_dram:
     """Prepare vOTUs for DRAMv and the post-VirSorter2 CheckV pass."""
     input:
         genomes=(config["path"]["output"] + "/identification/galah/vOTUs.fasta"),
         database_check=VS2_CHECK,
         publish=config["path"]["scripts"] + "/publish_identification.py",
-        cohort_state=rules.describe_votu_cohort.output.state,
+        cohort_state=str(OUTPUT / "identification/galah/cohort_state.json"),
         runner=config["path"]["scripts"] + "/run_dram_preparation.py",
         cohort_helper=config["path"]["scripts"] + "/cohort_state.py",
         geometry=config["path"]["scripts"] + "/publish_mapping.py",

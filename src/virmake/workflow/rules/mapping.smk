@@ -93,6 +93,25 @@ def optional_instrain_dependencies(wildcards):
 
 
 # MAPPING
+checkpoint describe_votu_cohort:
+    """Publish explicit reference state for downstream dependency selection."""
+    input:
+        genomes=str(MAPPING_OUTPUT / "identification/galah/vOTUs.fasta"),
+        helper=config["path"]["scripts"] + "/cohort_state.py",
+        json_writer=config["path"]["scripts"] + "/assembly_provenance.py",
+    output:
+        state=str(MAPPING_OUTPUT / "identification/galah/cohort_state.json"),
+    conda:
+        config["path"]["envs"] + "/galah.yaml"
+    threads: 1
+    shell:
+        """
+        python {input.helper:q} \
+            --genomes {input.genomes:q} \
+            --output {output.state:q}
+        """
+
+
 rule MAPPING:
     input:
         str(MAPPING_OUTPUT / "mapping_manifest.json"),
