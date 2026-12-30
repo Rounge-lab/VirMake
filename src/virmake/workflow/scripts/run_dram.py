@@ -12,6 +12,7 @@ import os
 import json
 import shutil
 import subprocess
+import sys
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -519,13 +520,39 @@ def run(args):
         ])
     command.extend(["--config_loc", str(args.config.absolute())])
 
-    # Read installed distribution metadata in the actual DRAM environment.
+    # This Conda installation exposes neither Python distribution metadata
+    # for "dram" nor a DRAM-v.py --version option. Read the installed package
+    # record from the environment running this script.
     tool = tool_record(
         "dram",
         [
-            "python", "-c",
-            'from importlib.metadata import version; '
-            'print("DRAM " + version("dram"))',
+            sys.executable,
+            "-c",
+            """
+import json
+import sys
+from pathlib import Path
+
+records = []
+for path in (Path(sys.prefix) / "conda-meta").glob("*.json"):
+    record = json.loads(path.read_text(encoding="utf-8"))
+    if str(record.get("name", "")).lower() == "dram":
+        records.append(record)
+
+if len(records) != 1:
+    raise SystemExit(
+        f"Expected one installed Conda package record for dram; "
+        f"found {len(records)} in {sys.prefix}"
+    )
+
+record = records[0]
+version = record.get("version")
+build = record.get("build")
+if not isinstance(version, str) or not version.strip():
+    raise SystemExit("Installed dram package record has no valid version")
+
+print(f"DRAM {version} (conda build {build})")
+""",
         ],
     )
 
