@@ -11,7 +11,7 @@ RANKS = (
     "order", "family", "subfamily", "genus",
 )
 
-DENOMINATOR = "supplied_feature"
+DENOMINATOR = "supplied_features"
 
 
 def read_table(path, delimiter):
