@@ -180,7 +180,9 @@ rule write_stats_provenance:
                 ),
                 "flagstat": list(input.flagstat),
                 "dram_statistics": (
-                    [str(input.dram_stats)] if input.dram_stats else []
+                    [str(Path(str(input.dram_stats)) / "vMAG_stats.tsv")]
+                    if input.dram_stats
+                    else []
                 ),
                 "mapping_cohort": list(input.mapping_cohort),
             },
