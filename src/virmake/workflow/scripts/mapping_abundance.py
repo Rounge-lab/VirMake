@@ -11,7 +11,7 @@ RANKS = (
     "order", "family", "subfamily", "genus",
 )
 
-DENOMINATOR = "sum_of_breadth_filtered_median_binned_coverage_over_votu_reference"
+DENOMINATOR = "supplied_feature"
 
 
 def read_table(path, delimiter):
