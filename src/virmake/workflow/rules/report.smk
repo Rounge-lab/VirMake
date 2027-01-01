@@ -48,7 +48,7 @@ def report_stage_completion(stage):
     if stage == "mapping":
         completion = [str(REPORT_OUTPUT / "mapping_manifest.json")]
         if config["rule_inclusion"]["all"]["instrain"]:
-            completion.append(str(REPORT_OUTPUT / "instrain/comparison"))
+            completion.append(str(REPORT_OUTPUT / "mapping/instrain/comparison"))
         return completion
     if stage == "function":
         return [str(REPORT_OUTPUT / "function_manifest.json")]

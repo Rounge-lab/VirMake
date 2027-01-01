@@ -608,14 +608,14 @@ def test_resolved_cohort_selects_mapping_dependencies(tmp_path, empty_reference)
 
     import json
 
-    evidence_path = output / "mapping/evidence/combine_coverage.json"
+    evidence_path = output / "mapping/work/evidence/combine_coverage.json"
     evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
     assert evidence["status"] == "skipped_empty"
     assert evidence["inputs"]["sample_ids"] == ["A", "B"]
     assert evidence["inputs"]["covstats"] == []
     assert evidence["inputs"]["binned_coverage"] == []
 
-    comparison = output / "instrain/comparison"
+    comparison = output / "mapping/instrain/comparison"
 
     # Resolve the completed coverage checkpoint through the real
     # samples_for_instrain() input function.
@@ -678,9 +678,9 @@ def test_resolved_cohort_selects_mapping_dependencies(tmp_path, empty_reference)
     assert document["artifacts"] == []
 
     assert not (comparison / "output").exists()
-    assert not (output / "instrain/A").exists()
-    assert not (output / "instrain/B").exists()
+    assert not (output / "mapping/instrain/profiles/A").exists()
+    assert not (output / "mapping/instrain/profiles/B").exists()
     assert not (output / "mapping/index").exists()
     assert not (output / "mapping/pileup").exists()
-    assert not (output / "instrain/work/compare/cohort").exists()
+    assert not (output / "mapping/work/instrain_compare/cohort").exists()
     assert not (tmp_path / "db").exists()

@@ -60,8 +60,8 @@ def _args(tmp_path, *, empty_reference=True, profiles=()):
     )
 
     return SimpleNamespace(
-        workdir=tmp_path / "instrain/work/compare/cohort",
-        destination=tmp_path / "instrain/comparison",
+        workdir=tmp_path / "mapping/work/instrain_compare/cohort",
+        destination=tmp_path / "mapping/instrain/comparison",
         profile=list(profiles),
         selection_record=selection,
         cohort_state=cohort,
@@ -298,5 +298,5 @@ def test_mapping_report_waits_for_comparison_collection(tmp_path):
     completion = namespace["report_stage_completion"]("mapping")
     assert completion == [
         str(tmp_path / "output/mapping_manifest.json"),
-        str(tmp_path / "output/instrain/comparison"),
+        str(tmp_path / "output/mapping/instrain/comparison"),
     ]

@@ -565,16 +565,22 @@ rule write_mapping_provenance:
 
 
 rule instrain_profile:
+    """Run profiling in owned scratch and publish the native collection."""
     input:
         genome=config["path"]["output"] + "/identification/galah/vOTUs.fasta",
         mapping=rules.read_mapping.output.bam,
+        runner=config["path"]["scripts"] + "/run_instrain_profile.py",
+        directory_publisher=config["path"]["scripts"] + "/run_mapping_index.py",
+        geometry=config["path"]["scripts"] + "/publish_mapping.py",
+        publisher=config["path"]["scripts"] + "/publish_identification.py",
+        validator=config["path"]["scripts"] + "/mapping_validation.py",
+        tool_provenance=config["path"]["scripts"] + "/assembly_provenance.py",
     output:
-        directory(config["path"]["output"] + "/instrain/{sample}/"),
+        collection=directory(str(MAPPING_OUTPUT / "mapping/instrain/profiles/{sample}")),
     log:
         config["path"]["log"] + "/instrain/{sample}.log",
     benchmark:
         config["path"]["benchmark"] + "/instrain/{sample}.txt"
-    # Create inStrain profiles
     wildcard_constraints:
         sample=(
             "(?:" + "|".join(re.escape(sample) for sample in SAMPLE) + ")"
@@ -587,11 +593,22 @@ rule instrain_profile:
     resources:
         mem_mb=config["memory"]["big"],
         runtime=config["time"]["normal"],
+    params:
+        workdir=str(MAPPING_OUTPUT / "mapping/work/instrain_profile/{sample}"),
     message:
         "[instrain_profile] Creating inStrain profiles..."
     shell:
-        """
-        inStrain profile {input.mapping} {input.genome} -o {output} -p {threads} &>{log}
+        r"""
+        set -euo pipefail
+
+        python -u {input.runner:q} \
+            --workdir {params.workdir:q} \
+            --destination {output.collection:q} \
+            --bam {input.mapping:q} \
+            --genomes {input.genome:q} \
+            --sample {wildcards.sample:q} \
+            --threads {threads} \
+            >{log:q} 2>&1
         """
 
 
@@ -612,7 +629,7 @@ def samples_for_instrain(wildcards):
     # Preserve declared sample order.
     selected = set(selected)
     return [
-        str(MAPPING_OUTPUT / f"instrain/{sample}")
+        str(MAPPING_OUTPUT / f"mapping/instrain/profiles/{sample}")
         for sample in SAMPLE
         if sample in selected
     ]
@@ -632,7 +649,7 @@ rule instrain_compare:
         cohort_helper=config["path"]["scripts"] + "/cohort_state.py",
         runner=config["path"]["scripts"] + "/run_instrain_compare.py",
     output:
-        collection=directory(str(MAPPING_OUTPUT / "instrain/comparison")),
+        collection=directory(str(MAPPING_OUTPUT / "mapping/instrain/comparison")),
     log:
         config["path"]["log"] + "/instrain/compare.log",
     benchmark:
@@ -644,7 +661,7 @@ rule instrain_compare:
         mem_mb=config["memory"]["enormous"],
         runtime=config["time"]["long"],
     params:
-        workdir=str(MAPPING_OUTPUT / "instrain/work/compare/cohort"),
+        workdir=str(MAPPING_OUTPUT / "mapping/work/instrain_compare/cohort"),
         profiles=lambda wildcards, input: " ".join(
             "--profile " + shlex.quote(str(path)) for path in input.profiles
         ),
