@@ -1,9 +1,6 @@
 #!/usr/bin/env Rscript
 
 # env ---------------------------------------------------------------------
-
-suppressPackageStartupMessages(library(tidyverse))
-
 # Inputs are expanded in declared sample order by mapping.smk.
 sample_ids <- unlist(
   snakemake@params[["sample_ids"]],
@@ -65,6 +62,14 @@ if (
     "Coverage input counts disagree with selected-vOTU cohort state"
   )
 }
+
+# Load only packages used by aggregation, after cheap input validation.
+# jsonlite is loaded through its namespace when reading cohort state.
+suppressPackageStartupMessages({
+  library(dplyr)
+  library(readr)
+  library(tidyr)
+})
 
 # Check subprocess failures explicitly. system2 arguments must be quoted.
 run_publisher <- function(arguments) {
@@ -286,10 +291,10 @@ write_tsv(mapped_reads, sources[[2]])
 write_tsv(rel_abundance, sources[[3]])
 
 packages <- c(
-  "tidyverse",
   "dplyr",
   "readr",
   "tidyr",
+  "tibble",
   "jsonlite"
 )
 package_versions <- setNames(

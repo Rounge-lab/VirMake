@@ -33,6 +33,7 @@ dev = [
   "pyright>=1.1.390",
   "pytest-cov",
   "pytest>=8",
+  "pytest-xdist>=3",
   "ruff>=0.8",
   "snakefmt>=2",
   "types-pyyaml",
@@ -113,7 +114,10 @@ devtools = { features = ["devtools"], solve-group = "default" }
 
 [tool.pixi.feature.r-tests.dependencies]
 r-base = "*"
-r-tidyverse = "*"
+r-dplyr = "*"
+r-readr = "*"
+r-tidyr = "*"
+r-tibble = "*"
 r-jsonlite = "*"
 
 [tool.pixi.feature.dbtools.dependencies]
@@ -155,7 +159,7 @@ lint-fix = { depends-on = [
   "snake-format",
 ] }
 
-pytest = "pytest --ignore=tests/dbtools --cov=virmake --cov-report=term-missing"
+pytest = "pytest -n auto --ignore=tests/dbtools --cov=virmake --cov-report=term-missing"
 test = { depends-on = ["lint", "pytest"] }
 smoke = { cmd = "virmake prep .smoke --test-data --yes --force && virmake run .smoke all --dryrun" }
 

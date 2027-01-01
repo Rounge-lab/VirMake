@@ -1,6 +1,6 @@
 """Exercise real R coverage combination and Python publication.
 
-Requires Rscript with tidyverse and jsonlite installed.
+Requires Rscript with dplyr, readr, tidyr, tibble, and jsonlite installed.
 No scientific tools are executed.
 """
 
@@ -10,6 +10,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -38,6 +39,45 @@ OUTPUT_NAMES = [
     "combine_coverage.json",
 ]
 
+# Allow extra headroom on slower CI machines.
+R_TIMEOUT_SECONDS = 120
+
+
+def _run_rscript(executable, arguments, *, env=None):
+    """Run R without startup profiles, with a bounded execution time."""
+    command = [executable, "--vanilla", *arguments]
+    started = time.perf_counter()
+
+    try:
+        return subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=R_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired as error:
+
+        def decode(value):
+            if isinstance(value, bytes):
+                return value.decode("utf-8", errors="replace")
+            return value or ""
+
+        pytest.fail(
+            f"Rscript exceeded {R_TIMEOUT_SECONDS}s.\n"
+            f"Command: {command!r}\n"
+            f"stdout:\n{decode(error.stdout)}\n"
+            f"stderr:\n{decode(error.stderr)}",
+            pytrace=False,
+        )
+    finally:
+        if os.environ.get("VIRMAKE_TEST_TIMINGS") == "1":
+            elapsed = time.perf_counter() - started
+            print(
+                f"Rscript {arguments!r}: {elapsed:.2f}s",
+                file=sys.stderr,
+            )
+
 
 @pytest.fixture(scope="module")
 def rscript():
@@ -45,23 +85,33 @@ def rscript():
     if executable is None:
         pytest.fail("Rscript is required for coverage integration tests")
 
-    result = subprocess.run(
+    result = _run_rscript(
+        executable,
         [
-            executable,
             "-e",
-            (
-                "quit(status=if ("
-                'requireNamespace("tidyverse", quietly=TRUE) && '
-                'requireNamespace("jsonlite", quietly=TRUE)'
-                ") 0 else 1)"
-            ),
+            """
+packages <- c("dplyr", "readr", "tidyr", "tibble", "jsonlite")
+installed <- rownames(installed.packages())
+missing <- setdiff(packages, installed)
+
+if (length(missing) > 0L) {
+  cat(
+    "Missing R packages:",
+    paste(missing, collapse = ", "),
+    "\\n",
+    file = stderr()
+  )
+  quit(status = 1L)
+}
+""",
         ],
-        capture_output=True,
-        text=True,
     )
+
     if result.returncode != 0:
         pytest.fail(
-            "R tidyverse and jsonlite are required:\n" + result.stdout + result.stderr
+            "R coverage-test dependencies are required:\n"
+            + result.stdout
+            + result.stderr
         )
 
     return executable
@@ -202,10 +252,9 @@ source({_r_string(scripts / "combine_coverage.R")})
         str(Path(sys.executable).parent) + os.pathsep + environment.get("PATH", "")
     )
 
-    result = subprocess.run(
-        [rscript, str(harness)],
-        capture_output=True,
-        text=True,
+    result = _run_rscript(
+        rscript,
+        [str(harness)],
         env=environment,
     )
     return result, output, work
@@ -270,10 +319,10 @@ def test_declared_samples_calculations_and_cleanup(rscript, tmp_path):
     assert document["tools"]["R"]["version"]
     assert document["tools"]["R"]["version_output"]
     assert set(document["tools"]["packages"]) == {
-        "tidyverse",
         "dplyr",
         "readr",
         "tidyr",
+        "tibble",
         "jsonlite",
     }
     assert all(document["tools"]["packages"].values())
