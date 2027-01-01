@@ -166,9 +166,9 @@ def test_success_publication_provenance_and_cleanup(
     assert command[command.index("--db-version") + 1] == "226"
 
     # Preserve producer order, not sorted sequence-ID order.
-    assert (args.output / "vcontact3/vOTU_assignments.csv").read_text() == _csv(
-        ("vOTU00002", "vOTU00001")
-    )
+    assert (
+        args.output / "taxonomy/vcontact3/vOTU_assignments.csv"
+    ).read_text() == _csv(("vOTU00002", "vOTU00001"))
 
     document = json.loads((args.output / "taxonomy/provenance.json").read_text())
     assert document["execution"]["status"] == "completed"
@@ -198,7 +198,9 @@ def test_empty_input_publishes_skip_without_tool_execution(
 
     # The workflow still publishes its declared empty outputs.
     assert all((args.output / path).is_file() for path in taxonomy_artifact_paths())
-    assert (args.output / "vcontact3/vOTU_assignments.csv").read_text() == _csv(())
+    assert (
+        args.output / "taxonomy/vcontact3/vOTU_assignments.csv"
+    ).read_text() == _csv(())
 
     document = json.loads((args.output / "taxonomy/provenance.json").read_text())
     assert document["execution"]["status"] == "skipped_empty"
@@ -212,7 +214,9 @@ def test_successful_header_only_results(tmp_path, monkeypatch, runner, require_a
 
     runner.run(args)
 
-    assert (args.output / "vcontact3/vOTU_assignments.csv").read_text() == _csv(())
+    assert (
+        args.output / "taxonomy/vcontact3/vOTU_assignments.csv"
+    ).read_text() == _csv(())
     document = json.loads((args.output / "taxonomy/provenance.json").read_text())
     assert document["execution"]["status"] == "completed"
     assert document["summary"]["final_assignment_rows"] == 0
@@ -224,7 +228,7 @@ def test_missing_native_output_preserves_existing_publication(
     tmp_path, monkeypatch, runner, missing
 ):
     args = _args(tmp_path)
-    destination = args.output / "vcontact3/vOTU_assignments.csv"
+    destination = args.output / "taxonomy/vcontact3/vOTU_assignments.csv"
     destination.parent.mkdir(parents=True)
     destination.write_bytes(b"existing result\n")
     _mock_execution(monkeypatch, runner, missing=missing)

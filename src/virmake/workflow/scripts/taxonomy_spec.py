@@ -12,23 +12,24 @@ ASSIGNMENT_COLUMNS = (
     "genus_prediction",
 )
 
-# Preserve existing public paths and native CSV serialization.
+# Publish scientific outputs under the owning stage; preserve native CSV
+# serialization and stable semantic artifact identities.
 TAXONOMY_ARTIFACTS = (
     (
         "final-assignments",
-        "vcontact3/exports/final_assignments.csv",
+        "taxonomy/vcontact3/exports/final_assignments.csv",
         "core.tabular",
         ASSIGNMENT_COLUMNS,
     ),
     (
         "votu-assignments",
-        "vcontact3/vOTU_assignments.csv",
+        "taxonomy/vcontact3/vOTU_assignments.csv",
         "core.tabular",
         ASSIGNMENT_COLUMNS,
     ),
     (
         "performance-metrics",
-        "vcontact3/exports/performance_metrics.csv",
+        "taxonomy/vcontact3/exports/performance_metrics.csv",
         "core.tabular",
         ("realm", "rank"),
     ),

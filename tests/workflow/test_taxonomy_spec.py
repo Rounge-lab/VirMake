@@ -10,9 +10,9 @@ def test_inventory_and_specification_agree():
     spec = contract.build_taxonomy_spec("1.2.3")
 
     assert paths == [
-        "vcontact3/exports/final_assignments.csv",
-        "vcontact3/vOTU_assignments.csv",
-        "vcontact3/exports/performance_metrics.csv",
+        "taxonomy/vcontact3/exports/final_assignments.csv",
+        "taxonomy/vcontact3/vOTU_assignments.csv",
+        "taxonomy/vcontact3/exports/performance_metrics.csv",
         "taxonomy/provenance.json",
     ]
     assert [artifact["file"] for artifact in spec["artifacts"]] == paths
@@ -68,7 +68,12 @@ def test_invalid_producer_version(version):
     ("extra", "message"),
     [
         (
-            ("different-role", "vcontact3/vOTU_assignments.csv", "json", ()),
+            (
+                "different-role",
+                "taxonomy/vcontact3/vOTU_assignments.csv",
+                "json",
+                (),
+            ),
             "duplicate taxonomy artifact path",
         ),
         (

@@ -172,7 +172,7 @@ rule verify_mapping:
 rule export_mapping_taxonomy_abundance:
     input:
         abundance=config["path"]["output"] + "/mapping/rel_abundance_table.tsv",
-        taxonomy=config["path"]["output"] + "/vcontact3/vOTU_assignments.csv",
+        taxonomy=(config["path"]["output"] + "/taxonomy/vcontact3/vOTU_assignments.csv"),
         taxonomy_manifest=config["path"]["output"] + "/taxonomy_manifest.json",
         helper=config["path"]["scripts"] + "/mapping_abundance.py",
     output:
