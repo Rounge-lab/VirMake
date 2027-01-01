@@ -73,7 +73,10 @@ tabs:
           artifact: virmake.qc.provenance
           text: |
             - fastp executed: {{ tools.fastp_executed }}
-            - Observed fastp versions: {{ tools.fastp_versions }}
+            - Observed fastp versions:
+
+              {{ tools.fastp_versions }}
+
             - Observed FastQC versions:
 
               {{ tools.fastqc_versions }}
@@ -90,7 +93,7 @@ tabs:
               artifact: virmake.qc.fastp-{sample}
               dimension: sample
               max_visible_rows: 10
-              round_digits: 2
+              round_digits: 1
               caption: >-
                 Before and after measurements for samples processed with
                 fastp. Supplied preprocessed qc reads bypass trimming and do
@@ -110,7 +113,7 @@ tabs:
                 artifact: virmake.qc.fastp-{sample}
                 dimension: sample
                 max_visible_rows: 10
-                round_digits: 2
+                round_digits: 1
 
             - id: core.notice
               title: Note on duplication (%)
@@ -158,7 +161,7 @@ tabs:
               artifact: virmake.qc.fastqc-{read}
               dimension: read
               max_visible_rows: 10
-              round_digits: 2
+              round_digits: 1
 
           - id: bio.fastqc_multi_per_base_sequence_quality
             parameters:
@@ -398,12 +401,6 @@ tabs:
         title: Dereplication
         children:
           - id: core.decorated_table
-            title: vOTU prediction quality
-            parameters:
-              artifact: "virmake.dereplication.galah.cohort-prediction-quality"
-              max_visible_rows: 10
-
-          - id: core.decorated_table
             title: vOTU mappings
             parameters:
               artifact: "virmake.dereplication.galah.votu-id-mapping"
@@ -414,3 +411,117 @@ tabs:
             parameters:
               artifact: "virmake.dereplication.galah.clusters"
               max_visible_rows: 10
+
+  - title: Taxonomy/Abundance
+    components:
+      - type: row
+        split: [1,1]
+        children:
+          - id: core.markdown
+            title: Mapping settings
+            parameters:
+              artifact: virmake.mapping.provenance
+              text: |
+                ### Mapped {{ summary.sample_count }} samples
+
+                - Minimum coverage: {{ parameters.coverage.min_coverage }}%
+                - Breadth filter used: {{ parameters.calculation.breadth_filter }}
+                - Mapped reads calculation: {{ parameters.calculation.mapped_reads }}
+                - Binning statistics: {{ parameters.calculation.binned_statistic }}
+                - Missing bins: {{ parameters.calculation.missing_bins }}
+
+          - id: core.markdown
+            title: Taxonomy assignment settings
+            parameters:
+              artifact: virmake.taxonomy.provenance
+              text: |
+                ### Resolved {{ summary.votu_assignment_rows }} vOTUs
+
+                - Tool: {{ execution.tool.name }}
+                - Version: {{ execution.tool.version }}
+                - Database domain: {{ parameters.db_domain }}
+                - Database release versions: {{ parameters.resolved_release }}
+
+      - id: bio.taxonomy_multi_abundance
+        parameters:
+          artifact: "virmake.mapping.taxonomy-abundance-{sample}"
+          dimension: sample
+          rank: genus
+          top_n: 20
+
+      - type: states
+        dimension: sample
+        children:
+          - id: bio.taxonomy_sunburst
+            parameters:
+              artifact: "virmake.mapping.taxonomy-abundance-{sample}"
+              color_rank: phylum
+
+      - id: core.table
+        title: vOTU assignments
+        parameters:
+          artifact: "virmake.taxonomy.votu-assignments"
+          sep: ","
+          max_visible_rows: 10
+
+      - id: core.decorated_table
+        title: Mapping statistics
+        parameters:
+          artifact: "virmake.mapping.covstats"
+          max_visible_rows: 10
+          round_digits: 1
+
+  - title: Functional annotation
+    components:
+#      - id: bio.annotation_overview
+#        parameters:
+#          artifact: "virmake.function.function-b81551313d0ef29e098e8cead7958caa43f2f6771071f25c31f2ae5d402d41b0"
+#          max_visible_rows: 10
+#
+#      - id: bio.genome_annotation
+#        parameters:
+#          artifact: "virmake.function.function-b81551313d0ef29e098e8cead7958caa43f2f6771071f25c31f2ae5d402d41b0"
+#          layout: linear
+#          feature_types: [CDS, tRNA, misc_feature]
+#          group_by: type
+#          tick_step: 1000
+
+      - id: core.decorated_table
+        title: vMAG statistics
+        parameters:
+          # artifact: "virmake.function.function-vmag-stats"
+          artifact: "virmake.function.function-e008acd55aff7979ca3050c636d4a8b0936d589fe67b94f20282e7fbc8765805"
+          max_visible_rows: 10
+          round_digits: 1
+
+      - id: core.decorated_table
+        title: AMG summary
+        parameters:
+          # artifact: "virmake.function.function-amg-summary"
+          artifact: "virmake.function.function-ae02387fb7783b1db12e3aee0f5cb4426c140ea29c46aa8e3efc6eabca965c35"
+          max_visible_rows: 10
+          round_digits: 1
+
+      - id: core.table
+        title: Annotations
+        parameters:
+          # artifact: "virmake.function.annotations"
+          artifact: "virmake.function.function-a772abd359044465784f4b9d608cff2cfdcf28e789cea62bab7241d410315c43"
+          max_visible_rows: 4
+          round_digits: 1
+
+  - title: Summary
+    components:
+      - id: core.decorated_table
+        title: Sample statistics
+        parameters:
+          artifact: "virmake.stats.sample-stats"
+          max_visible_rows: 10
+          round_digits: 1
+
+      - id: core.decorated_table
+        title: vOTU statistics
+        parameters:
+          artifact: "virmake.stats.votu-stats"
+          max_visible_rows: 10
+          round_digits: 1
