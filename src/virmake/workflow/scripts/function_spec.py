@@ -1,62 +1,83 @@
-"""Inventory-backed retained FUNCTION contract and coda declarations."""
+"""FUNCTION retained-artifact contract and workflow-coda declarations.
 
-import hashlib
+The FUNCTION producer records current retained artifacts in its consolidated
+provenance document. Auxiliary scientific files remain retained dependencies
+but are not individually content-verified.
+"""
+
+import re
 from pathlib import Path, PurePosixPath
 
-from .identification_provenance import read_document, validate_tool
+if __package__:
+    from .identification_provenance import read_document
+else:
+    from identification_provenance import read_document
 
+
+PROVENANCE_PATH = "function/provenance.json"
 
 COLLECTIONS = {
-    "annotate": "DRAMv/annotations",
-    "distill": "DRAMv/distilled",
+    "annotate": "function/DRAMv/annotations",
+    "genbank": "function/DRAMv/genbank",
+    "distill": "function/DRAMv/distilled",
 }
-INVENTORIES = {
-    "annotate": "function/annotations_inventory.json",
-    "distill": "function/distilled_inventory.json",
-}
-PROVENANCE_PATH = "function/provenance.json"
-PREPARATION_PATH = "identification/virsorter2_for_dram/execution.json"
-COHORT_PATH = "identification/galah/cohort_state.json"
 
-REQUIRED_FILES = {
-    "annotate": {"annotations.tsv", "genes.faa", "genes.gff"},
-    "distill": {"amg_summary.tsv", "vMAG_stats.tsv", "product.html"},
+REPORTS = {
+    "function/DRAMv/annotations/annotations.tsv": {
+        "id": "function-annotations",
+        "type": "virmake.function.annotations",
+        "columns": [
+            "fasta",
+            "scaffold",
+            "gene_position",
+            "start_position",
+            "end_position",
+            "auxiliary_score",
+            "amg_flags",
+        ],
+    },
+    "function/DRAMv/distilled/amg_summary.tsv": {
+        "id": "function-amg-summary",
+        "type": "virmake.function.function-amg-summary",
+        "columns": [
+            "gene",
+            "gene_id",
+            "scaffold",
+            "auxiliary_score",
+            "amg_flags",
+            "potential_amg",
+        ],
+    },
+    "function/DRAMv/distilled/vMAG_stats.tsv": {
+        "id": "function-vmag-stats",
+        "type": "virmake.function.function-vmag-stats",
+        "columns": [
+            "Gene count",
+            "Strand switches",
+            "potential AMG count",
+            "Transposase present",
+            "Possible Non-Viral Contig",
+        ],
+    },
 }
-SKIPPED_FILES = {
-    "annotate": {"annotations.tsv"},
-    "distill": {"amg_summary.tsv", "vMAG_stats.tsv"},
-}
-REPORT_COLUMNS = {
-    "DRAMv/annotations/annotations.tsv": [
-        "fasta",
-        "scaffold",
-        "gene_position",
-        "start_position",
-        "end_position",
-        "auxiliary_score",
-        "amg_flags",
-    ],
-    "DRAMv/distilled/amg_summary.tsv": [
-        "gene",
-        "gene_id",
-        "scaffold",
-        "auxiliary_score",
-        "amg_flags",
-        "potential_amg",
-    ],
-    "DRAMv/distilled/vMAG_stats.tsv": [
-        "Gene count",
-        "Strand switches",
-        "potential AMG count",
-        "Transposase present",
-        "Possible Non-Viral Contig",
-    ],
-}
+
+PROVENANCE_KEYS = [
+    "schema_version",
+    "producer",
+    "inputs",
+    "parameters",
+    "executions",
+    "artifacts",
+    "summary",
+    "scope",
+]
 
 
 def relative_filename(value):
+    """Validate a canonical, output-relative artifact path."""
     if not isinstance(value, str) or not value:
-        raise ValueError("invalid FUNCTION inventory filename")
+        raise ValueError("invalid FUNCTION artifact filename")
+
     path = PurePosixPath(value)
     if (
         path.is_absolute()
@@ -66,284 +87,169 @@ def relative_filename(value):
         or value == "."
         or path.name == ".snakemake_timestamp"
     ):
-        raise ValueError(f"unsafe FUNCTION inventory filename: {value!r}")
+        raise ValueError(f"unsafe FUNCTION artifact filename: {value!r}")
+
     return value
 
 
 def require_regular(path):
+    path = Path(path)
     for ancestor in path.parents:
         if ancestor.is_symlink():
-            raise ValueError(f"directory symlink is unsupported: {ancestor}")
+            raise ValueError(
+                f"directory symlink is unsupported: {ancestor}"
+            )
     if path.is_symlink() or not path.is_file():
         raise ValueError(f"missing regular FUNCTION artifact: {path}")
 
 
-def read_function_inventory(output_dir, operation):
-    output_dir = Path(output_dir)
-    inventory_path = output_dir / INVENTORIES[operation]
-    require_regular(inventory_path)
-    document = read_document(inventory_path)
+def validate_function_artifacts(artifacts):
+    """Validate producer-written retained declarations without disk discovery."""
+    if not isinstance(artifacts, list) or not artifacts:
+        raise ValueError("missing FUNCTION artifact declarations")
 
-    if (
-        document.get("schema_version") != "1.0"
-        or document.get("operation") != operation
-        or document.get("collection")
-        != str((output_dir / COLLECTIONS[operation]).absolute())
-    ):
-        raise ValueError(f"{inventory_path}: invalid inventory identity")
+    validated = []
+    paths = set()
+    votus = set()
 
-    execution = document.get("execution")
-    if not isinstance(execution, dict):
-        raise ValueError(f"{inventory_path}: missing execution evidence")
-    status = execution.get("status")
+    for artifact in artifacts:
+        if not isinstance(artifact, dict):
+            raise ValueError("invalid FUNCTION artifact declaration")
 
-    if status == "completed":
-        if (
-            type(execution.get("returncode")) is not int
-            or execution["returncode"] != 0
-        ):
+        path = relative_filename(artifact.get("path"))
+        if path in paths:
+            raise ValueError(f"duplicate FUNCTION artifact: {path}")
+        paths.add(path)
+
+        verified = artifact.get("content_verified")
+        if type(verified) is not bool:
             raise ValueError(
-                f"{inventory_path}: unsuccessful execution"
+                f"{path}: content_verified must be boolean"
             )
 
-        validate_tool(
-            execution.get("tool"),
-            "dram",
-            str(inventory_path),
-        )
+        record = dict(artifact)
 
-        command = execution.get("command")
-        if (
-            not isinstance(command, list)
-            or len(command) < 2
-            or command[:2] != ["DRAM-v.py", operation]
-            or any(
-                not isinstance(value, str) or not value
-                for value in command
-            )
-        ):
-            raise ValueError(
-                f"{inventory_path}: invalid command evidence"
-            )
+        if path in REPORTS:
+            if not verified or artifact.get("kind") != "tabular":
+                raise ValueError(f"{path}: invalid report declaration")
 
-    elif status == "skipped_empty":
-        if (
-            execution.get("reason") != "empty_votu_reference"
-            or execution.get("returncode") is not None
-            or execution.get("command") is not None
-            or execution.get("tool") is not None
-        ):
-            raise ValueError(
-                f"{inventory_path}: invalid skipped execution evidence"
-            )
+        elif path == PROVENANCE_PATH:
+            if not verified or artifact.get("kind") != "provenance":
+                raise ValueError(f"{path}: invalid provenance declaration")
 
-        upstream = execution.get("upstream")
-        if (
-            not isinstance(upstream, dict)
-            or not isinstance(upstream.get("record"), str)
-            or not upstream["record"]
-            or upstream.get("status") != "skipped_empty"
-        ):
-            raise ValueError(
-                f"{inventory_path}: missing upstream skip evidence"
-            )
+        elif PurePosixPath(path).parent.as_posix() == COLLECTIONS["genbank"]:
+            votu = artifact.get("votu")
+            if (
+                not isinstance(votu, str)
+                or re.fullmatch(r"[A-Za-z0-9_-]+", votu) is None
+                or votu in {".", ".."}
+                or path != f'{COLLECTIONS["genbank"]}/{votu}.gbk'
+                or artifact.get("kind") != "genbank"
+                or not verified
+            ):
+                raise ValueError(f"{path}: invalid GenBank declaration")
+            if votu in votus:
+                raise ValueError(f"duplicate FUNCTION vOTU: {votu}")
+            votus.add(votu)
 
-    else:
+        else:
+            allowed = any(
+                path.startswith(root + "/")
+                for root in (
+                    COLLECTIONS["annotate"],
+                    COLLECTIONS["distill"],
+                )
+            )
+            if (
+                not allowed
+                or verified
+                or artifact.get("kind") != "auxiliary"
+                or PurePosixPath(path).name == "product.html"
+                or path.startswith(COLLECTIONS["annotate"] + "/genbank/")
+            ):
+                raise ValueError(
+                    f"{path}: unsupported auxiliary declaration"
+                )
+
+        validated.append(record)
+
+    required = {*REPORTS, PROVENANCE_PATH}
+    if not required.issubset(paths):
         raise ValueError(
-            f"{inventory_path}: unsupported execution status: {status!r}"
+            f"missing required FUNCTION artifacts: "
+            f"{sorted(required - paths)}"
         )
 
-    files = document.get("files")
-    if not isinstance(files, list) or not files:
-        raise ValueError(f"{inventory_path}: missing file inventory")
-
-    names = []
-    for record in files:
-        if not isinstance(record, dict):
-            raise ValueError(f"{inventory_path}: invalid file record")
-        name = relative_filename(record.get("path"))
-        size = record.get("size_bytes")
-        if type(size) is not int or size < 0:
-            raise ValueError(f"{inventory_path}: invalid file size")
-        names.append(name)
-
-    if len(names) != len(set(names)):
-        raise ValueError(f"{inventory_path}: duplicate file inventory")
-    if status == "completed":
-        if not REQUIRED_FILES[operation].issubset(names):
-            raise ValueError(
-                f"{inventory_path}: missing required scientific output"
-            )
-
-        if operation == "annotate" and not any(
-            PurePosixPath(name).parts[0] == "genbank"
-            and PurePosixPath(name).suffix == ".gbk"
-            for name in names
-        ):
-            raise ValueError(
-                f"{inventory_path}: missing GenBank output"
-            )
-
-    else:
-        if set(names) != SKIPPED_FILES[operation]:
-            raise ValueError(
-                f"{inventory_path}: unexpected skipped artifact set"
-            )
-
-        tables = document.get("tables")
-        if (
-            not isinstance(tables, dict)
-            or set(tables) != SKIPPED_FILES[operation]
-            or any(
-                type(count) is not int or count != 0
-                for count in tables.values()
-            )
-        ):
-            raise ValueError(
-                f"{inventory_path}: invalid skipped table evidence"
-            )
-
-    return document
+    return sorted(validated, key=lambda artifact: artifact["path"])
 
 
 def function_artifacts(output_dir):
-    artifacts = []
-    for operation, root in COLLECTIONS.items():
-        inventory = read_function_inventory(output_dir, operation)
-        for record in inventory["files"]:
-            path = root + "/" + record["path"]
-            artifacts.append({
-                "path": path,
-                "kind": (
-                    "tabular"
-                    if PurePosixPath(path).suffix == ".tsv"
-                    else "opaque"
-                ),
-            })
-        artifacts.append({
-            "path": INVENTORIES[operation],
-            "kind": "inventory",
-        })
-    artifacts.extend([
-        {"path": PREPARATION_PATH, "kind": "preparation"},
-        {"path": COHORT_PATH, "kind": "cohort"},
-    ])
-    artifacts.append({"path": PROVENANCE_PATH, "kind": "provenance"})
-    return artifacts
+    """Read the completed producer's explicit retained-artifact contract."""
+    provenance = Path(output_dir) / PROVENANCE_PATH
+    require_regular(provenance)
+    document = read_document(provenance)
+
+    if (
+        document.get("schema_version") != "1.0"
+        or any(key not in document for key in PROVENANCE_KEYS)
+    ):
+        raise ValueError(f"{provenance}: invalid FUNCTION provenance")
+
+    return validate_function_artifacts(document.get("artifacts"))
 
 
 def build_function_spec(artifacts, producer_version):
     if not isinstance(producer_version, str) or not producer_version.strip():
         raise ValueError("producer_version must be non-blank")
 
-    paths = [artifact["path"] for artifact in artifacts]
-    if not paths or len(paths) != len(set(paths)):
-        raise ValueError("missing or duplicate FUNCTION artifact paths")
-
+    artifacts = validate_function_artifacts(artifacts)
     declarations = []
 
-    for artifact in artifacts:
-        path = artifact["path"]
-        kind = artifact["kind"]
-
-        if kind == "opaque":
-            artifact_format = "bytes"
-            criteria = None
-
-        elif kind == "tabular":
-            artifact_format = "core.tabular"
-            criteria = {
+    for path, report in REPORTS.items():
+        declarations.append({
+            "file": path,
+            "id": report["id"],
+            "type": report["type"],
+            "format": "core.tabular",
+            "module_id": "function",
+            "schema_version": "1.0",
+            "criteria": {
                 "sep": "\t",
                 "header": True,
                 "min_rows": 0,
-            }
-            if path in REPORT_COLUMNS:
-                criteria["columns"] = list(REPORT_COLUMNS[path])
+                "columns": list(report["columns"]),
+            },
+        })
 
-        elif kind == "inventory":
-            artifact_format = "json"
-            criteria = {
-                "keys": [
-                    "schema_version",
-                    "operation",
-                    "collection",
-                    "files",
-                    "tables",
-                    "execution",
-                    "publication",
-                ],
-            }
-
-        elif kind == "provenance":
-            artifact_format = "json"
-            criteria = {
-                "keys": [
-                    "schema_version",
-                    "producer",
-                    "inputs",
-                    "parameters",
-                    "executions",
-                    "artifacts",
-                    "summary",
-                    "scope",
-                ],
-            }
-
-        elif kind == "preparation":
-            artifact_format = "json"
-            criteria = {
-                "keys": [
-                    "schema_version",
-                    "operation",
-                    "inputs",
-                    "outputs",
-                    "execution",
-                    "publication",
-                ],
-            }
-
-        elif kind == "cohort":
-            artifact_format = "json"
-            criteria = {
-                "keys": [
-                    "schema_version",
-                    "inputs",
-                    "genome_count",
-                    "state",
-                    "policy",
-                ],
-            }
-
-        else:
-            raise ValueError(
-                f"unsupported FUNCTION artifact kind: {kind}"
-            )
-
-        identity = (
-            "function-provenance"
-            if kind == "provenance"
-            else "function-" + hashlib.sha256(
-                path.encode("utf-8")
-            ).hexdigest()
-        )
-
-        declaration = {
-            "file": path,
-            "id": identity,
-            "type": (
-                "virmake.function.provenance"
-                if kind == "provenance"
-                else "virmake.function." + identity
-            ),
-            "format": artifact_format,
+    votus = sorted(
+        artifact["votu"]
+        for artifact in artifacts
+        if artifact["kind"] == "genbank"
+    )
+    if votus:
+        declarations.append({
+            "for_each": {
+                "dimension": "votu",
+                "values": votus,
+            },
+            "sanitize": True,
+            "file": COLLECTIONS["genbank"] + "/{votu}.gbk",
+            "id": "function-genbank-{votu}",
+            "type": "virmake.function.genbank-{votu}",
+            "format": "bio.genbank",
             "module_id": "function",
             "schema_version": "1.0",
-        }
+        })
 
-        if criteria is not None:
-            declaration["criteria"] = criteria
-
-        declarations.append(declaration)
+    declarations.append({
+        "file": PROVENANCE_PATH,
+        "id": "function-provenance",
+        "type": "virmake.function.provenance",
+        "format": "json",
+        "module_id": "function",
+        "schema_version": "1.0",
+        "criteria": {"keys": list(PROVENANCE_KEYS)},
+    })
 
     return {
         "producer": {

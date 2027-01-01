@@ -3,59 +3,59 @@ from pathlib import Path
 import yaml
 
 from virmake import __version__
-from scripts.function_spec import function_artifacts, build_function_spec
-from scripts.function_provenance import write_function_provenance
+from scripts.function_spec import (
+    build_function_spec,
+    function_artifacts,
+    require_regular,
+)
 
 FUNCTION_OUTPUT = Path(config["path"]["output"])
 
-
-def function_verification_inputs(wildcards):
-    checkpoint_job = checkpoints.write_function_spec.get()
-    return [
-        str(checkpoint_job.output.spec),
-        *(
-            str(FUNCTION_OUTPUT / artifact["path"])
-            for artifact in function_artifacts(FUNCTION_OUTPUT)
-        ),
-    ]
+DRAM_CHECK = str(FUNCTION_OUTPUT / "database_checks/dram.json")
+DRAM_CONFIG = str(FUNCTION_OUTPUT / "database_setup/dram.config")
 
 
-DRAM_CHECK = config["path"]["output"] + "/database_checks/dram.json"
-DRAM_CONFIG = config["path"]["output"] + "/database_setup/dram.config"
-
-
-# FUNCTIONAL ANALYSIS
 rule FUNCTION:
     input:
         str(FUNCTION_OUTPUT / "function_manifest.json"),
 
 
-rule dramv_annotate:
-    """Annotate in owned scratch and publish native scientific outputs."""
+rule run_function:
+    """Run DRAM annotation, GenBank publication, and distillation together."""
     input:
-        vs_annotations=(
-            config["path"]["output"]
-            + "/identification/virsorter2_for_dram"
-            + "/viral-affi-contigs-for-dramv.tab"
+        vs_annotations=str(
+            FUNCTION_OUTPUT
+            / "identification/virsorter2_for_dram"
+            / "viral-affi-contigs-for-dramv.tab"
         ),
-        vs_seqs=(
-            config["path"]["output"]
-            + "/identification/virsorter2_for_dram"
-            + "/final-viral-combined-for-dramv.fa"
+        vs_seqs=str(
+            FUNCTION_OUTPUT
+            / "identification/virsorter2_for_dram"
+            / "final-viral-combined-for-dramv.fa"
         ),
-        database_check=DRAM_CHECK,
-        DRAM_config=DRAM_CONFIG,
-        runner=config["path"]["scripts"] + "/run_dram.py",
-        publisher=config["path"]["scripts"] + "/publish_identification.py",
-        geometry=config["path"]["scripts"] + "/publish_mapping.py",
-        provenance=config["path"]["scripts"] + "/assembly_provenance.py",
-        mapping_validation=config["path"]["scripts"] + "/mapping_validation.py",
-        preparation_execution=str(
+        reference=str(FUNCTION_OUTPUT / "identification/galah/vOTUs.fasta"),
+        cohort_state=str(FUNCTION_OUTPUT / "identification/galah/cohort_state.json"),
+        preparation=str(
             FUNCTION_OUTPUT / "identification/virsorter2_for_dram/execution.json"
         ),
+        database_check=DRAM_CHECK,
+        dram_config=DRAM_CONFIG,
+        runner=config["path"]["scripts"] + "/run_function.py",
+        native_helpers=config["path"]["scripts"] + "/run_dram.py",
+        genbank_helper=config["path"]["scripts"] + "/function_genbank.py",
+        provenance_helper=(config["path"]["scripts"] + "/function_provenance.py"),
+        contract=config["path"]["scripts"] + "/function_spec.py",
+        cohort_helper=config["path"]["scripts"] + "/cohort_state.py",
+        publisher=config["path"]["scripts"] + "/publish_identification.py",
+        geometry=config["path"]["scripts"] + "/publish_mapping.py",
+        json_writer=config["path"]["scripts"] + "/assembly_provenance.py",
+        evidence_reader=(config["path"]["scripts"] + "/identification_provenance.py"),
+        mapping_validation=(config["path"]["scripts"] + "/mapping_validation.py"),
     output:
-        dir=directory(config["path"]["output"] + "/DRAMv/annotations"),
-        inventory=(config["path"]["output"] + "/function/annotations_inventory.json"),
+        annotations=directory(str(FUNCTION_OUTPUT / "function/DRAMv/annotations")),
+        genbank=directory(str(FUNCTION_OUTPUT / "function/DRAMv/genbank")),
+        distilled=directory(str(FUNCTION_OUTPUT / "function/DRAMv/distilled")),
+        provenance=str(FUNCTION_OUTPUT / "function/provenance.json"),
     log:
         config["path"]["log"] + "/DRAMv.log",
     benchmark:
@@ -67,147 +67,88 @@ rule dramv_annotate:
         mem_mb=config["memory"]["big"],
         runtime=config["time"]["long"],
     params:
+        output_dir=str(FUNCTION_OUTPUT),
+        workdir=str(FUNCTION_OUTPUT / "function/work/DRAMv/cohort"),
+        annotation_log=config["path"]["log"] + "/DRAMv/annotate.log",
+        distillation_log=config["path"]["log"] + "/DRAMv/distill.log",
         min_contig_size=config["min_contig_size"],
-        workdir=(config["path"]["output"] + "/function/work/dramv_annotate/cohort"),
-        native_log=config["path"]["log"] + "/DRAMv/annotate.log",
+        producer_version=__version__,
     shell:
         r"""
-        python -u {input.runner:q} annotate \
+        set -euo pipefail
+
+        python -u {input.runner:q} \
+            --output-dir {params.output_dir:q} \
+            --workdir {params.workdir:q} \
             --input {input.vs_seqs:q} \
             --viral-annotations {input.vs_annotations:q} \
-            --config {input.DRAM_config:q} \
+            --reference {input.reference:q} \
+            --cohort-state {input.cohort_state:q} \
+            --preparation {input.preparation:q} \
+            --database-check {input.database_check:q} \
+            --config {input.dram_config:q} \
+            --annotation-log {params.annotation_log:q} \
+            --distillation-log {params.distillation_log:q} \
             --threads {threads} \
             --min-contig-size {params.min_contig_size} \
-            --workdir {params.workdir:q} \
-            --collection {output.dir:q} \
-            --inventory {output.inventory:q} \
-            --native-log {params.native_log:q} \
-            --upstream-execution {input.preparation_execution:q} \
+            --producer-version {params.producer_version:q} \
             >{log:q} 2>&1
         """
 
 
-rule dramv_distill:
-    """Distill published annotations without merging producer scheduling."""
-    input:
-        annotation_collection=rules.dramv_annotate.output.dir,
-        annotation_inventory=rules.dramv_annotate.output.inventory,
-        database_check=DRAM_CHECK,
-        DRAM_config=DRAM_CONFIG,
-        runner=config["path"]["scripts"] + "/run_dram.py",
-        publisher=config["path"]["scripts"] + "/publish_identification.py",
-        geometry=config["path"]["scripts"] + "/publish_mapping.py",
-        provenance=config["path"]["scripts"] + "/assembly_provenance.py",
-        mapping_validation=config["path"]["scripts"] + "/mapping_validation.py",
-    output:
-        dir=directory(config["path"]["output"] + "/DRAMv/distilled"),
-        inventory=(config["path"]["output"] + "/function/distilled_inventory.json"),
-    log:
-        config["path"]["log"] + "/DRAMv_distill.log",
-    benchmark:
-        config["path"]["benchmark"] + "/DRAMv_distill.txt"
-    conda:
-        config["path"]["envs"] + "/DRAMv.yaml"
-    resources:
-        mem_mb=config["memory"]["tiny"],
-        runtime=config["time"]["tiny"],
-    params:
-        annotations=(config["path"]["output"] + "/DRAMv/annotations/annotations.tsv"),
-        workdir=(config["path"]["output"] + "/function/work/dramv_distill/cohort"),
-        native_log=config["path"]["log"] + "/DRAMv/distill.log",
-    shell:
-        r"""
-        python -u {input.runner:q} distill \
-            --input {params.annotations:q} \
-            --config {input.DRAM_config:q} \
-            --workdir {params.workdir:q} \
-            --collection {output.dir:q} \
-            --inventory {output.inventory:q} \
-            --native-log {params.native_log:q} \
-            --upstream-execution {input.annotation_inventory:q} \
-            >{log:q} 2>&1
-        """
-
-
-rule write_function_provenance:
-    input:
-        annotation_collection=rules.dramv_annotate.output.dir,
-        annotation_inventory=rules.dramv_annotate.output.inventory,
-        distilled_collection=rules.dramv_distill.output.dir,
-        distilled_inventory=rules.dramv_distill.output.inventory,
-        database_check=DRAM_CHECK,
-        dram_config=DRAM_CONFIG,
-        viral_sequences=(
-            config["path"]["output"]
-            + "/identification/virsorter2_for_dram"
-            + "/final-viral-combined-for-dramv.fa"
-        ),
-        viral_annotations=(
-            config["path"]["output"]
-            + "/identification/virsorter2_for_dram"
-            + "/viral-affi-contigs-for-dramv.tab"
-        ),
-        builder=config["path"]["scripts"] + "/function_provenance.py",
-        contract=config["path"]["scripts"] + "/function_spec.py",
-        json_writer=config["path"]["scripts"] + "/assembly_provenance.py",
-        evidence_reader=config["path"]["scripts"] + "/identification_provenance.py",
-        preparation_execution=str(
-            FUNCTION_OUTPUT / "identification/virsorter2_for_dram/execution.json"
-        ),
-        cohort_state=str(FUNCTION_OUTPUT / "identification/galah/cohort_state.json"),
-        cohort_helper=config["path"]["scripts"] + "/cohort_state.py",
-    output:
-        provenance=str(FUNCTION_OUTPUT / "function/provenance.json"),
-    params:
-        producer_version=__version__,
-        scientific_parameters={
-            "annotation": {
-                "threads": config["threads"],
-                "min_contig_size": config["min_contig_size"],
-            },
-            "distillation": {
-                "command": "DRAM-v.py distill",
-            },
-        },
-    run:
-        write_function_provenance(
-            output.provenance,
-            output_dir=FUNCTION_OUTPUT,
-            producer_version=params.producer_version,
-            database_check=input.database_check,
-            dram_config=input.dram_config,
-            viral_sequences=input.viral_sequences,
-            viral_annotations=input.viral_annotations,
-            parameters=dict(params.scientific_parameters),
-        )
-
-
-checkpoint write_function_spec:
+rule write_function_spec:
+    """Build verification declarations from completed producer provenance."""
     input:
         contract=config["path"]["scripts"] + "/function_spec.py",
-        provenance=rules.write_function_provenance.output.provenance,
-        annotation_inventory=rules.dramv_annotate.output.inventory,
-        distilled_inventory=rules.dramv_distill.output.inventory,
-        annotation_collection=rules.dramv_annotate.output.dir,
-        distilled_collection=rules.dramv_distill.output.dir,
+        evidence_reader=(config["path"]["scripts"] + "/identification_provenance.py"),
+        provenance=rules.run_function.output.provenance,
+        annotations=rules.run_function.output.annotations,
+        genbank=rules.run_function.output.genbank,
+        distilled=rules.run_function.output.distilled,
     output:
         spec=str(FUNCTION_OUTPUT / "function_spec.yaml"),
     run:
-        specification = build_function_spec(
-            function_artifacts(FUNCTION_OUTPUT),
-            __version__,
-        )
+        import os
+        import tempfile
+
+        artifacts = function_artifacts(FUNCTION_OUTPUT)
+        # Retained auxiliary files are required even though they do not
+        # receive individual coda content-verification declarations.
+        for artifact in artifacts:
+            require_regular(FUNCTION_OUTPUT / artifact["path"])
+        specification = build_function_spec(artifacts, __version__)
         destination = Path(output.spec)
         destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_text(
-            yaml.safe_dump(specification, sort_keys=False),
-            encoding="utf-8",
-        )
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=destination.parent,
+                prefix=f".{destination.name}.",
+                delete=False,
+            ) as handle:
+                temporary = Path(handle.name)
+                yaml.safe_dump(
+                    specification,
+                    handle,
+                    sort_keys=False,
+                )
+            os.replace(temporary, destination)
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
 
 
 rule verify_function:
     input:
-        retained=function_verification_inputs,
+        spec=rules.write_function_spec.output.spec,
+        provenance=rules.run_function.output.provenance,
+        annotations=rules.run_function.output.annotations,
+        genbank=rules.run_function.output.genbank,
+        distilled=rules.run_function.output.distilled,
+        contract=config["path"]["scripts"] + "/function_spec.py",
+        evidence_reader=(config["path"]["scripts"] + "/identification_provenance.py"),
         verifier=config["path"]["scripts"] + "/verify_stage.py",
     output:
         manifest=str(FUNCTION_OUTPUT / "function_manifest.json"),
@@ -220,15 +161,18 @@ rule verify_function:
         mem_mb=config["memory"]["small"],
         runtime=config["time"]["tiny"],
     params:
-        spec=str(FUNCTION_OUTPUT / "function_spec.yaml"),
         run_id=config["run_id"],
-    shell:
-        r"""
-        set -euo pipefail
+    run:
+        # Read only after the explicitly declared producer has completed.
+        # This enforces retention without verifying auxiliary file contents.
+        for artifact in function_artifacts(FUNCTION_OUTPUT):
+            require_regular(FUNCTION_OUTPUT / artifact["path"])
+        shell(r"""
+            set -euo pipefail
 
-        python -u {input.verifier:q} \
-            --manifest {output.manifest:q} \
-            --spec {params.spec:q} \
-            --run-id {params.run_id:q} \
-            >{log:q} 2>&1
-        """
+            python -u {input.verifier:q} \
+                --manifest {output.manifest:q} \
+                --spec {input.spec:q} \
+                --run-id {params.run_id:q} \
+                >{log:q} 2>&1
+            """)

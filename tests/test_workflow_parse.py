@@ -68,7 +68,7 @@ def test_workflow_parses_from_foreign_cwd(snakemake_available, run_dir):
     for rule in (
         "metaSpades",
         "combine_coverage",
-        "dramv_annotate",
+        "run_function",
         "get_sample_stats",
     ):
         assert rule in proc.stdout, f"rule {rule} missing from --list-rules output"

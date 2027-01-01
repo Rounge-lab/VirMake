@@ -137,7 +137,16 @@ def get_dramv_summary(dramv_summary_file):
     dramv_summary = pd.read_csv(dramv_summary_file, sep="\t", index_col=0)
     dramv_summary.index.name = "vOTU"
     dramv_summary.reset_index(inplace=True)
-    dramv_summary["vOTU"] = dramv_summary["vOTU"].str.replace(r'-cat_\d+', '', regex=True)
+    dramv_summary["vOTU"] = dramv_summary["vOTU"].str.replace(
+        r"-cat_\d+$",
+        "",
+        regex=True,
+    )
+
+    if dramv_summary["vOTU"].duplicated().any():
+        raise ValueError(
+            "DRAM statistics contain multiple rows for one canonical vOTU"
+        )
 
     dramv_summary = dramv_summary[dramv_cols]
 
