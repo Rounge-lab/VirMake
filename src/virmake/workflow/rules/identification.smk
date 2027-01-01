@@ -621,9 +621,10 @@ rule virsorter_for_dram:
             + "/identification/work/votu_checkv_inputs"
             + "/final-viral-combined.fa"
         ),
-        execution=(
+        execution=temp(
             config["path"]["output"]
-            + "/identification/virsorter2_for_dram/execution.json"
+            + "/identification/work/evidence"
+            + "/virsorter2_for_dram.execution.json"
         ),
     log:
         config["path"]["log"] + "/virsorter_for_dram.log",

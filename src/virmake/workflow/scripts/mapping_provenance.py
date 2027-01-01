@@ -226,7 +226,7 @@ def validate_coverage(path, sample_ids):
     validate_tool(tools.get("R"), "R", str(path))
 
     packages = tools.get("packages")
-    required = {"tidyverse", "dplyr", "readr", "tidyr", "jsonlite"}
+    required = {"dplyr", "readr", "tidyr", "tibble", "jsonlite"}
     if not isinstance(packages, dict) or not required.issubset(packages):
         raise ValueError("missing coverage package versions")
     for name, version in packages.items():

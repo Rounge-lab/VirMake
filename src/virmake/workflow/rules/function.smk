@@ -36,7 +36,9 @@ rule run_function:
         reference=str(FUNCTION_OUTPUT / "identification/galah/vOTUs.fasta"),
         cohort_state=str(FUNCTION_OUTPUT / "identification/galah/cohort_state.json"),
         preparation=str(
-            FUNCTION_OUTPUT / "identification/virsorter2_for_dram/execution.json"
+            FUNCTION_OUTPUT
+            / "identification/work/evidence"
+            / "virsorter2_for_dram.execution.json"
         ),
         database_check=DRAM_CHECK,
         dram_config=DRAM_CONFIG,

@@ -80,7 +80,7 @@ def mapping_evidence_inputs(kind, tool):
         if mapping_cohort()["state"] == "empty":
             return []
         return [
-            str(MAPPING_OUTPUT / f"mapping/evidence/{kind}/{sample}.{tool}.json")
+            str(MAPPING_OUTPUT / f"mapping/work/versions/{kind}/{sample}.{tool}.json")
             for sample in SAMPLE
         ]
 
@@ -240,13 +240,13 @@ rule read_mapping:
         tool_provenance=config["path"]["scripts"] + "/assembly_provenance.py",
     output:
         bam=temp(config["path"]["output"] + "/mapping/work/bam_inputs/{sample}.map.bam"),
-        bowtie2_version=(
+        bowtie2_version=temp(
             config["path"]["output"]
-            + "/mapping/evidence/read_mapping/{sample}.bowtie2.json"
+            + "/mapping/work/versions/read_mapping/{sample}.bowtie2.json"
         ),
-        samtools_version=(
+        samtools_version=temp(
             config["path"]["output"]
-            + "/mapping/evidence/read_mapping/{sample}.samtools.json"
+            + "/mapping/work/versions/read_mapping/{sample}.samtools.json"
         ),
     log:
         bowtie2=config["path"]["log"] + "/bowtie2_mapping/{sample}.log",
@@ -322,10 +322,10 @@ rule flagstat:
         validator=config["path"]["scripts"] + "/mapping_validation.py",
         tool_provenance=config["path"]["scripts"] + "/assembly_provenance.py",
     output:
-        flagstat=config["path"]["output"] + "/mapping/flagstat/{sample}_flagstat.txt",
-        version=(
+        flagstat=(config["path"]["output"] + "/mapping/flagstat/{sample}_flagstat.txt"),
+        version=temp(
             config["path"]["output"]
-            + "/mapping/evidence/flagstat/{sample}.samtools.json"
+            + "/mapping/work/versions/flagstat/{sample}.samtools.json"
         ),
     log:
         config["path"]["log"] + "/mapping/flagstat/{sample}.log",
@@ -391,8 +391,9 @@ rule pileup:
         + "/mapping/pileup/{sample}/postfilter_coverage_stats.txt",
         bincov=config["path"]["output"]
         + "/mapping/pileup/{sample}/postfilter_coverage_binned.txt",
-        version=(
-            config["path"]["output"] + "/mapping/evidence/pileup/{sample}.bbtools.json"
+        version=temp(
+            config["path"]["output"]
+            + "/mapping/work/versions/pileup/{sample}.bbtools.json"
         ),
     log:
         config["path"]["log"] + "/mapping/pileup/{sample}.log",
@@ -481,7 +482,9 @@ checkpoint combine_coverage:
         covstats=config["path"]["output"] + "/mapping/covstats.tsv",
         mapped_reads=config["path"]["output"] + "/mapping/mapped_reads_table.tsv",
         rel_abundance=config["path"]["output"] + "/mapping/rel_abundance_table.tsv",
-        evidence=(config["path"]["output"] + "/mapping/evidence/combine_coverage.json"),
+        evidence=temp(
+            config["path"]["output"] + "/mapping/work/evidence/combine_coverage.json"
+        ),
     log:
         config["path"]["log"] + "/mapping/combine_coverage.log",
     benchmark:
@@ -517,7 +520,7 @@ rule write_mapping_provenance:
         mapping_samtools_versions=mapping_evidence_inputs("read_mapping", "samtools"),
         flagstat_versions=mapping_evidence_inputs("flagstat", "samtools"),
         pileup_versions=mapping_evidence_inputs("pileup", "bbtools"),
-        coverage_evidence=str(MAPPING_OUTPUT / "mapping/evidence/combine_coverage.json"),
+        coverage_evidence=rules.combine_coverage.output.evidence,
         identification=str(MAPPING_OUTPUT / "identification_manifest.json"),
         taxonomy=str(MAPPING_OUTPUT / "taxonomy_manifest.json"),
     output:

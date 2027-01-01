@@ -79,7 +79,10 @@ rule get_vOTU_stats:
         provirus_helper=config["path"]["scripts"] + "/stats_provirus.py",
     output:
         vOTU_stats=config["path"]["output"] + "/statistics/vOTU_stats.tsv",
-        execution=(config["path"]["output"] + "/statistics/vOTU_stats.execution.json"),
+        execution=temp(
+            config["path"]["output"]
+            + "/statistics/work/evidence/vOTU_stats.execution.json"
+        ),
     script:
         config["path"]["scripts"] + "/get_vOTU_stats.py"
 
@@ -113,7 +116,10 @@ rule get_sample_stats:
         provirus_helper=config["path"]["scripts"] + "/stats_provirus.py",
     output:
         sample_stats=config["path"]["output"] + "/statistics/sample_stats.tsv",
-        execution=(config["path"]["output"] + "/statistics/sample_stats.execution.json"),
+        execution=temp(
+            config["path"]["output"]
+            + "/statistics/work/evidence/sample_stats.execution.json"
+        ),
     params:
         sample_ids=list(STATS_SAMPLE),
         mapping_sample_ids=(

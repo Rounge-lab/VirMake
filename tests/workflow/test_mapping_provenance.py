@@ -42,7 +42,7 @@ def _builder_inputs(tmp_path, *, extension=".bt2"):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b"synthetic retained artifact\n")
 
-    evidence = output / "mapping/evidence"
+    evidence = output / "mapping/work/evidence"
     records = {}
 
     for key, name in (
@@ -136,10 +136,10 @@ def _coverage_document():
             "packages": {
                 name: "1.0.0"
                 for name in (
-                    "tidyverse",
                     "dplyr",
                     "readr",
                     "tidyr",
+                    "tibble",
                     "jsonlite",
                 )
             },
